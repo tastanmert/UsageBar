@@ -36,12 +36,21 @@ struct BrimPanelHost: View {
                                         claudeResets: BrimClaudeResetStore.shared.panelInput(for: store.publishedSnapshot),
                                         resetUses: BrimResetUseStore.shared.uses, format: format)
         // The login verdict lives in LoginStatusStore, not in the snapshot: the same answer the
-        // card chips and the expiry notification read.
+        // card chips and the expiry notification read. A status-page incident on the provider's
+        // watched parts rides along on every card whose read failed (ServiceStatusStore).
+        let incidents = Dictionary(ServiceStatusStore.shared.incidents(now: now).map { ($0.id, $0) },
+                                   uniquingKeysWith: { first, _ in first })
         for group in model.groups.indices {
             for index in model.groups[group].rows.indices {
                 let id = model.groups[group].rows[index].id
                 model.groups[group].rows[index].needsSignIn = LoginStatusStore.shared.isExpired(id)
                 model.groups[group].rows[index].signingIn = RenewLoginStore.shared.isRenewing(id)
+                let row = model.groups[group].rows[index]
+                if row.refreshFailed, let incident = incidents[row.provider] {
+                    model.groups[group].rows[index].providerIncident = BrimServiceIncident.subject(
+                        name: incident.name, components: incident.components)
+                        + ": " + BrimServiceIncident.words(incident.indicator)
+                }
             }
         }
         return model

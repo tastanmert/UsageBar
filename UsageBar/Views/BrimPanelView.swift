@@ -416,8 +416,7 @@ struct BrimPanelView: View {
     @ViewBuilder private func statusMark(_ row: BrimPanelModel.Row) -> some View {
         let levels = windows(row).compactMap(\.1.level)
         if row.refreshFailed {
-            dot(theme.warnFill, label: row.serverHoldUntil != nil ? row.refreshFailureTitle
-                : row.refreshProblem?.isEmpty == false ? row.refreshProblem! : L("Could not refresh"))
+            dot(theme.warnFill, label: row.serverHoldUntil != nil ? row.refreshFailureTitle : failureHelp(row))
         } else if levels.contains(where: { $0 == .limit || $0 == .critical }) {
             dot(theme.criticalFill, label: L("Near the limit"))
         } else if levels.contains(.low) {
@@ -631,14 +630,27 @@ struct BrimPanelView: View {
                 Text([base, retry].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 11)).foregroundStyle(theme.text2)
                     .lineLimit(1)
-                if let reason {
+                // A provider-side incident leads: it answers "my side or theirs" before the
+                // CLI's own sentence does.
+                if let incident = row.providerIncident {
+                    Text(String(format: L("Status page: %@"), incident))
+                        .font(.system(size: 11)).foregroundStyle(theme.warn)
+                        .lineLimit(1)
+                } else if let reason {
                     Text(reason).font(.system(size: 11)).foregroundStyle(theme.text2)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .help(row.refreshProblem?.isEmpty == false ? row.refreshProblem! : L("Could not refresh"))
+            .help(failureHelp(row))
         }
+    }
+
+    /// The tooltip of a failed read: the status page's incident, then the CLI's full reason.
+    private func failureHelp(_ row: BrimPanelModel.Row) -> String {
+        let problem = row.refreshProblem?.isEmpty == false ? row.refreshProblem! : L("Could not refresh")
+        guard let incident = row.providerIncident else { return problem }
+        return String(format: L("Status page: %@"), incident) + "\n\n" + problem
     }
 
     /// Under an account: the confirm card when it is open, else what a spend just did, else the

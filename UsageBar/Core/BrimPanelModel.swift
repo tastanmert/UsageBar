@@ -267,6 +267,9 @@ struct BrimPanelModel: Equatable {
         var refreshFailed = false
         var refreshReading: String? = nil
         var refreshProblem: String? = nil
+        /// Set by the host while this provider's status page reports trouble on a part the reads
+        /// go through ("Claude API: Partial outage"): the likely reason a failed read failed.
+        var providerIncident: String? = nil
         /// The provider refused this account's login: the card offers a sign-in in place of the
         /// failure line. Set by the host from `LoginStatusStore`, not from the snapshot.
         var needsSignIn = false
