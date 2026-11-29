@@ -47,12 +47,13 @@ final class ServiceStatusStore {
     func incidents(now: Date = Date()) -> [BrimServiceIncident] {
         if DemoUsage.isActive, UserDefaults.standard.bool(forKey: "UsageBarDemoIncident") {
             return [BrimServiceIncident(id: "claude", name: "Claude", indicator: .minor,
-                                        site: ServiceStatusLogic.pages[0].site)]
+                                        site: ServiceStatusLogic.pages[0].site, components: ["Claude Code"])]
         }
         return ServiceStatusLogic.pages.compactMap { page in
             guard let reading = ServiceStatusLogic.shown(readings[page.providerID], now: now) else { return nil }
             return BrimServiceIncident(id: page.providerID, name: page.name,
-                                       indicator: reading.indicator, site: page.site)
+                                       indicator: reading.indicator, site: page.site,
+                                       components: reading.components)
         }
         .sorted { $0.indicator > $1.indicator }
     }
@@ -70,7 +71,7 @@ final class ServiceStatusStore {
             request.setValue("UsageBar", forHTTPHeaderField: "User-Agent")
             guard let (data, response) = try? await session.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200,
-                  let reading = ServiceStatusLogic.parse(data, now: Date()) else { continue }
+                  let reading = ServiceStatusLogic.parse(data, page: page, now: Date()) else { continue }
             readings[page.providerID] = reading
             announceIfNews(reading, page: page)
         }
@@ -85,8 +86,8 @@ final class ServiceStatusStore {
         }
         guard notify, AlertPrefs.shared.serviceStatusNotify, BrimFeatures.userNotifications,
               BuildVariant.publishesOwnState else { return }
-        let title = "\(page.name): \(BrimServiceIncident.words(reading.indicator))"
-        let body = reading.description.isEmpty ? page.site.host ?? "" : "\(reading.description) · \(page.site.host ?? "")"
+        let title = "\(BrimServiceIncident.subject(name: page.name, components: reading.components)): \(BrimServiceIncident.words(reading.indicator))"
+        let body = page.site.host ?? ""
         Task { _ = await SystemAlert.post(title: title, body: body) }
     }
 

@@ -7,6 +7,14 @@ struct BrimServiceIncident: Identifiable, Equatable {
     var name: String
     var indicator: ServiceStatusLogic.Indicator
     var site: URL
+    /// The components in trouble, as the page names them ("Claude Code").
+    var components: [String] = []
+
+    /// What is affected: the components themselves, or the provider when none is named.
+    static func subject(name: String, components: [String]) -> String {
+        components.isEmpty ? name : components.prefix(2).joined(separator: ", ")
+            + (components.count > 2 ? " +\(components.count - 2)" : "")
+    }
 
     static func words(_ indicator: ServiceStatusLogic.Indicator) -> String {
         switch indicator {
@@ -30,8 +38,9 @@ struct BrimIncidentLine: View {
         Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "exclamationmark.circle").font(.system(size: 11)).foregroundStyle(tint)
-                Text(verbatim: "\(incident.name): \(BrimServiceIncident.words(incident.indicator))")
+                Text(verbatim: "\(BrimServiceIncident.subject(name: incident.name, components: incident.components)): \(BrimServiceIncident.words(incident.indicator))")
                     .font(.system(size: 12)).foregroundStyle(theme.text2)
+                    .lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 8)
                 Text(L("Status page")).font(.system(size: 11)).foregroundStyle(theme.text3)
                 Image(systemName: "arrow.up.right").font(.system(size: 9)).foregroundStyle(theme.text3)

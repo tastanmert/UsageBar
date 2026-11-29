@@ -1,23 +1,30 @@
 import Foundation
 
-/// The providers' public status pages (Atlassian Statuspage's `/api/v2/status.json`, which both
-/// status.claude.com and status.openai.com serve). Foundation only: the parse and the rule for
-/// when an incident is news are tested standalone (tests/run-servicestatus-tests.sh).
+/// The providers' public status pages (Atlassian Statuspage's `/api/v2/summary.json`, which both
+/// status.claude.com and status.openai.com serve). Only the components UsageBar's accounts run on
+/// count: a page whose website or office add-in is slow says nothing about Claude Code or Codex.
+/// Foundation only: the parse and the rule for when an incident is news are tested standalone
+/// (tests/run-servicestatus-tests.sh).
 enum ServiceStatusLogic {
     struct Page: Sendable {
         var providerID: String
         var name: String
         var api: URL
         var site: URL
+        /// A component counts when its name contains one of these (case-insensitive).
+        var components: [String]
     }
 
     static let pages: [Page] = [
         Page(providerID: "claude", name: "Claude",
-             api: URL(string: "https://status.claude.com/api/v2/status.json")!,
-             site: URL(string: "https://status.claude.com")!),
+             api: URL(string: "https://status.claude.com/api/v2/summary.json")!,
+             site: URL(string: "https://status.claude.com")!,
+             components: ["Claude Code", "Claude API"]),
         Page(providerID: "codex", name: "OpenAI",
-             api: URL(string: "https://status.openai.com/api/v2/status.json")!,
-             site: URL(string: "https://status.openai.com")!),
+             api: URL(string: "https://status.openai.com/api/v2/summary.json")!,
+             site: URL(string: "https://status.openai.com")!,
+             // Codex runs on the Responses API and a ChatGPT login.
+             components: ["Codex", "Responses", "Login"]),
     ]
 
     /// Statuspage's indicator, in its own words.
@@ -40,22 +47,49 @@ enum ServiceStatusLogic {
     }
 
     struct Reading: Equatable, Sendable {
+        /// The worst state among the components that count.
         var indicator: Indicator
-        /// The page's own sentence ("Partially Degraded Service"), English only.
-        var description: String
+        /// Those components that are not operational, worst first, as the page names them.
+        var components: [String]
         var readAt: Date
     }
 
-    /// nil for anything that is not a status document: a failed read is not "operational".
-    static func parse(_ data: Data, now: Date) -> Reading? {
+    /// A component's state in the page's words, as an indicator.
+    static func indicator(component status: String) -> Indicator {
+        switch status.lowercased() {
+        case "operational": .none
+        case "under_maintenance": .maintenance
+        case "degraded_performance": .minor
+        case "partial_outage": .major
+        case "major_outage": .critical
+        // A state this code does not know is still a problem of some kind.
+        default: .minor
+        }
+    }
+
+    /// nil for anything that is not a summary document: a failed read is not "operational".
+    static func parse(_ data: Data, page: Page, now: Date) -> Reading? {
         struct Document: Decodable {
-            struct Status: Decodable { var indicator: String; var description: String? }
-            var status: Status
+            struct Component: Decodable { var name: String; var status: String; var group: Bool? }
+            var components: [Component]
         }
         guard let document = try? JSONDecoder().decode(Document.self, from: data) else { return nil }
-        // An indicator this code does not know is still an incident of some kind.
-        let indicator = Indicator(rawValue: document.status.indicator.lowercased()) ?? .minor
-        return Reading(indicator: indicator, description: document.status.description ?? "", readAt: now)
+        let watched = document.components.filter { component in
+            component.group != true
+                && page.components.contains { component.name.localizedCaseInsensitiveContains($0) }
+        }
+        let troubled = watched
+            .map { (name: $0.name, indicator: indicator(component: $0.status)) }
+            .filter(\.indicator.isIncident)
+            .sorted { $0.indicator > $1.indicator }
+        // "Claude API (api.anthropic.com)" reads as "Claude API"; a name listed twice (OpenAI has two
+        // "Login" components) is said once.
+        var names: [String] = []
+        for item in troubled {
+            let name = item.name.components(separatedBy: " (").first ?? item.name
+            if !names.contains(name) { names.append(name) }
+        }
+        return Reading(indicator: troubled.first?.indicator ?? .none, components: names, readAt: now)
     }
 
     /// A reading older than this is not shown: the page could have recovered since.

@@ -217,7 +217,8 @@ try MainActor.assumeIsolated {
         var extras = BrimPanelActions()
         extras.copyImage = {}
         let incidents = [BrimServiceIncident(id: "claude", name: "Claude", indicator: .minor,
-                                             site: URL(string: "https://status.claude.com")!)]
+                                             site: URL(string: "https://status.claude.com")!,
+                                             components: ["Claude Code"])]
         for dark in [false, true] {
             render(BrimPanelView(model: live, layout: BrimPanelLayout(), actions: extras, maxHeight: 1400,
                                  screenWidth: 1512, incidents: incidents),

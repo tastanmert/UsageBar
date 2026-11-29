@@ -8,27 +8,51 @@ func expect(_ condition: Bool, _ name: String) {
 }
 
 let now = Date(timeIntervalSince1970: 1_800_000_000)
-func doc(_ indicator: String, _ text: String = "x") -> Data {
-    Data(#"{"page":{"id":"p","name":"Claude"},"status":{"indicator":"\#(indicator)","description":"\#(text)"}}"#.utf8)
+
+let claude = ServiceStatusLogic.pages[0]
+let openai = ServiceStatusLogic.pages[1]
+func summary(_ components: [(String, String)], group: String? = nil) -> Data {
+    var items = components.map { #"{"name":"\#($0.0)","status":"\#($0.1)"}"# }
+    if let group { items.append(#"{"name":"\#(group)","status":"major_outage","group":true}"#) }
+    return Data(#"{"page":{"id":"p"},"status":{"indicator":"minor"},"components":[\#(items.joined(separator: ","))]}"#.utf8)
 }
 
-// 1. Parse: the two shapes the pages serve, an unknown indicator, and garbage.
+// 1. Parse: only watched components count, worst first, names tidied.
 do {
-    let minor = ServiceStatusLogic.parse(doc("minor", "Partially Degraded Service"), now: now)
-    expect(minor?.indicator == .minor && minor?.description == "Partially Degraded Service", "parses minor")
-    expect(ServiceStatusLogic.parse(doc("none"), now: now)?.indicator == ServiceStatusLogic.Indicator.none,
-           "parses none")
-    expect(ServiceStatusLogic.parse(doc("elevated"), now: now)?.indicator == .minor, "unknown indicator is an incident")
-    expect(ServiceStatusLogic.parse(Data("<html>".utf8), now: now) == nil, "a non-document is no reading")
-    expect(ServiceStatusLogic.parse(Data(#"{"page":{}}"#.utf8), now: now) == nil, "a document without status is no reading")
+    let webOnly = ServiceStatusLogic.parse(summary([("claude.ai", "degraded_performance"),
+                                                    ("Claude Code", "operational"),
+                                                    ("Claude API (api.anthropic.com)", "operational")]),
+                                           page: claude, now: now)
+    expect(webOnly?.indicator == ServiceStatusLogic.Indicator.none && webOnly?.components == [],
+           "a slow claude.ai alone is not an incident")
+    let api = ServiceStatusLogic.parse(summary([("claude.ai", "major_outage"),
+                                                ("Claude Code", "degraded_performance"),
+                                                ("Claude API (api.anthropic.com)", "partial_outage")]),
+                                       page: claude, now: now)
+    expect(api?.indicator == .major, "the worst watched component sets the state")
+    expect(api?.components == ["Claude API", "Claude Code"], "worst first, without the host in brackets")
+    let login = ServiceStatusLogic.parse(summary([("Login", "degraded_performance"), ("Login", "degraded_performance"),
+                                                  ("Image Generation", "major_outage")]),
+                                         page: openai, now: now)
+    expect(login?.indicator == .minor && login?.components == ["Login"], "OpenAI's two Login rows are said once")
+    let codex = ServiceStatusLogic.parse(summary([("Codex in ChatGPT Desktop", "under_maintenance")]),
+                                         page: openai, now: now)
+    expect(codex?.indicator == .maintenance, "maintenance is read")
+    let grouped = ServiceStatusLogic.parse(summary([("Claude Code", "operational")], group: "Claude API group"),
+                                           page: claude, now: now)
+    expect(grouped?.indicator == ServiceStatusLogic.Indicator.none, "a group row is not a component")
+    expect(ServiceStatusLogic.indicator(component: "something_new") == .minor, "an unknown state is a problem")
+    expect(ServiceStatusLogic.parse(Data("<html>".utf8), page: claude, now: now) == nil, "a non-document is no reading")
+    expect(ServiceStatusLogic.parse(Data(#"{"status":{}}"#.utf8), page: claude, now: now) == nil,
+           "a document without components is no reading")
 }
 
 // 2. Shown: incidents only, and only while fresh.
 do {
-    let incident = ServiceStatusLogic.Reading(indicator: .major, description: "", readAt: now)
+    let incident = ServiceStatusLogic.Reading(indicator: .major, components: ["Claude Code"], readAt: now)
     expect(ServiceStatusLogic.shown(incident, now: now) != nil, "fresh incident is shown")
     expect(ServiceStatusLogic.shown(incident, now: now.addingTimeInterval(31 * 60)) == nil, "old reading is hidden")
-    let fine = ServiceStatusLogic.Reading(indicator: .none, description: "", readAt: now)
+    let fine = ServiceStatusLogic.Reading(indicator: .none, components: [], readAt: now)
     expect(ServiceStatusLogic.shown(fine, now: now) == nil, "operational is not shown")
     expect(ServiceStatusLogic.shown(nil, now: now) == nil, "no reading is not shown")
 }
@@ -36,7 +60,7 @@ do {
 // 3. Announce: once per incident, again when worse or after the quiet period; maintenance silent.
 do {
     func reading(_ i: ServiceStatusLogic.Indicator, _ t: TimeInterval) -> ServiceStatusLogic.Reading {
-        .init(indicator: i, description: "", readAt: now.addingTimeInterval(t))
+        .init(indicator: i, components: [], readAt: now.addingTimeInterval(t))
     }
     let (n1, a1) = ServiceStatusLogic.announce(reading(.minor, 0), last: nil)
     expect(n1 && a1?.indicator == .minor, "first incident speaks")
