@@ -74,8 +74,10 @@ struct UsageBreakdown: Equatable, Sendable {
 
     /// `dayCount` nil: everything on this machine, in monthly bars. `share` is by cost when the
     /// window has a priced cost, else by tokens.
+    /// `limit`: rows past it are pooled into one; nil keeps every row (the panel's table scrolls).
     static func make(cells: [Cell], group: Group, dayCount: Int?, today: Int,
-                     calendar: Calendar = Calendar(identifier: .gregorian)) -> UsageBreakdown {
+                     calendar: Calendar = Calendar(identifier: .gregorian),
+                     limit rowCap: Int? = rowLimit) -> UsageBreakdown {
         var result = UsageBreakdown()
         let first = dayCount.map { today - $0 + 1 } ?? Int.min
         let previousFirst = dayCount.map { first - $0 } ?? Int.min
@@ -129,7 +131,7 @@ struct UsageBreakdown: Equatable, Sendable {
         let unattributed = group == .project
             ? sorted.firstIndex { $0.key == "" && whole > 0 && weight($0.totals) / whole >= 0.01 }.map { sorted.remove(at: $0) }
             : nil
-        let limit = rowLimit - (unattributed == nil ? 0 : 1)
+        let limit = (rowCap ?? Int.max) - (unattributed == nil ? 0 : 1)
         if sorted.count > limit {
             var other = Row(key: otherKey, previous: result.previous == nil ? nil : Totals(), members: 0)
             for row in sorted[(limit - 1)...] {
@@ -162,7 +164,8 @@ struct UsageBreakdown: Equatable, Sendable {
 
     static func projectKey(_ path: String) -> String {
         if path.contains("/Library/Application Support/Claude/") { return claudeAppKey }
-        for prefix in ["/private/tmp/", "/tmp/", "/private/var/folders/", "/var/folders/"] where path.hasPrefix(prefix) {
+        for prefix in ["/private/tmp/", "/tmp/", "/private/var/folders/", "/var/folders/"]
+        where path.hasPrefix(prefix) || path == String(prefix.dropLast()) {
             return temporaryKey
         }
         return path

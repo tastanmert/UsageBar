@@ -269,7 +269,9 @@ struct BrimUsageView: View {
             }
             .font(.system(size: 11)).foregroundStyle(theme.text3)
             .padding(.bottom, 6)
-            ForEach(usage.rows) { row in
+            // Every row, in a table that scrolls past `visibleRows` so the summary and the chart
+            // stay where they are.
+            let table = VStack(spacing: 0) { ForEach(usage.rows) { row in
                 let pooled = row.key.hasPrefix("\u{0}") || row.key.isEmpty && group == .project
                 HStack(spacing: 10) {
                     Text(names[row.key] ?? row.key).lineLimit(1).truncationMode(.middle)
@@ -288,11 +290,29 @@ struct BrimUsageView: View {
                     }
                 }
                 .font(.system(size: 12)).monospacedDigit()
-                .padding(.vertical, 6)
+                .frame(height: Self.rowHeight)
                 .overlay(alignment: .top) { Rectangle().fill(theme.hairline).frame(height: 0.5) }
+            } }
+            if usage.rows.count > Self.visibleRows {
+                // No scroller: a legacy scroller takes width from the rows and pulls every column
+                // off its header. The fade at the bottom says there is more below.
+                ScrollView(.vertical) { table.padding(.bottom, Self.rowHeight / 2) }
+                    .frame(height: CGFloat(Self.visibleRows) * Self.rowHeight)
+                    .scrollIndicators(.never)
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(colors: [theme.surface.opacity(0), theme.surface],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: Self.rowHeight)
+                            .allowsHitTesting(false)
+                    }
+            } else {
+                table
             }
         }
     }
+
+    static let rowHeight: CGFloat = 27
+    static let visibleRows = 10
 
     private func shareCell(_ share: Double, relative: Double, muted: Bool) -> some View {
         HStack(spacing: 6) {

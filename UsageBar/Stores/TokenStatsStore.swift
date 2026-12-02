@@ -26,9 +26,7 @@ final class TokenStatsStore {
     /// found" from "not looked yet" for the empty state.
     private(set) var hasScanned = false
 
-    private var samples: [TokenSample] = [] {
-        didSet { usageCells = Self.cells(samples) }
-    }
+    private var samples: [TokenSample] = []
     /// The Usage tab's input: every sample priced per day, project, provider and model.
     private(set) var usageCells: [UsageBreakdown.Cell] = []
     /// When the last scan began, for the background cadence (`refreshIfStale`). Any visit's scan
@@ -45,6 +43,7 @@ final class TokenStatsStore {
         // marketing screenshot shows a plausible fleet, not this laptop's projects.
         guard !DemoUsage.isActive else {
             samples = DemoUsage.tokenSamples()
+            usageCells = Self.cells(samples)
             hasScanned = true
             rebuild()
             return
@@ -52,9 +51,14 @@ final class TokenStatsStore {
         lastScanStart = Date()
         isScanning = true
         TokenStatsEngine.shared.scan { scanned in
+            // Each working directory folded into the project it belongs to (UsageProjectFolding),
+            // here on the scan's own thread: the folding asks the disk about every directory, and
+            // that must not run on the main thread (tests/run-mainio-tests.sh).
+            let cells = UsageProjectFolding.live.apply(to: Self.cells(scanned))
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 samples = scanned
+                usageCells = cells
                 CostSnapshotWriter.publish(samples: scanned)
                 isScanning = false
                 hasScanned = true
@@ -85,10 +89,12 @@ final class TokenStatsStore {
     }
 
     func usage(group: UsageBreakdown.Group, range: TokenStatsRange) -> UsageBreakdown {
-        UsageBreakdown.make(cells: usageCells, group: group, dayCount: range.dayCount, today: LocalDayStamper.today())
+        // Every row: the Usage tab's table scrolls instead of pooling the tail into "N more".
+        UsageBreakdown.make(cells: usageCells, group: group, dayCount: range.dayCount, today: LocalDayStamper.today(),
+                            limit: nil)
     }
 
-    private static func cells(_ samples: [TokenSample]) -> [UsageBreakdown.Cell] {
+    nonisolated private static func cells(_ samples: [TokenSample]) -> [UsageBreakdown.Cell] {
         tokenStatsCostCells(samples: samples.map(\.ffi)).map {
             UsageBreakdown.Cell(day: Int($0.day), project: $0.project, providerID: $0.providerId, model: $0.model,
                                 cost: $0.cost, tokens: TokenTotals($0.tokens).total, output: TokenTotals($0.tokens).output)
