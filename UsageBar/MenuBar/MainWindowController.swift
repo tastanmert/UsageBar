@@ -55,6 +55,11 @@ final class MainWindowController {
     /// the path that would otherwise pull the app forward on nothing but "the window happened to be
     /// open last time" (CaptureLaunch.mayTakeForeground).
     func restoreAtLaunchIfNeeded(activating: Bool = true) {
+        // Retired: a window left open by an earlier version must not come back after an update.
+        if Self.retired {
+            UserDefaults.standard.set(false, forKey: Self.restoreKey)
+            return
+        }
         if UserDefaults.standard.bool(forKey: Self.restoreKey) {
             show(restoring: true, activating: activating)
         }
@@ -100,7 +105,22 @@ final class MainWindowController {
     /// `activating` = take the foreground, which every ordinary summon does because it is a click.
     /// Only the launch-time restore passes false, and only on a launch that must leave the
     /// foreground to however the app was started (see `restoreAtLaunchIfNeeded`).
+    /// THE CLASSIC DASHBOARD IS RETIRED (2026-12-02). UsageBar's surface is the menu bar panel
+    /// (BrimPanelHost) and its Settings window; this window, the classic pinned panel and the view
+    /// they host (PopoverRootView) stay in the tree, unreached, like the old Settings panes. Every
+    /// caller that used to open it - a tapped notification, an app reopen, the welcome flow - lands on
+    /// the panel instead, and on Settings when the menu bar item is not on screen.
+    static let retired = true
+
+    /// Where a summon of this window goes while it is retired.
+    static func openPanelInstead() {
+        if StatusItemController.shared?.openUsageSurfaceOnReopen() != true {
+            StatusItemController.openSettingsWindow()
+        }
+    }
+
     func show(restoring: Bool = false, activating: Bool = true) {
+        if Self.retired { return Self.openPanelInstead() }
         StatusItemController.shared?.closePopover()
         // The pinned panel gives way too, and for a harder reason than tidiness: it is THIS view in
         // its always-on-top form, so leaving it up stacks two identical surfaces and the floating

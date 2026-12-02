@@ -366,6 +366,31 @@ func run() async {
     expect(ConsoleCreditsFetch.Connection.connected(migrationDefaults) == [b], "only the owner is connected")
     expect(!ConsoleCreditsFetch.Connection.legacyPending(migrationDefaults), "migration happens once")
     await expectA(await st(migrating, b) == .ready(good, readAt: now, stale: false), "the inherited account reads right away")
+
+    // The last good reading survives a relaunch, so the card shows the balance at once.
+    let keptDefaults = UserDefaults(suiteName: "consolecredits-tests-\(UUID().uuidString)")!
+    ConsoleCreditsFetch.Connection.set(true, account: a, defaults: keptDefaults)
+    let first = await MainActor.run {
+        ConsoleCreditsStore(fetch: { _ in .read(good) }, identity: { _ in .none }, legacyIdentity: { .none },
+                            claudeEmail: { _ in nil }, defaults: keptDefaults, clock: { now })
+    }
+    await first.refresh(accountIDs: [a])
+    let relaunched = await MainActor.run {
+        ConsoleCreditsStore(fetch: { _ in .failed(status: nil) }, identity: { _ in .none }, legacyIdentity: { .none },
+                            claudeEmail: { _ in nil }, defaults: keptDefaults, clock: { now.addingTimeInterval(3_600) })
+    }
+    await expectA(await st(relaunched, a) == .ready(good, readAt: now, stale: false), "a relaunch shows the last reading before any read")
+    let weekLater = await MainActor.run {
+        ConsoleCreditsStore(fetch: { _ in .failed(status: nil) }, identity: { _ in .none }, legacyIdentity: { .none },
+                            claudeEmail: { _ in nil }, defaults: keptDefaults, clock: { now.addingTimeInterval(8 * 86_400) })
+    }
+    await expectA(await st(weekLater, a) == .unavailable, "a reading older than a week is not shown")
+    await first.disconnect(accountID: a)
+    let afterDisconnect = await MainActor.run {
+        ConsoleCreditsStore(fetch: { _ in .failed(status: nil) }, identity: { _ in .none }, legacyIdentity: { .none },
+                            claudeEmail: { _ in nil }, defaults: keptDefaults, clock: { now })
+    }
+    await expectA(await st(afterDisconnect, a) == .notConnected, "a disconnected account keeps no reading")
     await expectA(await st(migrating, a) == .notConnected, "the other account stays not connected")
     expect(!migrationDefaults.bool(forKey: ConsoleCreditsFetch.Connection.legacyKey), "old flag removed")
 }

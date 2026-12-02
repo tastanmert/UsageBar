@@ -70,9 +70,16 @@ struct BrimPanelView: View {
 
     private var theme: BrimTheme { .of(scheme) }
     private var words: BrimPanelText { BrimPanelText(localize: L) }
-    private var columns: Int { layout.columnCount(accounts: model.accountCount, screenWidth: screenWidth) }
+    private var columns: Int {
+        layout.columnCount(accounts: model.accountCount, screenWidth: screenWidth, widestRow: widestRow)
+    }
+    /// The most cards one section holds, which caps the columns (BrimPanelLayout.columnCount).
+    private var widestRow: Int {
+        model.sections(groupByProvider: layout.groupByProvider).map(\.rows.count).max() ?? model.accountCount
+    }
     private var width: CGFloat {
-        let accounts = model.body == .accounts ? layout.panelWidth(accounts: model.accountCount, screenWidth: screenWidth)
+        let accounts = model.body == .accounts ? layout.panelWidth(accounts: model.accountCount, screenWidth: screenWidth,
+                                                                                widestRow: widestRow)
             : BrimPanelLayout.singleCardWidth
         return tab == .usage ? max(accounts, Self.usageWidth) : accounts
     }
@@ -132,17 +139,27 @@ struct BrimPanelView: View {
             BrimCupMark(fill: model.glyph.fiveHourFill, weeklyFill: model.glyph.weeklyFill,
                         ink: theme.text, liquid: theme.accentFill, dimmed: model.glyph.dashed)
                 .frame(width: 18, height: 18)
+            // The name and the tab words never wrap: on the one-column panel (400pt) a squeezed
+            // header broke them a letter per line. What gives way is the update time below.
             Text(verbatim: "UsageBar").font(.system(size: 15, weight: .semibold)).padding(.leading, 2)
+                .lineLimit(1).fixedSize()
             if usageContent != nil {
-                tabSwitch.padding(.leading, 6)
+                tabSwitch.padding(.leading, 6).fixedSize()
             } else {
                 Text(L(used ? "Used" : "Remaining")).font(.system(size: 11)).foregroundStyle(theme.text2)
+                    .lineLimit(1).fixedSize()
             }
             Spacer(minLength: 8)
             if tab == .accounts, let updated = model.updated {
-                Text(String(format: L("Updated %@"), updated))
-                    .font(.system(size: 11)).foregroundStyle(theme.text2)
-                    .lineLimit(1).fixedSize()
+                // "Updated 18:48" where it fits, the time alone where it does not, nothing on a
+                // header too narrow even for that.
+                ViewThatFits(in: .horizontal) {
+                    Text(String(format: L("Updated %@"), updated)).lineLimit(1).fixedSize()
+                    Text(verbatim: updated).lineLimit(1).fixedSize()
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .font(.system(size: 11)).foregroundStyle(theme.text2)
+                .help(String(format: L("Updated %@"), updated))
             }
             if !snapshotMode {
                 headerButtons
@@ -478,7 +495,8 @@ struct BrimPanelView: View {
 
     /// Fixed widths keep every account's meter aligned, independent of its credit text.
     private enum UsageColumn {
-        static let label: CGFloat = 64
+        /// Wide enough for the longest label in every language ("Extra usage", "Org kredisi").
+        static let label: CGFloat = 74
         static let percent: CGFloat = 44
         static let countdown: CGFloat = 62
         static let gap: CGFloat = 6

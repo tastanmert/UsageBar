@@ -426,18 +426,6 @@ struct BrimRoutingPane: View {
                             .font(.system(size: 12)).foregroundStyle(theme.text2)
                             .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                     }
-                    BrimSettingsGroup(L("Thresholds")) {
-                        BrimPercentSlider(title: L("Move a session when left drops below"),
-                                          subtitle: L("When the account runs this low, the Claude session continues on another account."),
-                                          format: format,
-                                          range: LaunchPolicyStore.Routing.defaultSwitchBelow...50,
-                                          value: store.switchBelow) { store.setSwitchBelow($0) }
-                        BrimSettingsDivider()
-                        BrimPercentSlider(title: L("Skip accounts with weekly left under"),
-                                          subtitle: L("New sessions do not start on an account whose weekly quota is nearly used up. Off skips none."),
-                                          format: format, range: 0...50,
-                                          value: store.skipWeeklyBelow) { store.setSkipWeeklyBelow($0) }
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 20) {
@@ -449,6 +437,18 @@ struct BrimRoutingPane: View {
                                                        set: { store.setMaxHandoffs($0) }),
                                     in: 1...9).labelsHidden()
                         }
+                    }
+                    BrimSettingsGroup(L("Thresholds")) {
+                        BrimPercentSlider(title: L("Move a session when left drops below"),
+                                          subtitle: L("When the account runs this low, the Claude session continues on another account."),
+                                          format: format,
+                                          range: LaunchPolicyStore.Routing.defaultSwitchBelow...50,
+                                          value: store.switchBelow) { store.setSwitchBelow($0) }
+                        BrimSettingsDivider()
+                        BrimPercentSlider(title: L("Skip accounts with weekly left under"),
+                                          subtitle: L("New sessions do not start on an account whose weekly quota is nearly used up. Off skips none."),
+                                          format: format, range: 0...50,
+                                          value: store.skipWeeklyBelow) { store.setSkipWeeklyBelow($0) }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)

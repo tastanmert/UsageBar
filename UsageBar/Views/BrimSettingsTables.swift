@@ -112,7 +112,7 @@ struct BrimAccountsPane: View {
             VStack(alignment: .leading, spacing: 1) {
                 if let email = row.email {
                     Text(verbatim: email).font(.system(size: 12)).foregroundStyle(theme.text)
-                        .lineLimit(1).minimumScaleFactor(0.8).truncationMode(.middle)
+                        .lineLimit(1).truncationMode(.middle)
                 }
                 Text(verbatim: row.folder)
                     .font(.system(size: row.email == nil ? 12 : 10.5, design: .monospaced))
@@ -293,9 +293,11 @@ struct BrimIntegrationsPane: View {
     @Environment(\.colorScheme) private var scheme
 
     private enum Column {
-        static let status: CGFloat = 150
+        static let status: CGFloat = 96
         static let location: CGFloat = 180
-        static let action: CGFloat = 145
+        /// Both buttons side by side ("Reinstall" and "Remove", the longest pair in Turkish), so a
+        /// row stays one line tall instead of stacking them.
+        static let action: CGFloat = 200
     }
 
     var body: some View {
@@ -310,7 +312,7 @@ struct BrimIntegrationsPane: View {
             BrimSettingsCard {
                 HStack(spacing: 12) {
                     BrimColumnHeader(text: L("Integration")).frame(maxWidth: .infinity, alignment: .leading)
-                    BrimColumnHeader(text: L("Status")).frame(width: Column.status, alignment: .leading)
+                    BrimColumnHeader(text: L("Status")).frame(width: Column.status, alignment: .center)
                     BrimColumnHeader(text: L("Location")).frame(width: Column.location, alignment: .leading)
                     Color.clear.frame(width: Column.action)
                 }
@@ -344,7 +346,7 @@ struct BrimIntegrationsPane: View {
             Self.status(row.status).frame(width: Column.status, alignment: .center)
             Text(verbatim: row.location).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.text2)
                 .lineLimit(1).truncationMode(.middle).frame(width: Column.location, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 5) {
+            HStack(spacing: 6) {
                 Button(L(row.status == .installed ? "Reinstall" : "Install")) {
                     perform(row.kind, removing: false)
                 }

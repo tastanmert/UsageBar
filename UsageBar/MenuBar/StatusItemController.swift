@@ -142,7 +142,12 @@ final class StatusItemController: NSObject {
         SessionRosterStore.shared.install()
         updateButton()
 
-        // Restore the pinned floating panel if it was pinned when the app last quit.
+        // Restore the pinned floating panel if it was pinned when the app last quit. The classic
+        // panel is retired with the dashboard window (MainWindowController.retired): a pin left by an
+        // earlier version is dropped, so a click on the item opens the panel rather than summoning it.
+        if MainWindowController.retired, SettingsStore.shared.isUsagePanelPinned {
+            SettingsStore.shared.isUsagePanelPinned = false
+        }
         if SettingsStore.shared.isUsagePanelPinned {
             PinnedPanelController.shared.show(atTopLeft: nil)
         }

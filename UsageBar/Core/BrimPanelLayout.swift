@@ -58,7 +58,11 @@ struct BrimPanelLayout: Equatable {
 
     /// The card columns actually drawn: the choice (or the automatic rule), cut down until the
     /// panel fits `screenWidth` (nil leaves it). Always 1 in the list.
-    func columnCount(accounts: Int, screenWidth: CGFloat?) -> Int {
+    ///
+    /// `widestRow` is the most cards any one section holds (grouped by provider, a section is one
+    /// provider): more columns than that would only widen the panel around an empty slot, with
+    /// every section pushed off to one side.
+    func columnCount(accounts: Int, screenWidth: CGFloat?, widestRow: Int? = nil) -> Int {
         guard arrangement == .cards else { return 1 }
         var count: Int = switch columns {
         case .auto: Self.autoColumns(accounts: accounts)
@@ -67,13 +71,15 @@ struct BrimPanelLayout: Equatable {
         case .three: 3
         case .four: 4
         }
+        if let widestRow { count = min(count, max(1, widestRow)) }
         if let screenWidth {
             while count > 1, Self.width(columns: count) > screenWidth - 24 { count -= 1 }
         }
         return count
     }
 
-    func panelWidth(accounts: Int, screenWidth: CGFloat?) -> CGFloat {
-        arrangement == .list ? Self.listWidth : Self.width(columns: columnCount(accounts: accounts, screenWidth: screenWidth))
+    func panelWidth(accounts: Int, screenWidth: CGFloat?, widestRow: Int? = nil) -> CGFloat {
+        arrangement == .list ? Self.listWidth
+            : Self.width(columns: columnCount(accounts: accounts, screenWidth: screenWidth, widestRow: widestRow))
     }
 }

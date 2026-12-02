@@ -116,11 +116,17 @@ struct BrimUsageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    static func percent(_ change: Int) -> String { change > 0 ? "+\(change)%" : "\(change)%" }
+    /// "+12%", "-34%"; in Turkish the sign leads and the percent sign follows it ("-%34"), the
+    /// panel's own rule (BrimPercent).
+    static func percent(_ change: Int, locale: Locale = Locale(identifier: AppLocale.identifier)) -> String {
+        let sign = change > 0 ? "+" : change < 0 ? "-" : ""
+        return sign + BrimPercent.text(abs(change), locale: locale)
+    }
 
     static func share(_ value: Double, locale: Locale) -> String {
         let digits = value > 0 && value < 0.1 ? 1 : 0
-        return (value * 100).formatted(.number.precision(.fractionLength(digits)).locale(locale)) + "%"
+        let number = (value * 100).formatted(.number.precision(.fractionLength(digits)).locale(locale))
+        return locale.language.languageCode?.identifier == "tr" ? "%" + number : number + "%"
     }
 
     // MARK: Chart
@@ -277,7 +283,7 @@ struct BrimUsageView: View {
                     Text(row.totals.unpricedTokens == row.totals.tokens ? "–" : CostFormat.dollars(row.totals.cost))
                         .frame(width: Column.cost)
                     if compared {
-                        Text(change(row).map(Self.percent) ?? "–").foregroundStyle(theme.text3)
+                        Text(change(row).map { Self.percent($0) } ?? "–").foregroundStyle(theme.text3)
                             .frame(width: Column.change)
                     }
                 }

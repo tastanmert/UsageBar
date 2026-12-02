@@ -8,7 +8,9 @@ import Observation
 /// last good reading, marked stale (ConsoleCredits.next).
 @MainActor @Observable
 final class ConsoleCreditsStore {
-    private(set) var states: [String: ConsoleCredits.State] = [:]
+    private(set) var states: [String: ConsoleCredits.State] = [:] {
+        didSet { saveLastReads() }
+    }
     /// Accounts whose Console login is not their Claude account's email ("Different Console account").
     private(set) var differentAccount: Set<String> = []
     private(set) var isRefreshing = false
@@ -40,8 +42,46 @@ final class ConsoleCreditsStore {
         loadConnections()
     }
 
+    /// The last good reading per account, kept across launches so the card shows the balance the
+    /// moment the panel opens instead of a dash until the Console answers. Older than `lastReadMaxAge`
+    /// it is not shown; the next read replaces it either way.
+    private struct LastRead: Codable, Equatable {
+        var snapshot: ConsoleCredits.Snapshot
+        var readAt: Date
+    }
+    static let lastReadKey = "consoleCredits.lastRead"
+    static let lastReadMaxAge: TimeInterval = 7 * 86_400
+
+    private func saveLastReads() {
+        var reads: [String: LastRead] = [:]
+        for (id, state) in states {
+            if case .ready(let snapshot, let readAt, _) = state { reads[id] = LastRead(snapshot: snapshot, readAt: readAt) }
+        }
+        guard reads != loadedLastReads else { return }
+        loadedLastReads = reads
+        if let data = try? JSONEncoder().encode(reads) { defaults.set(data, forKey: Self.lastReadKey) }
+    }
+
+    /// What was last written, so an unchanged map is not written again on every state change.
+    private var loadedLastReads: [String: LastRead]?
+
+    private func loadLastReads() -> [String: LastRead] {
+        guard let data = defaults.data(forKey: Self.lastReadKey),
+              let reads = try? JSONDecoder().decode([String: LastRead].self, from: data) else { return [:] }
+        return reads
+    }
+
     private func loadConnections() {
-        for id in ConsoleCreditsFetch.Connection.connected(defaults) { states[id] = .unavailable }
+        let reads = loadLastReads()
+        loadedLastReads = reads
+        let now = clock()
+        for id in ConsoleCreditsFetch.Connection.connected(defaults) {
+            if let read = reads[id], now.timeIntervalSince(read.readAt) < Self.lastReadMaxAge {
+                states[id] = .ready(read.snapshot, readAt: read.readAt, stale: false)
+            } else {
+                states[id] = .unavailable
+            }
+        }
         differentAccount = ConsoleCreditsFetch.Connection.mismatched(defaults)
     }
 

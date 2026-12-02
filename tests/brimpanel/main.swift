@@ -252,6 +252,11 @@ check(layout.columnCount(accounts: 9, screenWidth: 1280) == 3 && layout.columnCo
           && layout.columnCount(accounts: 9, screenWidth: 900) == 2,
       "four columns drop until the panel fits the screen")
 check(BrimPanelLayout.width(columns: layout.columnCount(accounts: 9, screenWidth: 1440)) <= 1440 - 24, "never wider than the screen")
+check(layout.columnCount(accounts: 3, screenWidth: nil, widestRow: 2) == 2,
+      "grouped, a section of two caps four columns at two")
+check(layout.columnCount(accounts: 3, screenWidth: nil, widestRow: 1) == 1, "one card per section is one column")
+check(layout.panelWidth(accounts: 3, screenWidth: nil, widestRow: 2) == BrimPanelLayout.width(columns: 2),
+      "and the panel is as wide as those columns")
 layout.arrangement = .list
 check(layout.columnCount(accounts: 9, screenWidth: nil) == 1 && layout.panelWidth(accounts: 9, screenWidth: nil) == BrimPanelLayout.listWidth,
       "the list is one column at the list width")

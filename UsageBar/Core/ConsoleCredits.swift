@@ -17,7 +17,7 @@ import Foundation
 /// - a real zero balance: `balance.credits.amount_minor == 0` in a body that parsed.
 enum ConsoleCredits {
     /// One promotional grant ("API credit (Max)"), usually scoped to some products and expiring.
-    struct Promo: Equatable, Sendable {
+    struct Promo: Equatable, Sendable, Codable {
         var name: String?
         /// Hundredths of the currency (minor units), as the Console reports them.
         var remainingMinor: Int
@@ -26,7 +26,7 @@ enum ConsoleCredits {
     }
 
     /// One organization's prepaid balance, from `/prepaid/credits`.
-    struct Prepaid: Equatable, Sendable {
+    struct Prepaid: Equatable, Sendable, Codable {
         /// In major units (dollars): `credits.amount_minor / 10^exponent`.
         var balance: Double
         var currency: String
@@ -36,7 +36,7 @@ enum ConsoleCredits {
 
     /// One organization as the panel shows it. `spend` and `tierLimit` are optional: those two
     /// endpoints failing must not hide a balance that did read.
-    struct Organization: Equatable, Sendable {
+    struct Organization: Equatable, Sendable, Codable {
         var id: String
         var name: String?
         var prepaid: Prepaid
@@ -55,7 +55,7 @@ enum ConsoleCredits {
     }
 
     /// What one successful refresh read: every organization that has prepaid credits.
-    struct Snapshot: Equatable, Sendable {
+    struct Snapshot: Equatable, Sendable, Codable {
         var organizations: [Organization]
         /// The organization the panel leads with: the largest balance.
         var primary: Organization? { organizations.max { $0.prepaid.balance < $1.prepaid.balance } }
