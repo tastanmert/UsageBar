@@ -497,7 +497,9 @@ struct BrimPanelView: View {
     private enum UsageColumn {
         /// Wide enough for the longest label in every language ("Extra usage", "Org kredisi").
         static let label: CGFloat = 74
-        static let percent: CGFloat = 44
+        /// Fits "%100" and a credit amount such as "$100,00" in the same weight, so the money rows
+        /// line up with the percentages above them.
+        static let percent: CGFloat = 60
         static let countdown: CGFloat = 62
         static let gap: CGFloat = 6
         static let credit = percent + gap + countdown
@@ -541,15 +543,30 @@ struct BrimPanelView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// A money row in the same columns as a window row: the amount where the percentage is, in its
+    /// font and weight, and what follows it ("11 Dec", "Off") where the reset time is. `value` is
+    /// split at its first " · ", which is how every credit text joins its amount to the rest.
     private func creditGrid<Bar: View>(label: String, value: String, warning: Bool = false,
                                        @ViewBuilder bar: () -> Bar) -> some View {
-        HStack(spacing: UsageColumn.gap) {
+        let parts = value.components(separatedBy: " · ")
+        let amount = parts.first ?? value
+        let detail = parts.dropFirst().joined(separator: " · ")
+        return HStack(spacing: UsageColumn.gap) {
             usageLabel(label)
             bar().frame(maxWidth: .infinity)
-            Text(value).font(.system(size: 11)).monospacedDigit()
+            Text(amount)
+                .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(warning ? theme.warn : amount == "–" ? theme.text3 : theme.text)
+                .lineLimit(1).fixedSize()
+                .frame(minWidth: UsageColumn.percent, alignment: .trailing)
+            Text(detail)
+                .font(.system(size: 11)).monospacedDigit()
                 .foregroundStyle(warning ? theme.warn : theme.text2)
                 .lineLimit(1).truncationMode(.tail)
-                .frame(width: UsageColumn.credit, alignment: .trailing)
+                // Usually a date or "Off", which fit; a longer state ("Credit limit reached")
+                // takes room from the bar rather than being cut.
+                .frame(minWidth: UsageColumn.countdown, alignment: .trailing)
+                .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
     }
