@@ -26,9 +26,6 @@ func runCoalescingGateChecks() {
     let timing = read("UsageBar/Stores/ProcessFootprintTiming.swift")
     let pass = read("UsageBar/Stores/ProcessFootprintPass.swift")
     let treeReads = read("UsageBar/Core/FootprintMachineRead.swift")
-    let footer = read("UsageBar/Views/PopoverFooterView.swift")
-    let reloadAction = read("UsageBar/Views/ReloadAction.swift")
-    let settingsReload = read("UsageBar/Views/SettingsReloadRow.swift")
     // Each IO call appears once in the pass, and inside a detached hop: after `Task.detached` and
     // before that hop's closing `}.value`.
     func insideHop(_ call: String, of source: String) -> Bool {
@@ -46,20 +43,9 @@ func runCoalescingGateChecks() {
           insideHop("Self.scan()", of: scan)
               && scan.contains("liveSessionStates().map(row)")
               && !roster.contains("liveSessionStates()"))
-    check("the reload sources this check reads are readable",
-          !footer.isEmpty && !reloadAction.isEmpty && !settingsReload.isEmpty)
     check("the reload readiness is read off the main thread, in the roster's hop",
           insideHop("currentReloadReadiness()", of: scan)
               && scan.contains("ReloadReadinessStore.shared.publish(readiness)"))
-    check("the footer tooltip reads the published readiness, never the registry",
-          footer.contains("ReloadAction.tooltip(ReloadReadinessStore.shared.readiness)")
-              && !footer.contains("currentReloadReadiness"))
-    check("only the press reads the readiness live",
-          reloadAction.components(separatedBy: "currentReloadReadiness()").count == 2
-              && reloadAction.contains("static func tooltip(_ readiness: ReloadReadiness?)"))
-    check("the Settings row asks for a scan rather than scanning",
-          !settingsReload.contains("currentReloadReadiness()")
-              && settingsReload.components(separatedBy: "SessionRosterStore.shared.refresh()").count == 3)
     check("one roster scan in flight, the rest folded",
           roster.contains("guard scanGate.request() else { return }")
               && scan.contains("if scanGate.finish() { startScan() }"))

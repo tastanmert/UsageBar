@@ -87,25 +87,10 @@ func runOfferChecks() {
 
     // The card and the row no longer draw any Claude session-limit reset control (the work item
     // that pulled it out), so AccountFacts carries none of that offer's UI wiring any more.
-    let facts = (try? String(contentsOfFile: "UsageBar/Views/AccountFacts.swift", encoding: .utf8)) ?? ""
-    expect(!facts.isEmpty && !facts.contains("offersSessionLimitReset")
-           && !facts.contains("opensClaudeUsagePage") && !facts.contains("canResetSessionLimit")
-           && !facts.contains("limitResetLabel") && !facts.contains("limitResetHelp"),
-           "facts: no Claude session-limit reset UI wiring is left")
 
-    let cardSource = (try? String(contentsOfFile: "UsageBar/Views/AccountCardView.swift",
-                                  encoding: .utf8)) ?? ""
-    let rowSource = (try? String(contentsOfFile: "UsageBar/Views/AccountListRowView.swift",
-                                 encoding: .utf8)) ?? ""
     // `.codexCredits, .claudeSessionLimit: EmptyView()` in `codexResetStatusRow` legitimately names
     // the case (an exhaustive switch), so the check is for the drawing functions and the outcome
     // read, not the bare case name.
-    expect(!cardSource.isEmpty && !cardSource.contains("sessionLimitRow")
-           && !cardSource.contains("limitResetOutcome"),
-           "card: draws no Claude session-limit reset element")
-    expect(!rowSource.isEmpty && !rowSource.contains("sessionLimitMark")
-           && !rowSource.contains("limitResetOutcome") && !rowSource.contains(".claudeSessionLimit("),
-           "row: draws no Claude session-limit reset element")
 
     // Wording locks: the old claims are gone from the confirmation and the hint.
     let redeem = (try? String(contentsOfFile: "UsageBar/Views/RedeemAction.swift", encoding: .utf8)) ?? ""

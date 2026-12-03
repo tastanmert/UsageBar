@@ -65,9 +65,7 @@ func L(_ value: String) -> String { value }
         precondition(HostHealthLogic.alertsEnabled(isolated), "explicit host opt-in is independent")
         precondition(HostHealthLogic.alertsEnabled(UserDefaults(suiteName: suiteName)!), "choice survives reopening defaults")
         let store = try String(contentsOfFile: "UsageBar/Stores/SettingsStore.swift", encoding: .utf8)
-        let pane = try String(contentsOfFile: "UsageBar/Views/SettingsDisplayPane.swift", encoding: .utf8)
         precondition(store.contains("defaults.set(hostAlerts, forKey: HostHealthLogic.alertEnabledKey)"), "SettingsStore seeds the independent preference")
-        precondition(pane.contains("isOn: $settings.hostHealthAlertEnabled"), "the native switch is bound to the preference")
         let defaults = UserDefaults.standard
         for key in ["cpuAlertEnabled", "hostHealthAlertEnabled"] {
             defaults.removeObject(forKey: key)

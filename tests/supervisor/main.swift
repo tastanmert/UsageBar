@@ -228,8 +228,6 @@ let cjkAllowances: [String: [String]] = [
     "UsageBar/Providers/ProviderModels.swift": ["預設顯示最高級模型"],
     // The language picker's own option names, which stay in their own language by definition.
     // They moved here with the Display pane when SettingsView.swift reached the 500-line cap.
-    "UsageBar/Views/SettingsDisplayPane.swift": ["繁體中文", "简体中文", "日本語", "한국어"],
-    "UsageBar/Views/TokenActivityHeatmapView.swift": ["週一"],
 ]
 
 /// Whether a string carries a Han, kana or Hangul character.
@@ -380,7 +378,6 @@ runLaunchRecordChecks()
 runLoginSignalChecks()
 runSupervisorFreshnessChecks()
 runTerminalJumpChecks()
-runSessionBoardOrderChecks()
 runProcessTreeChecks()
 runProcessTreeLineChecks()
 runProcessTreeCensusChecks()
@@ -388,7 +385,6 @@ runSessionGroupChecks()
 runMachineLoadChecks()
 // The same rollup as the board now draws it: cards rather than a section above them
 // (ghostboardchecks.swift).
-runGhostBoardChecks()
 // The one suite here that drives a @MainActor store rather than a pure rule: the project rollup's
 // state BETWEEN two ticks is the half no pure function can hold (projectloadchecks.swift).
 MainActor.assumeIsolated { runProjectLoadChecks() }
@@ -400,7 +396,6 @@ runFootprintChecks()
 MainActor.assumeIsolated { runFootprintPaintChecks() }
 runFootprintAlertChecks()
 runFootprintTrendChecks()
-runSessionCardEdgeChecks()
 runAgentRosterChecks()
 runTurnEndChecks()
 runSteeringOffChecks()
@@ -449,6 +444,5 @@ check("and the one delivery path stamps every body before asking for authorizati
 // would then be running in demo mode (`demoboardchecks.swift` says so at its own head).
 runCodexTerminalReplyChecks()
 runCodexInputChecks()
-runDemoSessionBoardChecks()
 
 exit(failures == 0 ? 0 : 1)

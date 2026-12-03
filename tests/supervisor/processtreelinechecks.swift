@@ -304,14 +304,6 @@ func runProcessTreeLineChecks() {
     // its own header names: the value line stayed and the trend row became a file of its own
     // (SessionCardTrendRow.swift). Read as one string, so a line moving between them does not
     // silently stop being asserted.
-    let cardSource = ["UsageBar/Views/SessionCardFootprint.swift",
-                      "UsageBar/Views/SessionCardTrendRow.swift",
-                      "UsageBar/Views/SessionCardTrendLadder.swift"]
-        .compactMap { try? String(contentsOfFile: $0, encoding: .utf8) }.joined()
-    let boardCardSource = (try? String(contentsOfFile: "UsageBar/Views/SessionCardView.swift",
-                                       encoding: .utf8)) ?? ""
-    let boardSource = (try? String(contentsOfFile: "UsageBar/Views/SessionBoardView.swift",
-                                   encoding: .utf8)) ?? ""
     // Both halves of the store, which was split at the repo's line cap: the sampling pass and the
     // timer that drives it (footprinttrendsurfacechecks.swift says the same).
     let storeSource = ["UsageBar/Stores/ProcessFootprintStore.swift",
@@ -319,17 +311,11 @@ func runProcessTreeLineChecks() {
                  "UsageBar/Stores/ProcessFootprintTiming.swift", "UsageBar/Core/FootprintMachineRead.swift"]
         .compactMap { try? String(contentsOfFile: $0, encoding: .utf8) }.joined()
     check("the four sources this suite reads are readable",
-          !cardSource.isEmpty && !boardCardSource.isEmpty && !boardSource.isEmpty
-              && !storeSource.isEmpty)
+          !storeSource.isEmpty)
     // THE FAST BEAT IS PAID FOR BY THE PAGE THAT SHOWS IT, and the page is still what asks for it.
     // What changed is what happens when it stops asking: the pass now goes on at a tenth of the
     // rate, because the cards draw a trend and a history that began when the panel opened would be
     // blank at the moment somebody opened it (`FootprintTrend.swift`, footprinttrendchecks.swift).
-    check("the fast readings are taken only while the sessions page is on screen",
-          boardSource.contains(".onAppear { ProcessFootprintStore.shared.beginViewing() }")
-              && boardSource.contains(".onDisappear { ProcessFootprintStore.shared.endViewing() }")
-              && storeSource.contains("guard viewers == 0 else { return }")
-              && storeSource.contains("let wanted = viewers > 0 ? Self.visibleInterval : Self.backgroundInterval"))
     // THE CARRY IS A DEBT ONE TICK WIDE, and it used to be dropped when the panel closed because
     // the readings stopped there: a credit from an hour ago would have been subtracted from the
     // first tick of the next viewing. The readings no longer stop, so it is never more than one
@@ -355,43 +341,22 @@ func runProcessTreeLineChecks() {
               && storeSource.contains("static let portsEveryNTicks = 3"))
     // A card in its own slot, drawn on every card whether or not it has numbers: a card that
     // dropped the row would stand shorter than the ones beside it (`sessionCardLine`).
-    check("the card gives the footprint a line of its own, on every card",
-          boardCardSource.contains("sessionCardLine { sessionFootprint }"))
     // The plurals are decided where the bundle is; the shape of the line is decided in the pure
     // function above, which is why this suite can state it at all.
-    check("the card asks for the words and the pure rule builds the line",
-          cardSource.contains("ProcessTree.segments(footprint,")
-              && cardSource.contains("unit: L(footprint.processes == 1 ? \"proc\" : \"procs\")")
-              && cardSource.contains("agentUnit: L(footprint.agents == 1 ? \"agent\" : \"agents\")"))
     // THE CARD JOINS THE PIECES ITSELF, because a run that carries its own colour cannot be handed
     // over as one string - so the separator is spelled in two places and this is what keeps them the
     // same one. `ProcessTree.line` above states the whole sentence and is what the assertions read;
     // this states that what is DRAWN is that sentence rather than a second spelling of it.
-    check("the drawn line separates its fields the way the stated line does",
-          cardSource.contains("Text(verbatim: pickEffortSeparator)"))
     // A WARNING IS NOT A COLOUR, WHEREVER THERE IS ROOM TO SAY SO IN SOMETHING ELSE: the mark
     // carries the meaning for a reader who cannot separate the amber from the grey beside it, and
     // the colour only makes it faster to find. This is the row with the room - it is a sentence, and
     // nine points of triangle in a sentence is a sentence with a triangle in it. The row of eleven
     // point shapes below is where that stops being true, and states the second channel differently
     // (footprinttrendsurfacechecks.swift).
-    check("a warned field is marked as well as coloured, in its own tier's colour",
-          cardSource.contains("Text(Image(systemName: \"exclamationmark.triangle.fill\"))")
-              && cardSource.contains("guard let tint = level.tint else"
-                                     + " { return Text(verbatim: text) }")
-              && cardSource.contains(".foregroundStyle(tint)"))
     // AND THE AMBER IS STILL THE AMBER, which is what that indirection has to keep true: this row
     // holds the fields with no machine-level tier to be in (a fan-out, a write rate), so what it
     // draws is the residue colour it always drew (`FootprintAlertLevel.tint`).
-    check("…the tier this row can be in still being the app's own warning colour",
-          ((try? String(contentsOfFile: "UsageBar/Views/FootprintSparklineView.swift",
-                        encoding: .utf8)) ?? "").contains("case .residue: UsageBarColor.warning"))
     // And VoiceOver gets neither of those, so it is handed the condition in words.
-    check("…and the reader who hears the line is told what the warning is about",
-          cardSource.contains(".accessibilityLabel(Self.spoken(rest))")
-              && cardSource.contains("L(\"high CPU while nothing is running\")")
-              && cardSource.contains("L(\"writing to disk while nothing is running\")")
-              && cardSource.contains("L(\"holding a lot of memory while nothing is running\")"))
     // THE WARNING WENT WITH THE NUMBER when the numbers moved down a row: two of the three
     // conditions are about figures that are now drawn in the trend groups (the CPU and the memory),
     // and a mark left behind on the row they used to be on would be a warning about nothing.
@@ -404,16 +369,6 @@ func runProcessTreeLineChecks() {
     // a `foregroundStyle` is a view tree thing and does not reach an `NSView`, so the tier is
     // handed down as a tone as well as spelled on the `Text` that pins the column's width
     // (`FigureTone`, `RollingFigureLayerView`).
-    check("a warned reading is coloured where the reading now is, figure and shape together",
-          cardSource.contains("Self.figure(trend.figure, level: trend.segment.level)")
-              && cardSource.contains("tone: flamesTheFigure(trend)"
-                                     + " ? .tinted(SessionCardView.flameTint)")
-              && cardSource.contains(": .tint(trend.segment.level.tint))")
-              && cardSource.contains("FootprintSparklineView(values: trend.values,"
-                                     + " level: trend.segment.level,"))
-    check("…and the reader who hears the groups is told the same condition",
-          cardSource.contains(".accessibilityLabel([Self.spokenTrends(trends), leftoversSpoken]")
-              && cardSource.contains("let reading = spoken([trend.segment])"))
     // THE STATE IS THE SUPERVISOR'S OWN WORD, not a second idleness detector living in the app:
     // only the supervisor can see the transcript, the open tool call and the subagents. `unknown`
     // is deliberately not idle - it is "has not said yet", and warning on it would be a guess.
@@ -496,52 +451,14 @@ func runProcessTreeLineChecks() {
     // is otherwise drawn from: that string being nil is how the card knows it has nothing at all to
     // say yet and turns a spinner instead (`sessionIsLoading`), so a session that had published
     // only a port would have kept spinning forever.
-    check("the ports are drawn beside the identity rather than written into it",
-          boardCardSource.contains("return joined([account, row.model, row.effort])")
-              && boardCardSource.contains("sessionCardLine { sessionIdentityRow }")
-              && boardCardSource.contains("!row.isReporting && sessionIdentityLine == nil"))
     // THE IDENTITY ASKS FOR ROOM FIRST AND THE PORTS TAKE WHAT IS LEFT (Albert, 2026-09-28): the
     // identity carries the higher priority, and the ports are a `ViewThatFits` over non-truncating
     // spellings whose last candidate is empty, for a card whose identity alone fills the line.
     // Read off the row itself: the headline above keeps a `Spacer(minLength: 6)` of its own.
-    let identityRow = boardCardSource.components(separatedBy: "private var sessionIdentityRow")
-        .dropFirst().first?.components(separatedBy: "private var sessionIdentityLine").first ?? ""
-    let portsView = ((try? String(contentsOfFile: "UsageBar/Views/SessionCardFootprint.swift",
-                                  encoding: .utf8)) ?? "")
-        .components(separatedBy: "struct SessionCardPorts: View {").dropFirst().first ?? ""
-    check("…the ports giving way for the identity rather than the other way round",
-          identityRow.contains(".lineLimit(1).truncationMode(.tail).layoutPriority(1)")
-              && portsView.contains(".frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)")
-              && portsView.contains("spellings.first { (widths[$0] ?? .infinity) <= room }")
-              && portsView.contains("if let chosen { Self.label(chosen) }")
-              && portsView.contains(".lineLimit(1).fixedSize()")
-              && !boardCardSource.contains("layoutPriority(-1)")
-              && !identityRow.contains("Spacer(minLength: 6)"))
     // a field report: the card is laid out on every reading, and a `ViewThatFits` measures every
     // candidate on every pass. The candidates are hidden texts measured for their widths, and the
     // one spelling drawn is the first that fits.
-    check("…and the candidates are measured for their widths, with one spelling drawn",
-          identityRow.contains("SessionCardPorts(spellings: spellings)")
-              && !(identityRow + portsView).contains("ViewThatFits {")
-              && !(identityRow + portsView).contains("ViewThatFits(")
-              && portsView.contains("Self.label(spelling).hidden()")
-              && portsView.contains(".onGeometryChange(for: CGFloat.self, of: \\.size.width) { widths[spelling] = $0 }")
-              && portsView.contains(".onGeometryChange(for: CGFloat.self, of: \\.size.width) { room = $0 }"))
-    check("…and no candidate list is left on this row to choose between them",
-          !boardCardSource.contains("identityRow(ports:"))
-    check("…and a listener told every name and every port the row had no room for",
-          boardCardSource.contains(".accessibilityLabel(sessionPortsSpoken")
-              && cardSource.contains("ProcessTree.portsSpoken(footprint)"))
-    check("…asked of the same pure rule the assertions above state",
-          cardSource.contains("ProcessTree.portsSpellings(footprint)"))
     // THE POINT BUDGET IS GONE WITH ITS RULER: the width is decided by the layout in the real font.
     let ruleSource = (try? String(contentsOfFile: "UsageBar/Core/ProcessTreeLine.swift",
                                   encoding: .utf8)) ?? ""
-    check("…and no point budget or ruler is left to drift from the layout",
-          !ruleSource.isEmpty
-              && !(cardSource + ruleSource + boardCardSource).contains("portsBudget")
-              && !(cardSource + ruleSource + boardCardSource).contains("portsWidth"))
-    check("…drawn in the monospaced digits every other figure on the card uses",
-          boardCardSource.contains(".font(.caption2.monospacedDigit()).foregroundStyle"
-                                   + "(.tertiary)"))
 }

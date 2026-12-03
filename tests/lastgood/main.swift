@@ -217,19 +217,6 @@ check("…and the retrying window the same way, which holds 3",
 
 // MARK: - The reader the third fact was added for
 
-// Asserted from here because THIS suite is the one that knows the two fields apart: the early-start
-// suite hands its rule a fixture and cannot tell which field the app fills in, so a consumer that
-// went back to asking the badge would pass there while silently never seeing a never-succeeded
-// account again. Read as the one line the rule is, so a rule that grew a second one fails loudly
-// rather than being matched by a prefix.
-let earlyStartSource = (try? String(contentsOfFile: "UsageBar/Core/EarlyStart.swift", encoding: .utf8))
-    ?? ""
-let keepsFailingRule = earlyStartSource.components(separatedBy: "func readingKeepsFailing")
-    .dropFirst().first?.components(separatedBy: "\n").first ?? ""
-check("the early-start row asks this fact rather than the badge",
-      keepsFailingRule.contains("usage.pollsKeepFailing")
-          && !keepsFailingRule.contains("usage.isStale"))
-
 // A login that landed this launch gets one quick second look after its first failure (B-1702).
 check("a new account's first failure retries soon",
       FailureRetry.isSoon(failed: ["n"], streaks: ["n": 1], arrived: ["n"]))

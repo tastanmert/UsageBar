@@ -65,12 +65,12 @@ echo "== working tree against the baseline"
 expect head green .
 
 probe='_ = FileManager.default.fileExists(atPath: "/tmp/mainio-probe")'
-card=UsageBar/Views/SessionCardFootprint.swift
+card=UsageBar/Views/BrimPanelView.swift
 store=UsageBar/Stores/UsageStore.swift
 
 echo "== M1: IO added to a View computed property"
 t=$(fresh m1)
-mutate "$t/$card" $'var sessionPortsSpellings: [String] {\n' $'var sessionPortsSpellings: [String] {\n        '"$probe"$'\n'
+mutate "$t/$card" $'    private var width: CGFloat {\n' $'    private var width: CGFloat {\n        '"$probe"$'\n'
 landed "$t/$card" "$probe"
 expect m1 red "$t" "$card"
 
@@ -82,7 +82,7 @@ expect m2 red "$t" "HostHealthMonitor.publish"
 
 echo "== M3: the same line as M1 inside Task.detached (control: must stay green)"
 t=$(fresh m3)
-mutate "$t/$card" $'var sessionPortsSpellings: [String] {\n' $'var sessionPortsSpellings: [String] {\n        Task.detached { '"$probe"$' }\n'
+mutate "$t/$card" $'    private var width: CGFloat {\n' $'    private var width: CGFloat {\n        Task.detached { '"$probe"$' }\n'
 landed "$t/$card" "$probe"
 expect m3 green "$t"
 
@@ -98,18 +98,18 @@ mutate "$t/$store" $'final class UsageStore {\n' $'final class UsageStore {\n   
 landed "$t/$store" "$probe"
 expect m5 red "$t" "UsageStore.mainioProbe"
 
-strip=UsageBar/MenuBar/MenuBarStrip.swift
+strip=UsageBar/Core/LimitAlertLogic.swift
 echo "== M7: a Timer.scheduledTimer closure in a plain enum runs on the main run loop"
 t=$(fresh m7)
-mutate "$t/$strip" $'enum MenuBarStripRenderer {\n' $'enum MenuBarStripRenderer {\n    static func mainioTimer() { Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in '"$probe"$' } }\n'
+mutate "$t/$strip" $'enum LimitAlertLogic {\n' $'enum LimitAlertLogic {\n    static func mainioTimer() { Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in '"$probe"$' } }\n'
 landed "$t/$strip" "$probe"
-expect m7 red "$t" "MenuBarStripRenderer.mainioTimer"
+expect m7 red "$t" "LimitAlertLogic.mainioTimer"
 
 echo "== M8: an observer on queue: .main in a plain enum"
 t=$(fresh m8)
-mutate "$t/$strip" $'enum MenuBarStripRenderer {\n' $'enum MenuBarStripRenderer {\n    static func mainioObserve() { NotificationCenter.default.addObserver(forName: .init("x"), object: nil, queue: .main) { _ in '"$probe"$' } }\n'
+mutate "$t/$strip" $'enum LimitAlertLogic {\n' $'enum LimitAlertLogic {\n    static func mainioObserve() { NotificationCenter.default.addObserver(forName: .init("x"), object: nil, queue: .main) { _ in '"$probe"$' } }\n'
 landed "$t/$strip" "$probe"
-expect m8 red "$t" "MenuBarStripRenderer.mainioObserve"
+expect m8 red "$t" "LimitAlertLogic.mainioObserve"
 
 echo "== M6: an allowlist row without a reason"
 cp "$allow" "$work/allow-m6.tsv"

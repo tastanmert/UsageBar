@@ -226,8 +226,6 @@ let gateText = "if MoveToApplicationsWindowController.shared.showIfNeeded() { re
 let gate = pos(gateText, in: launchBody) ?? -1
 func before(_ needle: String) -> Bool { gate >= 0 && (pos(needle, in: launchBody).map { gate < $0 } ?? false) }
 check("E1 the gate exists, once", gate >= 0 && count(gateText, in: delegate) == 1)
-check("E2 after the older Dev instances are closed",
-      (pos("closeOlderDevInstances()", in: launchBody).map { $0 < gate } ?? false) && gate >= 0)
 check("E3 before the focus recorder", before("FocusEventRecorder.shared.install()"))
 check("E4 before the first-launch read and write",
       before("LaunchAtLoginDefault.appliedKey") && before("LaunchAtLoginDefault.applyIfNeeded()"))

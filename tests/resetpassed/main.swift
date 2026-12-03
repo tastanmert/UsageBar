@@ -92,9 +92,6 @@ for key in newKeys {
 // MARK: - Every surface asks the judge (source wiring)
 
 func source(_ path: String) -> String { (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
-check("card rows ask usage.resetPassed", source("UsageBar/Views/AccountCardView.swift").contains("usage.resetPassed("))
-check("list rows ask usage.resetPassed", (source("UsageBar/Views/AccountListRowView.swift") + source("UsageBar/Views/AccountListRowView+Meters.swift")).contains("usage.resetPassed("))
-check("compact settings rows ask account.resetPassed", source("UsageBar/Views/SettingsAccountRowCompact.swift").contains("account.resetPassed("))
 check("menu-bar hover asks account.resetPassed", source("UsageBar/Stores/UsageStorePresentation.swift").contains("account.resetPassed("))
 check("an empty /usage says Claude is limiting reads and holds the account",
       source("UsageBar/Providers/Claude/ClaudeProvider.swift").contains("L(\"Claude is limiting usage reads: showing the last reading\")")

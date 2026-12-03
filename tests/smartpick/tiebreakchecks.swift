@@ -76,16 +76,13 @@ func runTieBreakChecks() {
     check("a published reset outranks an estimated anchor, in either order",
           pick([untouched, published]) == "B" && pick([published, untouched]) == "B")
 
-    // Source locks: the badge and the launcher must keep ending in the one shared function.
-    let autoPick = (try? String(contentsOfFile: "UsageBar/Stores/LaunchPolicyStore+AutoPick.swift", encoding: .utf8)) ?? ""
+    // Source locks: the launcher must keep ending in the one shared function.
     let cliPick = (try? String(contentsOfFile: "UsageBarCLI/AccountPick.swift", encoding: .utf8)) ?? ""
     let policyStore = (try? String(contentsOfFile: "UsageBar/Stores/LaunchPolicyStore.swift", encoding: .utf8)) ?? ""
-    check("the panel pick ends in the shared leader function, reading the weekly window's published reset",
-          autoPick.contains("smartPickLeader(candidates,") && autoPick.contains(".kind == .weeklyAll }?.resetsAt"))
-    check("the launcher ends in it too",
+    check("the launcher ends in the shared leader function",
           cliPick.contains("smartPickLeader(candidates,"))
     check("neither side carries the hand-rolled leader loop any more",
-          !autoPick.contains("leaderScore * Self.smartPickMargin") && !cliPick.contains("leaderScore * smartPickMargin"))
+          !cliPick.contains("leaderScore * smartPickMargin"))
     check("and the panel store holds no second copy of the margin constants",
           !policyStore.contains("static let smartPickMargin") && !policyStore.contains("static let smartPickMinGain"))
 }

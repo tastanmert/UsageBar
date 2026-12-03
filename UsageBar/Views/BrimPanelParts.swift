@@ -216,10 +216,6 @@ struct BrimLayoutMenu: View {
                           selection: $layout.arrangement)
             BrimColumnPicker(selection: $layout.columns)
                 .disabled(layout.arrangement != .cards)
-            Text(L("Density")).font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text2)
-                .padding(.top, 2)
-            BrimSegmented(options: [(BrimPanelLayout.Density.compact, L("Compact")), (.detailed, L("Detailed"))],
-                          selection: $layout.density)
             Rectangle().fill(theme.hairline).frame(height: 1).padding(.vertical, 2)
             Toggle(isOn: $layout.groupByProvider) {
                 Text(L("Group by provider")).font(.system(size: 13)).foregroundStyle(theme.text)

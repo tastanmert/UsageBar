@@ -39,11 +39,5 @@ case "probe-process":
 case "probe-patch":
     do { try harnessPrint(HarnessPatch.events(HarnessIO.object(HarnessIO.readInput()))) }
     catch { exit(harnessError(error)) }
-case "probe-trust":
-    do {
-        let manifest = try HarnessIO.loadManifest(args[1])
-        try harnessPrint(HarnessNativeTrust.summarize(HarnessIO.readInput(), home: manifest.location.targetHome,
-            cwd: FileManager.default.currentDirectoryPath, manifest: manifest))
-    } catch { exit(harnessError(error)) }
 default: exit(2)
 }

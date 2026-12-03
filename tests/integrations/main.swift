@@ -60,8 +60,6 @@ try MainActor.assumeIsolated {
     // The same files written in their own layout, not Foundation's (claudejsonformatchecks.swift).
     try runClaudeJSONFormatChecks(tmp: tmp); try runProfileChecks(tmp: tmp)
     try runArtifactHookRetirementChecks(tmp: tmp)
-    runSmartBadgeChecks()
-    runLoadBadgeChecks(); runSharedLoginBadgeChecks()
     // And the one pass that installs one of those without anybody pressing anything: what a machine
     // has to have already said before a new hook may follow (autofollowchecks.swift).
     try runAutoFollowChecks(tmp: tmp)

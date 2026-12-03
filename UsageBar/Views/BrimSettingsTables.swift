@@ -380,9 +380,11 @@ struct BrimIntegrationsPane: View {
         case .mcp: actions = [removing ? store.removeSkill : store.installSkill]
         case .statusLine: actions = [removing ? store.removeStatusLine : store.installStatusLine]
         case .hooks:
+            // The subagent-count hooks fed only the session cards, which are gone: they are no longer
+            // installed, and Remove still takes away any an earlier version left.
             actions = removing
                 ? [store.removeAgentHooks, store.removeKnockHooks, store.removeNotificationHook]
-                : [store.installAgentHooks, store.installKnockHooks, store.installNotificationHook]
+                : [store.installKnockHooks, store.installNotificationHook]
         case .codex: actions = [removing ? store.removeCodexSessionHooks : store.installCodexSessionHooks]
         case .shims:
             actions = IntegrationsStore.Shim.allCases.map { shim in

@@ -907,11 +907,6 @@ check("the store gates starting, resetting AND switching provider on the one rul
 // prepared for the first one (2026-08-03).
 check("the store switches provider and resets in ONE gated call",
       storeSource.contains("func beginEntry(providerID: String)"))
-let settingsSource = (try? String(contentsOfFile: "UsageBar/Views/SettingsAccountsView.swift",
-                                  encoding: .utf8)) ?? ""
-check("the Settings entry goes through it rather than assigning the provider itself",
-      !settingsSource.isEmpty && settingsSource.contains("flow.beginEntry(providerID: providerID)")
-          && !settingsSource.contains("flow.providerID ="))
 // And the unfinished screen names the run's OWN provider: the picker's value is a choice about the
 // next run, never a fact about this one.
 check("the fallback command follows the run, not the picker",

@@ -237,8 +237,8 @@ check(normal.groups.allSatisfy { $0.rows.filter(\.isBest).count <= 1 }, "at most
 
 print("layout")
 var layout = BrimPanelLayout()
-check(layout.arrangement == .cards && layout.columns == .auto && layout.density == .detailed && layout.groupByProvider,
-      "defaults: cards, automatic columns, detailed, grouped")
+check(layout.arrangement == .cards && layout.columns == .auto && layout.groupByProvider,
+      "defaults: cards, automatic columns, grouped")
 check((1...2).allSatisfy { BrimPanelLayout.autoColumns(accounts: $0) == 1 }
           && (3...6).allSatisfy { BrimPanelLayout.autoColumns(accounts: $0) == 2 }
           && BrimPanelLayout.autoColumns(accounts: 7) == 3 && BrimPanelLayout.autoColumns(accounts: 12) == 3,
@@ -260,12 +260,12 @@ check(layout.panelWidth(accounts: 3, screenWidth: nil, widestRow: 2) == BrimPane
 layout.arrangement = .list
 check(layout.columnCount(accounts: 9, screenWidth: nil) == 1 && layout.panelWidth(accounts: 9, screenWidth: nil) == BrimPanelLayout.listWidth,
       "the list is one column at the list width")
-let chosen = BrimPanelLayout(arrangement: .list, columns: .three, density: .compact, groupByProvider: false)
+let chosen = BrimPanelLayout(arrangement: .list, columns: .three, groupByProvider: false)
 let stored = chosen.stored
 check(BrimPanelLayout.load { stored[$0] } == chosen, "choices read back as stored")
 check(Set(stored.keys).allSatisfy { $0.hasPrefix("brimPanel") }, "stored under UsageBar's own brimPanel* keys")
 check(BrimPanelLayout.load { _ in nil } == BrimPanelLayout(), "nothing stored: defaults")
-check(BrimPanelLayout.load { ["brimPanelColumns": "7", "brimPanelDensity": 3][$0] } == BrimPanelLayout(), "junk: defaults")
+check(BrimPanelLayout.load { ["brimPanelColumns": "7"][$0] } == BrimPanelLayout(), "junk: defaults")
 let flat = normal.sections(groupByProvider: false)
 check(flat.count == 1 && flat[0].id == "all" && flat[0].rows.count == 5 && !flat[0].weeklyOnly && flat[0].modelColumn == "Fable",
       "grouping off: one section with every account")

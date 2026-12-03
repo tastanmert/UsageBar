@@ -302,9 +302,7 @@ final class WelcomeStore {
         flow.reset()
         closeWindow()
         guard preview == nil else { return }
-        if !(StatusItemController.shared?.openUsageSurfaceOnReopen() ?? false) {
-            MainWindowController.shared.show()
-        }
+        StatusItemController.openUsageSurface()
     }
 
     /// A second account is a different act from the first: it asks whether to share the first

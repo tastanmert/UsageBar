@@ -398,17 +398,9 @@ final class UsageStore {
                 ResetHintNotifier.shared.evaluate(accounts: labeled)
                 // And each window crossing the user's threshold, or a week about to reset unused.
                 LimitAlertNotifier.shared.evaluate(accounts: labeled)
-                // BRIM-GATE: browser delegation and its prompts remain disabled.
-                if BrimFeatures.chromeStep { ChromeSettingNotifier.shared.evaluate(accounts: labeled) }
                 ClearanceIdleNotifier.shared.evaluate(accounts: labeled)
             }
         }
-        // And the morning schedule, which reads this round's windows to decide whether any account
-        // still needs its 5-hour window opened (EarlyStartStore says why the decision rides the
-        // refresh rather than a timer). OUTSIDE the installed-app gate above because it keeps its
-        // own, one clause wider: a dev build pointed at a stand-in CLI spends nothing and is how
-        // the whole path gets reviewed (`EarlyStartStore.mayRun`).
-        EarlyStartStore.shared.evaluate(accounts: labeled, launchHomes: launchHomes)
         // And each account's weekly session-limit reset, re-read on the same cycle rather than per
         // redraw: supervisors write those records and this app only reads them (LimitResetStore).
         LimitResetStore.shared.refresh()

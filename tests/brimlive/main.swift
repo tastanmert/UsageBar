@@ -15,9 +15,9 @@ let runtime = BrimRuntime.shared
 let opensInLive = ["liveProbes", "providerHomeMutation", "orphanReclaim", "userNotifications",
                    "panelResetUse", "cliWrites", "integrationInstall", "autoUpdate"]
 let closedAlways = ["backgroundHomeWrites", "integrationsSelfHeal",
-                    "integrationsAutoFollow", "keychainPartitionRepair", "earlyStart", "typesIntoSessions",
-                    "chromeStep", "codexAutoRedeem",
-                    "codexCLIAutoUpdate", "launchAtLoginDefault", "mcpGrantSeeding", "closesOlderDevInstances"]
+                    "integrationsAutoFollow", "keychainPartitionRepair", "typesIntoSessions",
+                    "codexAutoRedeem",
+                    "codexCLIAutoUpdate", "launchAtLoginDefault", "mcpGrantSeeding"]
 check("the gate table names every gate once", Set(BrimFeatures.table.keys) == Set(opensInLive + closedAlways)
       && BrimFeatures.table.count == opensInLive.count + closedAlways.count)
 

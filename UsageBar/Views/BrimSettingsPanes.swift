@@ -107,11 +107,6 @@ struct BrimGeneralPane: View {
                             .disabled(bindings.panelLayout.wrappedValue.arrangement != .cards)
                     }
                     BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Density")) {
-                        BrimSegmented(options: [(BrimPanelLayout.Density.compact, L("Compact")), (.detailed, L("Detailed"))],
-                                      selection: bindings.panelLayout.density)
-                    }
-                    BrimSettingsDivider()
                     BrimSettingsRow(title: L("Group by provider")) {
                         Toggle("", isOn: bindings.panelLayout.groupByProvider).toggleStyle(.switch).labelsHidden()
                             .tint(BrimTheme.of(scheme).accent)

@@ -350,7 +350,7 @@ final class UpdaterController: NSObject {
             IdleInstall.shouldInstall(
                 modalOpen: Self.decisionPending,
                 taskWindowOpen: Self.taskWindowOnScreen,
-                pinnedPanelOpen: PinnedPanelController.shared.isVisible,
+                pinnedPanelOpen: false,
                 secondsSinceUserInput: Self.secondsSinceUserInput(),
                 waiting: Date().timeIntervalSince($0),
                 sinceLastInstall: (UserDefaults.standard.object(forKey: Self.lastInstallKey) as? Date)
@@ -478,7 +478,6 @@ final class UpdaterController: NSObject {
     private static var taskWindowOnScreen: Bool {
         StatusItemController.shared?.isPopoverShown == true
             || SettingsWindowController.shared.isWindowVisible
-            || MainWindowController.shared.isWindowVisible
     }
 
     /// Seconds since the last keyboard or mouse event anywhere on the system. `~0` is

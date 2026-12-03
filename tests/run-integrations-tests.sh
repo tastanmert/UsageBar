@@ -33,7 +33,6 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBar/Core/LegacyIdentifierMigration.sw
   tests/integrations/nativepickerchecks.swift tests/integrations/skillversionchecks.swift \
   tests/integrations/shimscriptchecks.swift tests/integrations/sharedharnesschecks.swift \
   tests/integrations/completionchecks.swift tests/integrations/clitoolchecks.swift \
-  tests/integrations/smartbadgechecks.swift tests/integrations/loadbadgechecks.swift tests/integrations/sharedloginbadgechecks.swift \
   tests/integrations/claudejsonformatchecks.swift tests/integrations/profilechecks.swift UsageBar/Core/SharedLogin.swift \
   tests/integrations/projectstatuslinechecks.swift UsageBar/Core/ProjectStatusLine.swift \
   UsageBar/Core/CodexSessionHooks.swift UsageBar/Stores/IntegrationsCodexSession.swift \
@@ -54,7 +53,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBar/Core/LegacyIdentifierMigration.sw
   UsageBar/Stores/IntegrationsAgentHook.swift \
   UsageBar/Stores/IntegrationsKnockHook.swift UsageBar/Stores/IntegrationsAutoFollow.swift \
   UsageBar/Stores/IntegrationsArtifactHook.swift \
-  UsageBar/Stores/LaunchPolicyStore.swift UsageBar/Stores/LaunchPolicyStore+AutoPick.swift UsageBar/Stores/LaunchPolicyScoring.swift \
+  UsageBar/Stores/LaunchPolicyStore.swift UsageBar/Stores/LaunchPolicyScoring.swift \
   UsageBar/Views/UsageFormatting.swift UsageBar/Stores/DisplaySettings.swift \
   UsageBar/Core/AccountReserve.swift UsageBar/Core/PersonalAccount.swift \
   UsageBarCLI/AccountComfort.swift UsageBarCLI/Quarantine.swift \

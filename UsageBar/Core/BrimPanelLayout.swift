@@ -1,23 +1,20 @@
 import CoreGraphics
 
-/// How the panel lays the accounts out: a list or cards, the card columns, the density and
+/// How the panel lays the accounts out: a list or cards, the card columns and
 /// whether providers get their own section. Chosen in the panel's view menu and in Settings >
 /// General; stored in UsageBar's own defaults (`BrimSettingsPrefs`). Pure, so tests/brimpanel pins
 /// the column rule and the widths.
 struct BrimPanelLayout: Equatable {
     enum Arrangement: String, CaseIterable { case list, cards }
     enum Columns: String, CaseIterable { case auto, one = "1", two = "2", three = "3", four = "4" }
-    enum Density: String, CaseIterable { case compact, detailed }
 
     var arrangement: Arrangement = .cards
     var columns: Columns = .auto
-    var density: Density = .detailed
     var groupByProvider = true
 
     enum Key {
         static let arrangement = "brimPanelArrangement"
         static let columns = "brimPanelColumns"
-        static let density = "brimPanelDensity"
         static let groupByProvider = "brimPanelGroupByProvider"
     }
 
@@ -27,14 +24,13 @@ struct BrimPanelLayout: Equatable {
         var layout = BrimPanelLayout()
         if let raw = value(Key.arrangement) as? String, let v = Arrangement(rawValue: raw) { layout.arrangement = v }
         if let raw = value(Key.columns) as? String, let v = Columns(rawValue: raw) { layout.columns = v }
-        if let raw = value(Key.density) as? String, let v = Density(rawValue: raw) { layout.density = v }
         if let v = value(Key.groupByProvider) as? Bool { layout.groupByProvider = v }
         return layout
     }
 
     /// What `load` reads back.
     var stored: [String: Any] {
-        [Key.arrangement: arrangement.rawValue, Key.columns: columns.rawValue, Key.density: density.rawValue,
+        [Key.arrangement: arrangement.rawValue, Key.columns: columns.rawValue,
          Key.groupByProvider: groupByProvider]
     }
 

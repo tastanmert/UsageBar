@@ -149,11 +149,11 @@ try MainActor.assumeIsolated {
     for dark in [false, true] {
         for used in [false, true] {
             for arrangement in BrimPanelLayout.Arrangement.allCases {
-                for density in BrimPanelLayout.Density.allCases {
-                    let layout = BrimPanelLayout(arrangement: arrangement, density: density)
+                for density in ["detailed"] {
+                    let layout = BrimPanelLayout(arrangement: arrangement)
                     render(BrimPanelView(model: creditCards, layout: layout, used: used, maxHeight: 1400),
                            dark: dark,
-                           name: "task-h-credit-\(arrangement.rawValue)-\(density.rawValue)-\(used ? "used" : "remaining")-\(dark ? "dark" : "light").png")
+                           name: "task-h-credit-\(arrangement.rawValue)-\(density)-\(used ? "used" : "remaining")-\(dark ? "dark" : "light").png")
                 }
             }
         }
@@ -264,10 +264,10 @@ try MainActor.assumeIsolated {
             ]
             for dark in [true, false] {
                 for (name, arrangement, columns) in shapes {
-                    for density in BrimPanelLayout.Density.allCases {
-                        let layout = BrimPanelLayout(arrangement: arrangement, columns: columns, density: density)
+                    for density in ["detailed"] {
+                        let layout = BrimPanelLayout(arrangement: arrangement, columns: columns)
                         render(panel(trLive, layout), dark: dark,
-                               name: "live-tr-\(dark ? "dark" : "light")-\(name)-\(density.rawValue).png")
+                               name: "live-tr-\(dark ? "dark" : "light")-\(name)-\(density).png")
                     }
                 }
                 render(panel(trLive, BrimPanelLayout(columns: .two), menu: true), dark: dark,

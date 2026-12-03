@@ -354,16 +354,6 @@ expect(fresh.isEmpty,
 
 // MARK: the visible chain - a verdict must reach a chip, and a click must reach a renewal
 
-let cardSource = readSource("UsageBar/Views/AccountCardView.swift")
-let rowSource = readSource("UsageBar/Views/AccountListRowView.swift")
-    + readSource("UsageBar/Views/AccountListRowView+Controls.swift")
-// The derivations both account surfaces run on - which home an action touches, whether the login is
-// still good, which launch affordances apply - live in AccountFacts now, because the compact list
-// row asks the very same questions and a second copy would be free to answer differently. So the
-// chain this suite pins runs through three files rather than through the card's own body, and what
-// it pins is that the chain exists and that no surface reaches past it, not which file a line is in.
-let factsSource = readSource("UsageBar/Views/AccountFacts.swift")
-let surfaceSource = cardSource + "\n" + rowSource + "\n" + factsSource
 let storeSource = readSource("UsageBar/Stores/LoginStatusStore.swift")
 let usageSource = readSource("UsageBar/Stores/UsageStore.swift")
 let unpolledSource = readSource("UsageBar/Stores/UsageStore+UnpolledRows.swift")
@@ -371,31 +361,7 @@ let routerSource = readSource("UsageBar/App/NotificationRouter.swift")
 let renewSource = readSource("UsageBar/Stores/RenewLoginStore.swift")
 let memorySource = readSource("UsageBar/Stores/KnownAccountsStore.swift")
 let watcherSource = readSource("UsageBar/Core/AccountDirWatcher.swift")
-expect(!cardSource.isEmpty && !rowSource.isEmpty && !factsSource.isEmpty && !storeSource.isEmpty
-        && !usageSource.isEmpty && !routerSource.isEmpty && !renewSource.isEmpty
-        && !memorySource.isEmpty,
-       "every file the chain runs through was found to read")
 
-expect(factsSource.contains("LoginStatusStore.shared.isExpired(usage.id)"),
-       "the surfaces read the verdict for ITS account, not a global flag")
-expect(cardSource.contains("RenewLoginStore.shared.renew(accountID: usage.id)"),
-       "pressing the chip starts the renewal for that same account")
-expect(cardSource.contains("UsageBarColor.critical")
-        && cardSource.range(of: "loginExpiredChip") != nil,
-       "the chip is drawn in the severity red the card already speaks in")
-for (name, source) in [("card", cardSource), ("list row", rowSource)] {
-    if let renewing = source.range(of: "facts.isRenewingLogin {"),
-       let expired = source.range(of: "} else if facts.isLoginExpired {") {
-        expect(renewing.upperBound <= expired.lowerBound,
-               "a renewal in flight replaces the chip, so the \(name) shows one login state at a time")
-    } else {
-        expect(false, "the \(name)'s two login states are one either/or, not two independent lines")
-    }
-}
-expect(factsSource.contains("RenewLoginStore.shared.canRenew(accountID: usage.id,")
-        && cardSource.contains(".disabled(!facts.canRenewLogin)")
-        && rowSource.contains(".disabled(!facts.canRenewLogin)"),
-       "the chip greys out where the menu entry does, asked of the same place")
 // An account that never loaded is EXACTLY the one whose login expired: `lastGood` survives a launch
 // only for readings under a day old (LastGoodCache), so a signed-out account with none is a
 // hard-error row until the first good poll.
@@ -404,98 +370,40 @@ expect(factsSource.contains("RenewLoginStore.shared.canRenew(accountID: usage.id
 // "renewing…" spinner at the one moment they are worth showing. The usage marks are no longer
 // gated either: the reset "?" is not a reading, so a never-loaded row shows it (codex review of
 // dcbc04f; tests/redeem A3 holds that half).
-expect(rowSource.contains("                usageMarks\n                loginMarks\n")
-        && !rowSource.contains("isHardError { usageMarks")
-        && !rowSource.contains("isHardError { loginMarks"),
-       "the compact row's error branch gates neither the login marks nor the usage marks")
-let rowUsageMarks = functionBody(rowSource, from: "private var usageMarks: some View {") ?? ""
-let rowLoginMarks = functionBody(rowSource, from: "private var loginMarks: some View {") ?? ""
-expect(rowLoginMarks.contains("facts.isRenewingLogin")
-        && rowLoginMarks.contains("facts.isLoginExpired")
-        && rowLoginMarks.contains("RenewLoginStore.shared.renew(accountID: usage.id)"),
-       "so the two login states, and the renewal the expired one starts, live outside that gate")
-expect(!rowUsageMarks.isEmpty
-        && !rowUsageMarks.contains("facts.isRenewingLogin")
-        && !rowUsageMarks.contains("facts.isLoginExpired"),
-       "and the usage marks are about the reading only: stale numbers and banked resets")
 // AND THE LOGIN MARK IS THE ONE THAT SPEAKS (owner's report, 2026-08-24). An expired login is why
 // the numbers went stale, so both marks lit at once, two triangles a few points apart, saying one
 // thing in two colours. The rule lives in the facts, so the card cannot answer it differently.
-let staleMarkRule = factsSource.components(separatedBy: "var showsStaleMark: Bool ")
-    .last?.components(separatedBy: "\n").first ?? ""
-expect(staleMarkRule.contains("usage.isStale") && staleMarkRule.contains("!isLoginExpired"),
-       "the stale mark stands down while an expired login is the reason for it")
 // AND ONLY THEN. A renewal is startable on any account with a config home (AccountCardMenu), so one
 // running says nothing about why a reading went stale - a rate limit or a dropped network is not
 // the login, and suppressing there would hide the only warning about a second, unrelated fact
 // (codex review, 2026-08-24).
-expect(!staleMarkRule.contains("isRenewingLogin"),
-       "…and not merely because a renewal is running, which is not a reason for stale numbers")
-expect(rowUsageMarks.contains("if facts.showsStaleMark {") && !rowUsageMarks.contains("usage.isStale")
-        && cardSource.contains("if facts.showsStaleMark {") && !cardSource.contains("if usage.isStale {"),
-       "…and both surfaces ask that one rule instead of lighting a triangle of their own")
 // A glyph in a list of eight rows cannot say "this account" and be understood, so each callout
 // names the login it belongs to on its FIRST line and qualifies it on the second - the two-line
 // shape every other callout in the panel already has, rather than one prefixed sentence.
-expect(rowUsageMarks.contains("usageBarTooltip(facts.markOwner, detail: staleDetail)")
-        && rowLoginMarks.contains("usageBarTooltipAroundControl(")
-        && rowLoginMarks.contains("facts.markOwner,"),
-       "both of the row's marks name their account on the callout's first line")
 // …and what qualifies it is BOTH halves of the failure, the card's rule at this width: the short
 // line and the reason under it, which a provider fills in separately (`AccountUsage.errorDetail`).
 // The one word the mark itself means is the fallback rather than the answer, so a round that did
 // say why is never reduced to it.
-expect(rowSource.contains("[usage.error, usage.errorDetail].compactMap { $0 }.joined(separator: \"\\n\")")
-        && rowSource.contains("said.isEmpty ? L(\"Outdated\") : said"),
-       "…and the stale one qualifies it with the reason and the why, falling back to the one word")
-expect(factsSource.contains("var markOwner: String { identityEmail.isEmpty ? label : identityEmail }"),
-       "…by the signed-in address where there is one, and the row's own name otherwise")
 // AND THE EXPIRY SAYS WHAT PRESSING IT DOES. The card writes "Login expired" on a chip; the row
 // has a 9pt triangle that happens to be a button, so the callout is the only place the click can
 // be offered at all (owner's report, 2026-08-24). Both sentences it can carry end in that offer,
 // which the accountrow suite asserts on the rule itself; here it is the wiring.
-expect(rowLoginMarks.contains("detail: L(AccountSignIn.detailKey("),
-       "and the row's expiry mark offers the sign-in the click actually starts")
 // The identity chain (live probe answer first, this round's poll next, the remembered address
 // last) lives in the STORE, because two surfaces render it now - the card's tooltip and the
 // Settings row. The ordering itself is `AccountIdentity.email`, asserted behaviourally in the
 // accountrow suite; what this suite pins is that nobody re-derives it.
-let settingsSource = readSource("UsageBar/Views/SettingsAccountsView.swift")
-expect(storeSource.contains("AccountIdentity.email(probe:") && !settingsSource.isEmpty,
-       "the identity chain is the one shared ordering rather than a second copy in the store")
-expect(factsSource.contains("LoginStatusStore.shared.identityEmail(usage)")
-        && settingsSource.contains("LoginStatusStore.shared.identityEmail(accountID: item.id,")
-        && !surfaceSource.contains("usage.accountEmail"),
-       "and both surfaces ask that one chain instead of each reaching past it to the fallback")
 // THE SETTINGS CHIP ANSWERS IN USAGEBAR'S OWN CALLOUT TOO (owner's report, 2026-08-24): it was handing
 // back the system's yellow box, which is a different application's chrome in the middle of a pane
 // full of UsageBar's. Two things have to be true for that, and the second one fails SILENTLY - a target
 // with no host takes the system fallback and looks exactly like it did before.
-let rowStatusSource = readSource("UsageBar/Views/SettingsAccountRowStatus.swift")
-let settingsRootSource = readSource("UsageBar/Views/SettingsView.swift")
-expect(!rowStatusSource.isEmpty && !settingsRootSource.isEmpty,
-       "the Settings row's status strip and the window root are readable from this suite")
-expect(rowStatusSource.contains(".usageBarTooltipAroundControl(rowOwner(item, usage: usage),")
-        && !rowStatusSource.contains(".help("),
-       "the Settings sign-in chip answers in UsageBar's callout, naming the account then the click")
-expect(settingsRootSource.contains(".usageBarTooltipLayer()"),
-       "…and the Settings window hosts one, without which that callout is the system box again")
 // AND BOTH SURFACES NAME THE RIGHT STATE, from one rule. An expired credential and a home the user
 // signed out of are one offer and two sentences (`AccountSignIn.detailKey`, asserted behaviourally
 // in the accountrow suite); what this suite pins is that neither surface writes a sentence of its
 // own. The panel's mark needs it as much as the Settings chip does: it lights on the probe's
 // verdict, and the probe asks every account that has a config home, dormant ones included (codex
 // review, 2026-08-24).
-expect(rowStatusSource.contains("detail: L(AccountSignIn.detailKey(isDormant: item.isDormant))")
-        && rowLoginMarks.contains("detail: L(AccountSignIn.detailKey(isDormant: facts.isDormant))"),
-       "and both the Settings chip and the panel's expiry mark ask that one rule for the wording")
-expect(!rowStatusSource.contains("L(\"Login expired. Click to sign in again.\")")
-        && !rowSource.contains("L(\"Login expired. Click to sign in again.\")"),
-       "…rather than either of them hard-coding the expiry sentence a dormant home must not get")
 // The Settings row asks by account id rather than off a usage row, because the row that most needs
 // an address is the one with no usage row at all: a disabled account is never polled.
-expect(!settingsSource.contains("usage.flatMap({ LoginStatusStore.shared.identityEmail"),
-       "a switched-off row asks who it is instead of going silent with its usage")
 expect(storeSource.contains("func rememberIdentities(") && storeSource.contains("func forgetIdentity("),
        "the store both writes down what a round learned and drops it when the account is removed")
 // Both live sources feed the memory, not just the poll: the probe asks the provider's own CLI, and
@@ -526,11 +434,6 @@ let pickSource = readSource("UsageBarCLI/AccountPick.swift")
 let mainSource = readSource("UsageBarCLI/main.swift")
 expect(!redeemSource.isEmpty && !policySource.isEmpty && !pickSource.isEmpty && !mainSource.isEmpty,
        "the launch-steering surfaces are readable from this suite")
-expect(factsSource.contains("policy.pin(usage.providerID, accountID: usage.id, home: discovered?.launchableHome)")
-        && factsSource.contains("!(isDormant && !isPinnedActive)")
-        && cardSource.contains(".disabled(!facts.canTogglePin)")
-        && rowSource.contains(".disabled(!facts.canTogglePin)"),
-       "a signed-out account cannot BECOME the pin on either surface, while releasing one it already holds still works")
 // The other half of that, one layer down: a pin the user set before the account signed out is
 // denormalized into the policy file, where the CLI can exec it without asking anything. The app
 // drops that home the moment it sees the account go dormant (2026-08-03), and the launcher ignores
@@ -571,11 +474,6 @@ expect(!reportSource.isEmpty && looseIDChecks.isEmpty,
        "no launch or status surface reads the pinned id without asking whether it can be launched")
 expect(mainSource.contains("let (bestID, pinnedID) = launchMarkers(providerID: provider.id"),
        "…so the text status takes both of its markers from the resolver the JSON status uses")
-expect(cardSource.contains(".disabled(redeemBusy || facts.isDormant)")
-        && rowSource.contains(".disabled(redeemBusy || facts.isDormant)"),
-       "a signed-out account's banked resets are visible but not spendable - the redeem has no session")
-expect(factsSource.contains("$0.launchableHome != nil ? $0.id : nil"),
-       "the smart-pick badge counts only accounts a launch could actually land on")
 expect(usageSource.contains("if let home = account.launchableHome { launchHomes"),
        "the snapshot the usagebar CLI launches from carries launchable homes only")
 expect(redeemSource.contains("?.launchableHome"),

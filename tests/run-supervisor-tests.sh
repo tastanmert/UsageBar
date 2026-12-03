@@ -99,15 +99,14 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   tests/supervisor/reloadrepickchecks.swift tests/supervisor/relaunchchecks.swift tests/supervisor/positionalchecks.swift \
   tests/supervisor/safeguardchecks.swift \
   tests/supervisor/followchecks.swift tests/supervisor/pendingnoticechecks.swift \
-  tests/supervisor/sessionstatechecks.swift tests/supervisor/loginchecks.swift tests/supervisor/sessionorderchecks.swift \
+  tests/supervisor/sessionstatechecks.swift tests/supervisor/loginchecks.swift \
   tests/supervisor/supervisorfreshnesschecks.swift \
   tests/supervisor/launchrecordchecks.swift UsageBarCLI/SessionLaunchRecord.swift \
-  tests/supervisor/demoboardchecks.swift tests/supervisor/coalescinggatechecks.swift \
+  tests/supervisor/coalescinggatechecks.swift \
   tests/supervisor/processtreechecks.swift tests/supervisor/processtreelinechecks.swift \
   tests/supervisor/processtreecensuschecks.swift \
   tests/supervisor/sessiongroupchecks.swift tests/supervisor/machineloadchecks.swift \
   tests/supervisor/projectloadchecks.swift \
-  tests/supervisor/ghostboardchecks.swift \
   tests/supervisor/orphanchecks.swift \
   tests/supervisor/orphanstorechecks.swift tests/supervisor/orphanroundreadchecks.swift \
   tests/supervisor/orphanrecordexpirychecks.swift \
@@ -115,8 +114,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   tests/supervisor/footprintchecks.swift \
   tests/supervisor/footprintpaintchecks.swift \
   tests/supervisor/footprintalertchecks.swift tests/supervisor/footprinttrendchecks.swift \
-  tests/supervisor/footprinttrendsurfacechecks.swift \
-  tests/supervisor/sessioncardedgechecks.swift \
+  \
   tests/supervisor/agentrosterchecks.swift \
   tests/supervisor/turnendchecks.swift \
   tests/supervisor/steeringoffchecks.swift tests/supervisor/turnboundarychecks.swift \
@@ -157,7 +155,6 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   UsageBarCLI/TranscriptWatcher.swift UsageBarCLI/TranscriptWatcherScan.swift UsageBarCLI/RestartLiveWork.swift UsageBarCLI/TranscriptLineView.swift UsageBarCLI/TranscriptLineRust.swift UsageBarCLI/TranscriptLineBytes.swift UsageBarCLI/TranscriptLoginSignals.swift UsageBar/Core/LimitReset.swift UsageBarCLI/LimitResetSignals.swift UsageBarCLI/CapLimitReset.swift UsageBarCLI/SessionQuiet.swift UsageBarCLI/TranscriptSignals.swift UsageBarCLI/NativeModelCommand.swift UsageBarCLI/TranscriptFork.swift UsageBarCLI/RequestTranscript.swift UsageBarCLI/TranscriptIdentity.swift UsageBarCLI/Snapshot.swift UsageBarCLI/CodexLaunchArgs.swift UsageBarCLI/AccountPick.swift UsageBarCLI/AccountPick+Handoff.swift \
   UsageBarCLI/AccountBinding.swift UsageBarCLI/AccountReserveReader.swift UsageBar/Core/AccountReserve.swift \
   UsageBarCLI/Reload.swift UsageBarCLI/ReloadSelf.swift \
-  UsageBar/Core/ChromeSettingSignal.swift \
   UsageBar/Core/SessionMonitoring.swift UsageBarCLI/ReloadRequest.swift UsageBarCLI/SelfUpdate.swift UsageBarCLI/AppRelaunch.swift UsageBarCLI/AppRelaunchLog.swift \
   UsageBarCLI/AccountComfort.swift \
   UsageBarCLI/Rebalance.swift UsageBarCLI/MoveField.swift UsageBarCLI/WindowRepick.swift UsageBarCLI/WindowRepickWindow.swift UsageBarCLI/SafeguardDrift.swift UsageBarCLI/ModelDegradation.swift \
@@ -182,7 +179,6 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   UsageBarCLI/SessionSendWait.swift \
   UsageBarCLI/QuotaKnock.swift UsageBarCLI/QuotaKnockLogic.swift \
   UsageBarCLI/QuotaKnockNotice.swift UsageBarCLI/QuotaKnockHookContract.swift UsageBarCLI/HookKnock.swift \
-  UsageBarCLI/ChromeReach.swift UsageBarCLI/ChromePreflight.swift \
   UsageBarCLI/HostHealthKnock.swift UsageBarCLI/HostHealthKnockLogic.swift \
   UsageBar/Core/HostHealthLogic.swift UsageBar/Core/HostHealthCPU.swift UsageBar/Core/HostHealthReaders.swift \
   UsageBar/Core/HostHealthSessions.swift \
@@ -216,7 +212,6 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   UsageBar/Core/ProcessTreeLine.swift UsageBar/Core/ProcessTreeCensus.swift \
   UsageBar/Core/SessionProcessGroups.swift UsageBar/Core/SessionProcessGroupsFile.swift UsageBar/Core/MachineLoadRollup.swift \
   UsageBar/Core/MachineLoadReaders.swift \
-  UsageBar/Core/SessionBoardGhosts.swift \
   UsageBar/Stores/ProjectLoadAccounting.swift \
   UsageBar/Stores/ProcessFootprintStore.swift UsageBar/Stores/ProcessFootprintTiming.swift \
   UsageBar/Stores/ProcessFootprintPass.swift UsageBar/Core/FootprintMachineRead.swift \
@@ -227,7 +222,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   UsageBar/Stores/OrphanReclaimRoundReads.swift \
   UsageBar/Stores/OrphanReclaimStoreEntries.swift \
   UsageBar/Core/ProcessTreeReaders.swift UsageBar/Core/FootprintAlerts.swift \
-  UsageBar/Core/FootprintTrend.swift UsageBar/Core/FootprintPeak.swift UsageBar/Core/MotionStyle.swift \
+  UsageBar/Core/FootprintTrend.swift \
   UsageBar/Core/DemoSessions.swift UsageBar/Core/DemoUsage.swift UsageBar/Core/DemoManyAccounts.swift \
   UsageBar/Providers/ProviderModels.swift UsageBar/Core/FleetForecast.swift \
   UsageBar/Core/UsageHistory.swift UsageBar/Core/TokenStats/TokenTotals.swift \

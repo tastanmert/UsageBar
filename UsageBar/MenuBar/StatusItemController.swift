@@ -24,8 +24,6 @@ final class StatusItemController: NSObject {
     var lastAppliedFace: StatusItemFace?
     let popover = NSPopover()
     private var popoverHost: NSHostingController<AnyView>?
-    /// The popover's own Usage / Tokens selection, kept here so the pin hand-off can read it.
-    let popoverTab = SurfaceTabState()
     /// THE ANCHOR THIS POPOVER ACTUALLY HANGS FROM, and the whole of the fix.
     ///
     /// NSPopover places itself against a positioning view and keeps its own model of where that is,
@@ -142,15 +140,8 @@ final class StatusItemController: NSObject {
         SessionRosterStore.shared.install()
         updateButton()
 
-        // Restore the pinned floating panel if it was pinned when the app last quit. The classic
-        // panel is retired with the dashboard window (MainWindowController.retired): a pin left by an
-        // earlier version is dropped, so a click on the item opens the panel rather than summoning it.
-        if MainWindowController.retired, SettingsStore.shared.isUsagePanelPinned {
-            SettingsStore.shared.isUsagePanelPinned = false
-        }
-        if SettingsStore.shared.isUsagePanelPinned {
-            PinnedPanelController.shared.show(atTopLeft: nil)
-        }
+        // The classic pinned panel is gone; a pin an earlier version left is dropped.
+        if SettingsStore.shared.isUsagePanelPinned { SettingsStore.shared.isUsagePanelPinned = false }
     }
 
     @objc private func handleClick() {
@@ -170,14 +161,6 @@ final class StatusItemController: NSObject {
     }
 
     private func togglePopover(button: NSStatusBarButton, afterDismissal: Bool) {
-        // While pinned, the floating panel is the usage view; a status-item click just surfaces it
-        // rather than opening a competing popover.
-        if SettingsStore.shared.isUsagePanelPinned {
-            // TO THE DISPLAY THIS CLICK CAME FROM, which the item's own rectangle is what states.
-            // Raising it where it was left is not an answer to a summon made from another screen.
-            PinnedPanelController.shared.summon(onScreenOf: anchorScreenRect(button: button))
-            return
-        }
         if popover.isShown {
             popover.performClose(nil)
         } else if afterDismissal {
@@ -193,10 +176,6 @@ final class StatusItemController: NSObject {
             // to the front, and with a UsageBar window open on another display the menu bar (and the
             // status item's own window with it) can follow it there. Read afterwards, the item's
             // rectangle is then the one on the display nobody clicked on.
-            // AN UNPINNED PANEL IS A LOOK, NOT A SURFACE THE USER CHOSE: a capture launch puts one up
-            // without pinning (CaptureLaunch), and the summon is where it gives way, so a click on the
-            // item ends with exactly one surface, the one that dismisses itself. Pinned never gets here.
-            PinnedPanelController.shared.hide()
             // Opening the panel asks for any Claude reset inventory older than its interval.
             BrimClaudeResetStore.shared.tick()
             guard let anchorView = decoyAnchorViewForShow(button: button) else { return }
@@ -207,8 +186,7 @@ final class StatusItemController: NSObject {
             watchOutsidePresses()
             let window = popoverWindow
             window?.makeKey()
-            // Nothing should start focused, the same clear `PinnedPanelController.show` makes on its
-            // way in. The tab switch keeps focus through a surface going quiet so a keyboard user
+            // Nothing should start focused. The tab switch keeps focus through a surface going quiet so a keyboard user
             // comes back to it, and from inside a reused view a close looks exactly like that:
             // without this, the ring and the arrow keys come back with a popover merely reopened.
             window?.makeFirstResponder(nil)
@@ -265,8 +243,7 @@ final class StatusItemController: NSObject {
     /// the ordinary way). That is the right side of the trade - the popover is a thing you look at,
     /// and the window it was moving belongs to something the user was doing.
     private func takeForegroundForPopover() {
-        guard !SettingsWindowController.shared.isWindowVisible,
-              !MainWindowController.shared.isWindowVisible else { return }
+        guard !SettingsWindowController.shared.isWindowVisible else { return }
         NSApp.activate(ignoringOtherApps: true)
     }
 

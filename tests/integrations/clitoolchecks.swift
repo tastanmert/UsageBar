@@ -104,15 +104,6 @@ func runCLIToolChecks(tmp: URL) throws {
 
     // The store refuses whatever the view does, but a button offered and then refused is a worse
     // row than one that never offered it: the press has to be off the screen as well as off.
-    // The pane moved into a file of its own when SettingsView.swift reached the repo's 500-line cap,
-    // the way the Display pane did before it.
-    let settings = (try? String(contentsOf: root.appendingPathComponent(
-        "UsageBar/Views/SettingsIntegrationsPane.swift"), encoding: .utf8)) ?? ""
-    check("the settings source is readable from this suite", !settings.isEmpty)
-    check("the Remove button needs the status AND the row's ownership answer",
-          settings.contains("if status.offersRemoval, removable {"))
-    check("…and the command line tool is the row that hands the second one in",
-          settings.contains("removable: integrations.cliToolPresence.mayBeRemoved"))
 
     // MARK: A fresh Mac with no /usr/local/bin (B-3748)
 
@@ -352,22 +343,6 @@ func runCLIToolChecks(tmp: URL) throws {
               && previews[2]?.contains("ln -sf") == false && previews[2]?.contains("ls -l /usr/local/bin/\(BrandPaths.cliName)") == true
               && previews[3]?.contains("sudo rm /usr/local/bin/\(BrandPaths.cliName)") == true)
     check("an unknown preview name shows nothing", Store.cliInstallPreviewMessage("boom") == nil)
-    let pane = settings
-    let paneSplit = pane.components(separatedBy: "    #else\n")
-    check("the preview flag is read only in the Debug branch, behind the dev-or-demo gate",
-          paneSplit.count == 2
-              && paneSplit[0].contains("value(\"UsageBarCLIInstallPreview\")")
-              && paneSplit[0].contains("guard DemoUsage.isActive || BuildVariant.isDev else { return nil }"))
-    check("a release build compiles the preview to nil",
-          paneSplit.count == 2
-              && paneSplit[1].contains("static var cliInstallPreview: String? { nil }")
-              && !paneSplit[1].contains("UsageBarCLIInstallPreview"))
-    let capture = (try? String(contentsOf: root.appendingPathComponent("UsageBar/Core/CaptureLaunch.swift"),
-                               encoding: .utf8)) ?? ""
-    check("the flag is registered with the capture family",
-          capture.contains("\"UsageBarCLIInstallPreview\""))
-    check("Install all hands the rest of the set to the install, so they wait for the link",
-          settings.contains("installCLITool(followedBy: Array(missing.dropFirst()))"))
 
     // (m) B-3749 P4: a failed install keeps its banner through Install all's follow-ups, which clear
     // the error line on their way in. Driven through the shared store; refresh() only reads.
@@ -398,10 +373,6 @@ func runCLIToolChecks(tmp: URL) throws {
           storeMain.contains("Self.settledCLIError(")
               && storeMain.contains("cliInstalled: cliToolStatus == .installed")
               && storeMain.contains("return (lastError == text ? nil : lastError, nil)"))
-    check("the page looks again when it comes up and when the app returns to the front while shown",
-          settings.contains("NSApplication.didBecomeActiveNotification")
-              && settings.contains(".onChange(of: section) { if section == .integrations { integrations.refresh() } }")
-              && settings.contains(".onAppear { integrations.refresh() }"))
     // (n2) B-4197 read back, with no write outside this suite's own folder. The store's roots are fixed
     // (~/.usagebar, ~/.zshenv, /usr/local/bin; HOME does not redirect them), so an install "done in a
     // terminal" cannot be staged under a scratch home; what is read back here is the pure half and
@@ -424,10 +395,6 @@ func runCLIToolChecks(tmp: URL) throws {
           IntegrationsStore.Shim.allCases.allSatisfy { live.shimStatus($0) == Store.detectShim($0) }
               && live.skillStatus == Store.detectSkill()
               && live.cliToolStatus == Store.detectCLITool(Store.detectCLIToolPresence()))
-    let harnessRow = (try? String(contentsOf: root.appendingPathComponent("UsageBar/Views/SettingsCodexHarness.swift"),
-                                  encoding: .utf8)) ?? ""
-    check("the Harness row inspects again on the same return to the front",
-          harnessRow.contains("NSApplication.didBecomeActiveNotification") && harnessRow.contains("if active { harness.inspect() }"))
 
     // (o) B-4195: the password sentence is asked of the folder BEFORE the press, off the main thread.
     let probe = tmp.appendingPathComponent("probe-bin")
@@ -439,42 +406,13 @@ func runCLIToolChecks(tmp: URL) throws {
     check("a folder this user cannot write needs one",
           Store.expectedLinkBlock(directory: probe) != nil)
     try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: probe.path)
-    check("the page says it only while the tool is not installed and the folder needs the password",
-          settings.contains("let asksPassword = cliStatus != .installed")
-              && settings.contains("integrations.cliNeedsAdministrator")
-              && settings.contains("if asksPassword {"))
     check("the probe runs detached, never on the main thread",
           storeMain.contains("await Task.detached { Self.expectedLinkBlock() != nil }.value"))
 
     // (p) B-4196: what the hover says is what Install all does.
-    let wholeSet = settings.components(separatedBy: "private func allIntegrationEntries").last?
-        .components(separatedBy: "private func installAllActions").first ?? ""
-    check("Install all's set leaves out the shared harness, as its hover says",
-          !wholeSet.isEmpty && !wholeSet.contains("SharedHarness"))
     // READ BACK from the code that builds the set, not counted by eye: the status each entry reads,
     // in order. The press itself cannot be run here (it writes /usr/local/bin and the real config
     // homes), so what is asserted is the exact list of rows it acts on, and that it is printed.
-    var setRows: [String] = []
-    var rest = Substring(wholeSet)
-    while let open = rest.range(of: "(integrations.") {
-        rest = rest[open.upperBound...]
-        guard let comma = rest.range(of: ", ") else { break }
-        setRows.append(String(rest[..<comma.lowerBound]))
-        rest = rest[comma.upperBound...]
-    }
-    setRows = setRows.filter { $0.hasSuffix("Status") || $0.hasPrefix("shimStatus") }
-    for (index, row) in setRows.enumerated() { print("install-all row \(index + 1): \(row)") }
-    check("Install all acts on exactly these nine rows, in this order",
-          setRows == ["cliToolStatus", "shimStatus(.claude)", "shimStatus(.codex)", "statusLineStatus",
-                      "notificationHookStatus", "codexSessionHookStatus", "agentHookStatus",
-                      "knockHookStatus", "skillStatus"])
-    check("the two rows left out say so, and the preview flag is read only in the Debug branch",
-          settings.contains("static var showNotInInstallAll: Bool { value(\"UsageBarShowNotInInstallAll\") == \"yes\" }")
-              && settings.contains("static var showNotInInstallAll: Bool { false }"))
-    check("…and the hover names both rows left out, each of which says so on its own row",
-          settings.contains("except Shared harness and Harness tools, which each have their own Install button")
-              && settings.contains("Not part of Install all. Use this row's Install button.")
-              && harnessRow.contains("Not part of Install all. Use this row's Install button."))
 
     // (q) B-4196, second round: rows Install all cannot fill on a Mac with no account of their provider.
     // The Codex install REFUSES an empty home list (it does not quietly succeed) and writes nothing, so
@@ -487,22 +425,4 @@ func runCLIToolChecks(tmp: URL) throws {
     check("…and writes no receipt, so the row still reads not installed",
           !fm.fileExists(atPath: CodexSessionHooks.receiptURL(root: noCodexRoot).path)
               && (try? CodexSessionHooks.installed(homes: [], root: noCodexRoot)) == false)
-    check("the Codex and Claude rows say Install all skips them, only while not installed and no such account",
-          settings.contains("No Codex account on this Mac, so Install all skips this row.")
-              && settings.contains("No Claude account on this Mac, so Install all skips this row.")
-              && settings.contains("integrations.codexSessionHookStatus == .notInstalled")
-              && settings.contains("&& integrations.noCodexAccount")
-              && settings.contains("claudeRows.contains(.notInstalled) && integrations.noClaudeAccount")
-              && !settings.contains("IntegrationsStore.claudeSettingsFiles()")
-              && !settings.contains("IntegrationsStore.codexSessionHomes()")
-              && settings.contains("if let skipNote, status == .notInstalled {"))
-    check("…all five Claude rows and the Codex row carry the note",
-          settings.components(separatedBy: "skipNote: claudeSkipNote)").count == 6
-              && settings.components(separatedBy: "skipNote: codexSkipNote)").count == 2)
-    check("…and Install all's hover adds a sentence for each, under the same conditions",
-          settings.contains("if skipsCodex { tip += \" \" + L(\"Without a Codex account on this Mac, Codex session status is skipped.\") }")
-              && settings.contains("if skipsClaude { tip += \" \" + L(\"Without a Claude account on this Mac, the Claude rows are skipped.\") }"))
-    check("the no-account preview flag is read only in the Debug branch",
-          settings.contains("static var showNoAccountNote: Bool { value(\"UsageBarShowNoAccountNote\") == \"yes\" }")
-              && settings.contains("static var showNoAccountNote: Bool { false }"))
 }

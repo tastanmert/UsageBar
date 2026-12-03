@@ -31,13 +31,6 @@ enum SettingsCaptureLaunch {
         (DemoUsage.isActive || BuildVariant.isDev) && CaptureLaunch.carries(key)
     }
 
-    /// The pane such a launch opens on, or nil when this launch is not one (or named no pane, or
-    /// named one this app does not have).
-    static var openingSection: SettingsView.Section? {
-        guard let word = words.first else { return nil }
-        return SettingsView.Section(rawValue: word)
-    }
-
     /// The settings tab a capture launch opens on (`-UsageBarSettingsCapture routing`), or nil.
     static var openingTab: BrimSettingsTab? {
         guard let word = words.first else { return nil }

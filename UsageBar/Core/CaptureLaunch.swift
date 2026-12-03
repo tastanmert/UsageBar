@@ -44,10 +44,7 @@ enum CaptureLaunch {
     /// The panel's two one-time nudges (`PanelHintsSection`) and the small "Add the usagebar command"
     /// window (`UsageBarCommandWindowController`), each held for a look. Spelled here for the same
     /// reason: the views read them, and this file must compile alone.
-    static let panelHintPreview = "UsageBarPanelHintPreview"
-    static let commandPreview = "UsageBarCommandPreview"
     /// A private build's own surface held on one named screen (Dev or demo); the public build reads nothing.
-    static let overlayPreview = "UsageBarOverlayPreview"
 
     /// Every flag whose launch is here to be observed. Grouped by what they put on screen.
     static let backgroundKeys: [String] = [
@@ -58,32 +55,18 @@ enum CaptureLaunch {
         "UsageBarSessionCardCap",  // how wide a session card may get, the same judgement on the board
         "UsageBarUsageLayout",     // which usage-tab layout to preview (ledger or tray), judged on screen
         // Surfaces held open so they can be photographed without synthesized input.
-        "UsageBarPanelCapture",    // the pinned usage panel
         "UsageBarStatusMenuCapture",  // the status item's secondary-click menu
         "UsageBarPopoverCapture",  // the menu bar popover
-        "UsageBarTab",             // which of that surface's pages it opens on (SurfaceTabLaunch)
         // The Settings window, and which pane it opens on: one flag rather than two, because the
         // pane is the value it carries (SettingsCaptureLaunch).
         settingsCapture,
         "UsageBarTooltipPreview",  // one callout, which otherwise needs a real hover
-        "UsageBarEmptyStatePreview",
         welcomePreview,         // the welcome window on one named screen, fixtures only (Dev or demo)
-        panelHintPreview,       // the panel's first hint, the usagebar-command invite, or neither (`off`), held (Dev or demo)
-        commandPreview,         // the "Add the usagebar command" window on one named screen (Dev or demo)
-        overlayPreview,         // a private build's own surface on one named screen (Dev or demo)
-        "UsageBarTokenGraphPreview",
         "UsageBarUpdateChip",      // the header's update nudge, with no live feed
         "UsageBarPickPreview",     // the pick panel, with no MCP client or request on disk
         "UsageBarMoveToApplicationsPreview",  // the move-to-Applications window a disk image copy shows
-        // Every motion the board's live figures could use, side by side on one clock: which one a
-        // quarter-second change should have is a question nobody can answer from a diff
-        // (`MotionDemoWindow`).
-        "UsageBarMotionDemo",
-        // Settings held open while every pane switch is timed, then quits (SettingsTabBench).
-        "UsageBarSettingsTabBench",
         loginItemPreview,
         // Artefacts written to disk rather than shown.
-        "UsageBarStripSnapshot",   // the menu bar strip as a standalone PNG
         "UsageBarWindowSnapshot",  // and whatever windows the flags above opened, then quit
         // Alerts posted to be looked at. A banner needs no focus, so taking it is pure cost.
         "UsageBarDryNotifyTest",
@@ -106,7 +89,7 @@ enum CaptureLaunch {
     /// Flags that qualify another flag and show nothing on their own. Inert alone, and the flag
     /// each of them qualifies is in `backgroundKeys`, so a launch carrying one is answered by its
     /// parent.
-    static let modifierKeys = ["UsageBarUpdateChipReady", "UsageBarUpdateChipBusy", "UsageBarTokenGraphHover",
+    static let modifierKeys = ["UsageBarUpdateChipReady", "UsageBarUpdateChipBusy",
                                // Qualifies UsageBarWindowSnapshot: how long to wait before the shutter.
                                "UsageBarWindowSnapshotDelay",
                                // Login incident fixtures only qualify UsageBarDemoData in a dev build.
@@ -131,16 +114,8 @@ enum CaptureLaunch {
                                "UsageBarDemoCLIOffPath",
                                // Qualifies UsageBarDemoData: the panel shows one status-page incident.
                                "UsageBarDemoIncident",
-                               // Qualifies UsageBarDemoData: one Settings row opens renaming (Debug).
-                               "UsageBarDemoRenaming",
-                               // Qualifies UsageBarDemoData: one Settings row's actions menu opens (Debug).
-                               "UsageBarDemoMenuOpen",
-                               // Qualifies UsageBarDemoData: one Settings row stops sharing (Debug).
-                               "UsageBarDemoStopSharing",
                                // Qualifies UsageBarDemoData: the fixture fleet padded to N accounts (Debug).
                                "UsageBarDemoAccounts",
-                               // Qualifies UsageBarDemoData: headings draw this Mac's real launch chip (Debug).
-                               "UsageBarDemoLaunchChip",
                                // Qualifies UsageBarDemoData: the Claude fixtures' model windows (Debug).
                                "UsageBarDemoModelWindows",
                                // Qualifies UsageBarDemoData: no Claude fixture has a 5-hour window (Debug).
@@ -157,12 +132,6 @@ enum CaptureLaunch {
                                "UsageBarDemoLaunchModel",
                                // Qualifies UsageBarDemoData: the fixture burn rates multiplied (Debug).
                                "UsageBarDemoBurnScale",
-                               // Qualifies UsageBarDemoData: YES makes one session wait on you, NO makes
-                               // none, for the dot after the menu bar rings (B-2045, Debug).
-                               "UsageBarDemoWaiting",
-                               // Qualifies UsageBarDemoData: the menu bar rings in four fixed states
-                               // (plenty, under 20%, stale, unreadable) for a capture (B-2045, Debug).
-                               "UsageBarDemoRingStates",
                                // Qualifies UsageBarDemoData: four Claude fixtures whose weekly windows have
                                // 15, 40, 70 and 100% left, one per ring colour (B-2045, Debug).
                                "UsageBarDemoColorLevels",
@@ -176,11 +145,6 @@ enum CaptureLaunch {
                                // (`pickColumnSelection`). Reaching it otherwise means synthesized
                                // clicks on somebody's desktop.
                                "UsageBarPickPending",
-                               // Which motion the live figures use (`CardMotion.chosen`). It shows
-                               // nothing on its own - a board has to be up for there to be a figure
-                               // - and it qualifies whatever surface the launch is opening, the
-                               // samples window included.
-                               "UsageBarMotion",
                                // Qualifies UsageBarUpdateChip's busy preview: runs the real stall timer
                                // against it (`UpdaterController.previewStall`). Alone it only
                                // shortens the stall threshold of a real update, which shows nothing
@@ -190,22 +154,6 @@ enum CaptureLaunch {
                                // pause between runs, the `--codex` it passes, and one environment
                                // pair for the helper. Without the stand-in the schedule never starts.
                                "UsageBarCodexUpdateEvery", "UsageBarCodexUpdateCodex", "UsageBarCodexUpdateEnv",
-                               // Qualify UsageBarSettingsCapture (Debug, Dev build or demo data), the same
-                               // way UsageBarChipPhase does: the Integrations header's states, its Remove
-                               // all question held open, and one button's hover callout held open.
-                               "UsageBarDemoIntegrations", "UsageBarIntegrationsConfirm", "UsageBarIntegrationsTip",
-                               // Qualifies UsageBarSettingsCapture the same way (Debug, Dev build or demo
-                               // data): the command line tool's failure banners, no prompt (B-3748).
-                               "UsageBarCLIInstallPreview",
-                               // Qualifies UsageBarSettingsCapture the same way: the Command line tool row
-                               // reads not installed and says a password window is coming (B-4195).
-                               "UsageBarCLINeedsAdmin",
-                               // Qualifies UsageBarSettingsCapture the same way: the two rows Install all
-                               // leaves out show their "Not part of Install all" line (B-4196).
-                               "UsageBarShowNotInInstallAll",
-                               // Qualifies UsageBarSettingsCapture the same way: the Codex and Claude rows
-                               // say Install all skips them on a Mac with no such account (B-4196).
-                               "UsageBarShowNoAccountNote",
                                // Qualifies UsageBarPanelCapture the same way: the session board shows the
                                // "Ghostty is not installed" line (B-4194).
                                "UsageBarGhosttyMissingPreview",
@@ -223,7 +171,6 @@ enum CaptureLaunch {
     /// about this flag specifically, and a second spelling of the key would gate on a different flag
     /// from the one classified here.
     static let pickClaimOverride = "UsageBarPickClaim"
-
     /// HOW LONG THAT OVERRIDE LASTS, counted from the launch that carried it.
     ///
     /// THE INCIDENT (2026-08-10, twice in one day): a dev instance started to test one thing and
@@ -260,7 +207,7 @@ enum CaptureLaunch {
     /// `UsageBarCodexUpdateCLI` is another: it points the background Codex update at a scratch `usagebar`
     /// (CodexUpdateSchedule.swift), and a build nobody installed runs no schedule without it.
     /// `UsageBarClaudeUsageCLI` points the Claude usage read at a scratch `claude` (Debug only).
-    static let interactiveKeys = ["UsageBarRenewLoginCLI", "UsageBarLoginStatusCLI", "UsageBarEarlyStartCLI",
+    static let interactiveKeys = ["UsageBarRenewLoginCLI", "UsageBarLoginStatusCLI",
                                   pickClaimOverride, "UsageBarRenewLoginTest",
                                   "UsageBarCodexUpdateCLI", "UsageBarClaudeUsageCLI"]
 

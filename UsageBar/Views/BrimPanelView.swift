@@ -389,8 +389,7 @@ struct BrimPanelView: View {
     }
 
     private func card(_ row: BrimPanelModel.Row) -> some View {
-        let compact = layout.density == .compact
-        return VStack(alignment: .leading, spacing: compact ? 7 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BrimProviderMark(provider: row.provider)
                 nameText(row)
@@ -398,21 +397,17 @@ struct BrimPanelView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 statusMark(row)
             }
-            VStack(alignment: .leading, spacing: compact ? 6 : 9) {
+            VStack(alignment: .leading, spacing: 9) {
                 ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
-                    if compact {
-                        compactWindow(item.0, item.1, item.2, spend: spend(row, item.0))
-                    } else {
-                        detailedWindow(item.0, item.1, item.2, spend: spend(row, item.0))
-                    }
+                    windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
                 }
             }
             creditRow(row)
             refreshFailure(row)
             resetArea(row)
-                .padding(.top, compact ? 0 : 2)
+                .padding(.top, 2)
         }
-        .padding(compact ? 12 : 14)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(theme.surface2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.hairline, lineWidth: 0.5))
@@ -511,12 +506,8 @@ struct BrimPanelView: View {
             .frame(width: UsageColumn.label, alignment: .leading)
     }
 
-    private func detailedWindow(_ window: BrimPanelModel.Window, _ cell: BrimPanelModel.Cell,
-                                _ reset: BrimPanelModel.ResetTime?, spend: BrimPanelModel.WindowSpend? = nil) -> some View {
-        compactWindow(window, cell, reset, spend: spend)
-    }
 
-    private func compactWindow(_ window: BrimPanelModel.Window, _ cell: BrimPanelModel.Cell,
+    private func windowRow(_ window: BrimPanelModel.Window, _ cell: BrimPanelModel.Cell,
                                _ reset: BrimPanelModel.ResetTime?, spend: BrimPanelModel.WindowSpend? = nil) -> some View {
         VStack(alignment: .trailing, spacing: 3) {
             HStack(spacing: UsageColumn.gap) {
@@ -765,26 +756,25 @@ struct BrimPanelView: View {
     }
 
     private func listRow(_ row: BrimPanelModel.Row) -> some View {
-        let compact = layout.density == .compact
-        return VStack(alignment: .leading, spacing: compact ? 6 : 9) {
+        VStack(alignment: .leading, spacing: 9) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: compact ? row.name : row.label)
+                Text(verbatim: row.label)
                     .font(.system(size: 13, weight: .medium))
                     .fixedSize(horizontal: false, vertical: true)
-                if !compact, let facts = [row.plan, row.home].compactMap({ $0 }).joined(separator: " · ").nilIfEmpty {
+                if let facts = [row.plan, row.home].compactMap({ $0 }).joined(separator: " · ").nilIfEmpty {
                     Text(verbatim: facts).font(.system(size: 11)).foregroundStyle(theme.text2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
-                compactWindow(item.0, item.1, item.2, spend: spend(row, item.0))
+                windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
             }
             creditRow(row)
             refreshFailure(row)
             resetArea(row)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, compact ? 4 : 7)
+        .padding(.vertical, 7)
         .opacity(dimmed(row))
         .help(row.name)
     }

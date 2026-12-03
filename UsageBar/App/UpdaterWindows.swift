@@ -74,8 +74,7 @@ extension UpdaterController: SPUStandardUserDriverDelegate {
         Task { @MainActor in
             self.sweepTimer?.invalidate()
             ActivationPolicy.refresh()
-            if SettingsWindowController.shared.isWindowVisible
-                || MainWindowController.shared.isWindowVisible {
+            if SettingsWindowController.shared.isWindowVisible {
                 NSApp.activate(ignoringOtherApps: true)
                 SettingsWindowController.shared.bringToFrontIfVisible()
             }

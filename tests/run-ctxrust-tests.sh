@@ -19,9 +19,6 @@ lib=rust/target/ctxrust-probe/release
 out=$(mktemp -d)/run
 swiftc UsageBar/Core/BrandPaths.swift -O -I rust/include -L "$lib" -D USAGEBAR_RUST_REQUIRED -o "$out" \
   tests/ctxrust/main.swift tests/ctxrust/dump.swift tests/ctxrust/bench.swift \
-  UsageBarCLI/ChromePreflight.swift \
-  UsageBarCLI/ChromeRun.swift \
-  UsageBarCLI/ChromeRunStream.swift \
   UsageBarCLI/SwitchCommand.swift UsageBarCLI/CodexHandoff.swift UsageBarCLI/CodexHandoffCommand.swift \
   UsageBarCLI/TranscriptLineBytes.swift \
   UsageBarCLI/QuotaKnock.swift \
@@ -47,7 +44,6 @@ swiftc UsageBar/Core/BrandPaths.swift -O -I rust/include -L "$lib" -D USAGEBAR_R
   UsageBarCLI/WorktreeMenu.swift \
   UsageBarCLI/SwitchMenu.swift \
   UsageBar/Core/AccountReserve.swift \
-  UsageBar/Core/ChromeSettingSignal.swift \
   UsageBar/Core/LaunchAxisNames.swift \
   UsageBar/Core/LimitReset.swift \
   UsageBar/Core/PickContract.swift \
@@ -59,7 +55,6 @@ swiftc UsageBar/Core/BrandPaths.swift -O -I rust/include -L "$lib" -D USAGEBAR_R
   UsageBarCLI/AccountPick.swift UsageBarCLI/AccountPick+Handoff.swift \
   UsageBarCLI/AccountReserveReader.swift \
   UsageBarCLI/AgentRoster.swift \
-  UsageBarCLI/ChromeReach.swift \
   UsageBarCLI/CodexLaunchArgs.swift \
   UsageBarCLI/CodexSessionEvents.swift \
   UsageBarCLI/CodexSessionInput.swift \

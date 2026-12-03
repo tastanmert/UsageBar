@@ -234,3 +234,16 @@ struct SettingsAddAccountView: View {
         }
     }
 }
+
+extension SettingsAddAccountView {
+    /// The terminal command that adds an account of `providerID`, shown beside the sign-in when the
+    /// add cannot run from the app (moved here from the retired classic Accounts pane).
+    @MainActor
+    static func addAccountCommand(_ providerID: String, homes: [String]) -> String {
+        let demo = CLIPathAdvice.demoOffPath(providerID)  // a capture's off-PATH fixture, else nil
+        return CLIPathAdvice.addAccountCommand(
+            providerID: providerID, homes: homes,
+            usageBarInstalled: demo == nil && IntegrationsStore.shared.cliToolStatus == .installed,
+            cliWord: demo?.word ?? CLIPathAdvice.cliWord(providerID))
+    }
+}

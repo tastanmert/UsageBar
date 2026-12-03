@@ -125,8 +125,7 @@ func body(of declaration: String, in source: String) -> String {
 
 let windowBody = body(of: "private static var taskWindowOnScreen: Bool {", in: controller)
 expect(!windowBody.isEmpty, "UpdaterController still has a taskWindowOnScreen to read")
-for surface in ["isPopoverShown", "SettingsWindowController.shared.isWindowVisible",
-                "MainWindowController.shared.isWindowVisible"] {
+for surface in ["isPopoverShown", "SettingsWindowController.shared.isWindowVisible"] {
     expect(windowBody.contains(surface),
            "\(surface) is one of the windows that holds the install off for the grace")
 }

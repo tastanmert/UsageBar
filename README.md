@@ -6,15 +6,14 @@ It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core 
 
 ## What it does
 
-- **Every account side by side.** Each Claude and Codex login gets a row with its 5-hour, weekly and top-model windows and the time each one resets. Click a reset label to switch between a countdown and the exact time.
-- **Account pools and a forecast.** The accounts of one provider are pooled into a single meter with an estimate of how long the pool lasts at your recent pace. A usage advisor line says whether your pace calls for another account.
-- **Menu bar mark.** One segment per provider (or per account, if you prefer), with the session window above the weekly window.
+- **Every account side by side.** Each Claude and Codex login gets a card (or a list row) with its 5-hour, weekly and top-model windows, the time each one resets, and its credits.
+- **Menu bar mark.** An icon, the tightest limit, or the accounts and windows you pick, in Settings > General.
+- **Pools and an advisor.** `usagebar status` pools the accounts of one provider, estimates how long the pool lasts at your recent pace, and says whether that pace calls for another account.
 - **Smart launch.** `usagebar claude` and `usagebar codex` start a session on the account whose quota lasts best right now, weighing reset times as well as remaining percent. Each provider can be set to Smart, Manual (you pin an account) or Off.
 - **Handoff.** When an account hits its cap mid-conversation, the same conversation resumes on the next best account.
-- **Session board.** Every session started through UsageBar appears as a card with its account, model, context size and state (working, idle or blocked waiting for you). A red dot in the menu bar shows when a session is waiting on you.
-- **Cost tab.** Token totals per project and provider, read from the CLIs' local transcripts, plus Claude spend at Anthropic list prices. Codex tokens are counted but not priced.
+- **Waiting dot.** A red dot in the menu bar shows when a session started through UsageBar is waiting on you.
+- **Usage tab.** Cost and tokens per project, model and provider, read from the CLIs' local transcripts and priced at Anthropic list prices. Working folders are grouped into their projects (subfolders, worktrees and moved folders join their project). Codex tokens are counted but not priced.
 - **Reset credits.** Banked rate-limit resets are shown on the account, and using one always asks for confirmation first.
-- **Early start.** Optionally opens a closed 5-hour window with one short message, so the clock runs before you sit down.
 - **Login health.** Accounts that are signed out or close to login expiry are flagged, with a shortcut to sign in again.
 - **Limit alerts.** A notification when any account's 5-hour, weekly or top-model window passes your threshold (75, 90 or 95%), another when it is used up, and one a day before a weekly window resets with half of it unused. Settings > Notifications.
 - **Service status.** When status.claude.com or status.openai.com reports an incident, the panel says so in one line that links to the page, and a notification says when it starts.
@@ -55,20 +54,16 @@ Accounts come from two places:
 
 ## Integrations
 
-Settings > Integrations installs each piece with one click and removes it cleanly. Install all covers every row except Shared harness.
+Settings > Integrations installs each piece with one click and removes it cleanly.
 
 | Row | What it installs |
 | --- | --- |
 | Command line tool | Links the bundled `usagebar` command into `/usr/local/bin`. macOS asks for your password if that folder needs it. |
-| Shared harness | Points your other accounts at the main account's setup. Conversations, inboxes and memory notes merge into the main account, and nothing is deleted. Not part of Install all. |
-| Claude shell integration | A small shim so a bare `claude` follows your launch policy. |
-| Codex shell integration | The same for a bare `codex`. |
-| Claude status line | Shows the active account, model and effort under each Claude Code session, and optionally the quota bars. An existing custom status line keeps running and is restored on removal. |
-| Claude session board | A Notification hook that lets the board show which sessions are working or waiting. |
-| Codex session status | Codex hooks for working and idle states. Review them in Codex `/hooks`. |
-| Claude subagent count | Hooks that add each session's working subagent count to its card. |
-| Claude quota warning | Hooks that tell a session when its account is running low. |
-| Claude Code skill | A skill that teaches Claude Code to answer quota questions, plus the `/usagebar` command and an MCP server for account and model pickers. |
+| MCP, skill and command | A skill that teaches Claude Code to answer quota questions, the `/usagebar` command, and an MCP server for account and model pickers. |
+| Claude Code status line | Shows the active account, model and effort under each Claude Code session, and optionally the quota bars. An existing custom status line keeps running and is restored on removal. |
+| Claude Code hooks | The session start and limit events handoff uses, the low-quota warning, and the waiting signal behind the menu bar dot. |
+| Codex | Codex hooks for working and idle states. Review them in Codex `/hooks`. |
+| CLI shims | Small shims so a bare `claude` or `codex` follows your launch policy. |
 
 Hook rows leave whatever you already registered on the same event in place, and removal takes out only UsageBar's own entries.
 
@@ -120,7 +115,7 @@ To package a DMG, run `scripts/make-release.sh --unsigned` for a local test buil
 - Usage is read by running the official `claude` and `codex` CLIs. UsageBar does not proxy, share or resell access, and it does not log or send tokens.
 - Reading a Claude login's expiry date means opening the local credential store briefly to extract the date. Only the date is kept.
 - After a sign-in that UsageBar drove, it marks Claude Code's first-run wizard as completed in that one config folder. It merges one key and never replaces the file.
-- The Cost tab reads the CLIs' local transcripts on your Mac. They never leave it.
+- The Usage tab reads the CLIs' local transcripts on your Mac. They never leave it.
 - UsageBar has no telemetry: no usage ping, no analytics and no crash reporting.
 - The network requests are the ones the official CLIs make to read usage, plus requests to `api.anthropic.com` that list and claim Claude reset credits, which run only for those features, and the status page reads described below.
 - With Service status on (Settings > Notifications), UsageBar sends one anonymous GET every 5 minutes to `status.claude.com` and `status.openai.com`, only for the providers you have accounts with. No cookie or identifier is sent. Turn it off to stop these requests.

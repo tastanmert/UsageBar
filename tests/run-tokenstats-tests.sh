@@ -13,6 +13,6 @@ scripts/gen-uniffi.sh --check
 out=$(mktemp -d)/run
 swiftc UsageBar/Core/BrandPaths.swift -I rust/include -L rust/target/release -o "$out" tests/tokenstats/main.swift \
   UsageBar/Core/TokenStats/TokenTotals.swift UsageBar/Core/TokenStats/AppTokenStatsHost.swift \
-  UsageBar/Core/TokenStats/TokenActivityHeatmap.swift UsageBar/Core/WorktreeOrigins.swift \
+  UsageBar/Core/WorktreeOrigins.swift \
   rust/generated/swift/usagebar_ffi.swift
 "$out"

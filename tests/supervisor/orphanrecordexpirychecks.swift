@@ -22,13 +22,6 @@ func runOrphanRecordExpiryChecks() {
     store.announce(report(.reclaimedBySustained, pid: 11), at: t0)
     store.expireSuccessfulRecords(at: t0)
     check("fresh lease and sustained successes remain visible", store.records.count == 2)
-    let emptyLoad = MachineLoad(projects: [])
-    func ghosts(in load: MachineLoad) -> [ProjectLoad] {
-        let remembered = Set(store.records.map(\.project)).union(store.watching.map(\.project))
-        return SessionBoardGhosts.unclaimed(in: load, remembering: remembered)
-    }
-    check("successful history alone supplies a ghost before expiry",
-          store.watching.isEmpty && ghosts(in: emptyLoad).map(\.root) == [repo])
     store.expireSuccessfulRecords(at: t0.addingTimeInterval(ttl - 0.001))
     check("both successful outcomes remain immediately before expiry", store.records.count == 2)
     let deliveries = fake.delivered.count
@@ -36,14 +29,6 @@ func runOrphanRecordExpiryChecks() {
     check("both successful outcomes expire exactly at their lifetime", store.records.isEmpty)
     check("expiry sends no signals and does not redeliver the original inbox notices",
           deliveries == 2 && fake.delivered.count == deliveries && fake.sent.isEmpty)
-    check("a pure-history ghost disappears after its successful record expires",
-          ghosts(in: emptyLoad).isEmpty)
-    let liveLoad = MachineLoad(projects: [
-        ProjectLoad(root: repo, name: "bigdata", cpuPercent: nil, memoryBytes: 0,
-                    sessions: 0, strayProcesses: 1)
-    ])
-    check("a project with actual strays keeps its ghost after history expires",
-          ghosts(in: liveLoad).map(\.root) == [repo])
 
     store.announce(report(.reported(doubts: [])), at: t0)
     store.announce(report(.failed(reason: "still alive"), pid: 11), at: t0)
@@ -76,11 +61,6 @@ func runOrphanRecordExpiryChecks() {
     check("throttled expiry neither signals nor repeats an inbox delivery",
           throttledMachine.sent.isEmpty && throttledMachine.delivered.count == 1
               && throttledMachine.cleared.isEmpty && throttled.sweeps.isEmpty)
-    check("an active watch still supplies a ghost after successful history expires",
-          SessionBoardGhosts.unclaimed(
-              in: emptyLoad,
-              remembering: Set(throttled.records.map(\.project))
-                  .union(throttled.watching.map(\.project))).map(\.root) == [repo])
 
     let updating = FakeMachine().store()
     updating.announce(report(.reclaimedByLease), at: t0)

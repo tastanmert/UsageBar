@@ -168,8 +168,7 @@ expect(calls("shell-ok2") == 1, "C9 login PATH read again after a miss (\(calls(
 
 // C10: every spawn of a resolved provider CLI builds its environment through the searcher. The
 // spawning types cannot be compiled in this suite, so this is a source-text lock.
-for path in ["UsageBar/Providers/Codex/CodexAppServerClient.swift", "UsageBar/Core/RenewLoginRunner.swift",
-             "UsageBar/Core/EffortLevels.swift"] {
+for path in ["UsageBar/Providers/Codex/CodexAppServerClient.swift", "UsageBar/Core/RenewLoginRunner.swift"] {
     let count = occurrences("CLISearchPath.shared.environment(for:", in: readSource(path))
     expect(count == 1, "C10 \(path) spawns through CLISearchPath (\(count))")
 }

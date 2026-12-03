@@ -72,10 +72,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         if content.categoryIdentifier == CPUAlertMonitor.categoryID {
             // The banner names a project; the Sessions page is where its row is. Shown first,
             // then the tab set, because `show` adopts the pinned panel's tab when one is up.
-            Task { @MainActor in
-                MainWindowController.shared.show()
-                MainWindowController.shared.surfaceTab.tab = .sessions
-            }
+            Task { @MainActor in StatusItemController.openUsageSurface() }
             completionHandler()
             return
         }
@@ -89,7 +86,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         if content.categoryIdentifier == ClearanceIdleNotifier.categoryID {
-            Task { @MainActor in MainWindowController.shared.show() }
+            Task { @MainActor in StatusItemController.openUsageSurface() }
             completionHandler()
             return
         }

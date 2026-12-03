@@ -436,38 +436,21 @@ func runLaunchAtLoginChecks() {
         else { return "" }
         return String(text[start.upperBound ..< end.lowerBound])
     }
-    let capturePanel = body(of: "private func openPanelForCapture()", in: appDelegate)
-    check("the panel capture's source is readable from the capture checks", !capturePanel.isEmpty)
-    check("…and it shows the panel without writing the pin",
-          capturePanel.contains("PinnedPanelController.shared.show(")
-              && !capturePanel.contains("isUsagePanelPinned"))
-    let launch = body(of: "func applicationDidFinishLaunching(", in: appDelegate)
-    let restoreCall = "SettingsWindowController.shared.restoreAtLaunchIfNeeded("
-    let restoreGate = launch.range(of: restoreCall).map { call in
-        launch[..<call.lowerBound].components(separatedBy: "if ").last ?? ""
-    } ?? ""
-    check("…and a panel capture launch stands in for the Settings restore",
-          restoreGate.contains("!isPanelCaptureLaunch")
-              && body(of: "private var isPanelCaptureLaunch: Bool", in: appDelegate)
-                  .contains("forKey: \"UsageBarPanelCapture\""))
-
     // The membership itself, written out rather than derived from the list under test. The grid above
     // is generated FROM `backgroundKeys`, so dropping a member silently drops its own check with it:
     // shrinking the family back to one flag left that loop green over a single cell. Spelled out, both
     // directions are pinned, a member going missing and one appearing without anybody deciding to.
     let expectedFamily: Set<String> = [
         "UsageBarDemoData", "UsageBarAppearance", "UsageBarCardStyle", "UsageBarSessionCardCap", "UsageBarUsageLayout",
-        "UsageBarPanelCapture", "UsageBarStatusMenuCapture", "UsageBarPopoverCapture", "UsageBarTab", "UsageBarSettingsCapture", "UsageBarTooltipPreview",
-        "UsageBarEmptyStatePreview", "UsageBarWelcomePreview", "UsageBarMoveToApplicationsPreview",
-        "UsageBarPanelHintPreview", "UsageBarCommandPreview", "UsageBarOverlayPreview",
-        "UsageBarTokenGraphPreview", "UsageBarUpdateChip", "UsageBarPickPreview", "UsageBarLoginItemPreview",
-        "UsageBarMotionDemo", "UsageBarSettingsTabBench",
-        "UsageBarStripSnapshot", "UsageBarWindowSnapshot",
+        "UsageBarStatusMenuCapture", "UsageBarPopoverCapture", "UsageBarSettingsCapture", "UsageBarTooltipPreview",
+        "UsageBarWelcomePreview", "UsageBarMoveToApplicationsPreview",
+        "UsageBarUpdateChip", "UsageBarPickPreview", "UsageBarLoginItemPreview",
+        "UsageBarWindowSnapshot",
         "UsageBarDryNotifyTest", "UsageBarResetHintTest", "UsageBarResetHintExpiryTest", "UsageBarLoginExpiryTest",
         "UsageBarHostHealthTest", "UsageBarCPUAlertTest",
         "UsageBarUpdateLagTest", "UsageBarClearanceIdleTest", "UsageBarLimitAlertTest",
     ]
-    check("the family is exactly these thirty-four flags",
+    check("the family is exactly these twenty-four flags",
           Set(CaptureLaunch.backgroundKeys) == expectedFamily)
     check("and it carries no duplicates",
           CaptureLaunch.backgroundKeys.count == expectedFamily.count)
@@ -522,8 +505,8 @@ func runLaunchAtLoginChecks() {
           scanned.subtracting(CaptureLaunch.allFlagKeys).isEmpty)
     check("and every flag classified is spelled in the source",
           Set(CaptureLaunch.allFlagKeys).subtracting(scanned).isEmpty)
-    check("which comes to ninety, in three buckets",
-          CaptureLaunch.allFlagKeys.count == 90 && scanned.count == 90)
+    check("which comes to 64, in three buckets",
+          CaptureLaunch.allFlagKeys.count == 64 && scanned.count == 64)
     check("with nothing counted twice",
           Set(CaptureLaunch.allFlagKeys).count == CaptureLaunch.allFlagKeys.count)
     check("a launch carrying none of them does",
@@ -542,9 +525,9 @@ func runLaunchAtLoginChecks() {
     check("the interactive CLI overrides are not members, they exist to be driven",
           CaptureLaunch.interactiveKeys.allSatisfy {
               CaptureLaunch.mayTakeForeground(activeKeys: [$0]) })
-    check("and there are seven of them: the five stand-in chains, the pick claim override and the renewal trigger",
+    check("and there are six of them: the four stand-in chains, the pick claim override and the renewal trigger",
           Set(CaptureLaunch.interactiveKeys)
-            == ["UsageBarRenewLoginCLI", "UsageBarLoginStatusCLI", "UsageBarEarlyStartCLI", "UsageBarPickClaim",
+            == ["UsageBarRenewLoginCLI", "UsageBarLoginStatusCLI", "UsageBarPickClaim",
                 "UsageBarRenewLoginTest", "UsageBarCodexUpdateCLI", "UsageBarClaudeUsageCLI"])
     // The newest stand-in is the one that does not merely REDIRECT a spawn: without it an unshipped
     // build refuses to send a morning message at all (`EarlyStartStore.mayRun`), because what it would

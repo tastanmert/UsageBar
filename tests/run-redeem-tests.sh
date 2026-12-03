@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)/run
-swiftc UsageBar/Core/BrandPaths.swift -o "$out" tests/redeem/main.swift tests/redeem/offerchecks.swift tests/redeem/listparitychecks.swift \
+swiftc UsageBar/Core/BrandPaths.swift -o "$out" tests/redeem/main.swift tests/redeem/offerchecks.swift \
   UsageBar/Core/RedeemPropagation.swift UsageBar/Core/ResetOffer.swift UsageBar/Core/LimitReset.swift \
   UsageBar/Providers/ProviderModels.swift
 "$out"

@@ -14,6 +14,9 @@ import SwiftUI
 /// Fixed-size window (macOS HIG for settings): with an exact fit there is nothing to resize.
 @MainActor
 final class SettingsWindowController {
+    /// The tallest the window grows before a pane scrolls inside it (B-3747).
+    static let maxWindowHeight: CGFloat = 700
+
     static let shared = SettingsWindowController()
 
     private(set) var window: NSWindow?
@@ -236,7 +239,7 @@ final class SettingsWindowController {
         // window rather than stretching the window to hold it (B-3747).
         let target = min(ResizeAnchor.fittedWindowHeight(reported: reportedHeight, chrome: chrome,
                                                          visibleHeight: visible),
-                         SettingsChrome.maxWindowHeight)
+                         Self.maxWindowHeight)
         guard abs(target - window.frame.height) > 1 else { return }
         var frame = window.frame
         let top = frame.maxY

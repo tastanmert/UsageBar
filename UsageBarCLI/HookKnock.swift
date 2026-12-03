@@ -1,8 +1,7 @@
 import Foundation
 
 // The `usagebar hook-knock <event>` subcommand: Claude Code's `UserPromptSubmit` and `PostToolUse`
-// hooks, registered by the app's Integrations pane, plus the two Claude in Chrome events
-// (`PostToolUseFailure` after a call, `PreToolUse` before one, ChromePreflight.swift). It delivers
+// hooks, registered by the app's Integrations pane. It delivers
 // the one sentence this session's supervisor has filed for it (QuotaKnockNotice.swift holds the
 // record and every rule about the file; this is the plumbing around them).
 //
@@ -25,8 +24,6 @@ import Foundation
 /// the second, and that pair is the whole evidence that an idle session's hook never ran.
 let quotaKnockDeliveredOutcome = "quota-knock-delivered"
 
-/// The audit word a delivered Chrome-gap sentence leaves in the input log (ChromeReach.swift).
-let chromeGapDeliveredOutcome = "chrome-gap-delivered"
 
 /// The audit word a filed host-health sentence leaves when the hook finds the alarm gone or stale
 /// by the time it runs, and so delivers nothing (`HostHealthKnockLogic.current`).
@@ -50,7 +47,6 @@ func runHookKnock(args: [String],
                   },
                   log: URL = sessionInputLog,
                   now: Date = Date(),
-                  chrome: ChromeGapDeps = .live,
                   hostHealth: () -> HostHealthReport? = {
                       decodeHostHealthReport(try? Data(contentsOf: hostHealthReportFile))
                   },
@@ -69,17 +65,8 @@ func runHookKnock(args: [String],
     // CONTINUES THE CONVERSATION (`quotaKnockHookEvents` states the measurement), so a hook wired by
     // hand onto that event would spend a model turn on this. Returning silently leaves the sentence
     // on disk for one of the two events that carry it for free.
-    //
-    // `PostToolUseFailure` IS THE ONE EXCEPTION, and only the Chrome branch runs on it: a Claude in
-    // Chrome call whose result is an error arrives there and never on `PostToolUse`. It claims no
-    // quota knock, so the knock channel's events are unchanged (`chromeGapHookEvent`). `PreToolUse`
-    // is the same kind of exception, before a Chrome call rather than after a failed one.
     let named = payload?["hook_event_name"] as? String
-    let failure = named == chromeGapHookEvent
-    let preflight = named == chromePreflightHookEvent
-    guard let event = failure || preflight ? named
-            : quotaKnockHookEvent(registered: args.first, payload: named)
-    else { return 0 }
+    guard let event = quotaKnockHookEvent(registered: args.first, payload: named) else { return 0 }
     // WHOSE EVENT IS THIS. The marker above is inherited by every descendant of a supervised
     // session, a `claude` launched from inside one included, so a nested session would otherwise
     // take the sentence filed for the conversation its parent is having - and take it for good,
@@ -90,33 +77,8 @@ func runHookKnock(args: [String],
         isTranscriptSessionID($0) ? $0 : nil
     }
     if let session, let watched = watching(supervisor), watched != session { return 0 }
-    // BEFORE THE CALL: a permission decision or nothing, and never a quota knock (ChromePreflight.swift).
-    if preflight {
-        guard let tool = payload?["tool_name"] as? String, tool.hasPrefix(chromeToolPrefix),
-              let reason = chromePreflightReason(tool: tool, supervisor: supervisor,
-                                                 stateDir: dir, deps: chrome)
-        else { return 0 }
-        appendSessionInputLine(sessionInputLogLine(pid: supervisor, outcome: chromePreflightDeniedOutcome,
-                                                   text: reason, now: now), to: log)
-        emit(chromePreflightHookOutput(reason: reason))
-        return 0
-    }
-    // A CLAUDE IN CHROME CALL THAT CAME BACK "NOT CONNECTED" (ChromeReach.swift). Every other tool
-    // pays one `hasPrefix` here and nothing more.
     var contexts: [String] = []
-    if event == "PostToolUse" || failure, let tool = payload?["tool_name"] as? String,
-       tool.hasPrefix(chromeToolPrefix),
-       let message = chromeGapNotice(
-           tool: tool,
-           outcome: failure ? chromeFailureOutcome(tool: tool, error: payload?["error"] as? String)
-               : chromeReachOutcome(tool: tool, response: payload?["tool_response"]),
-           supervisor: supervisor,
-           stateDir: dir, now: now, deps: chrome) {
-        contexts.append(message)
-        appendSessionInputLine(sessionInputLogLine(pid: supervisor, outcome: chromeGapDeliveredOutcome,
-                                                   text: message, now: now), to: log)
-    }
-    if !failure, let notice = claimQuotaKnockNotice(pid: supervisor, dir: dir) {
+    if let notice = claimQuotaKnockNotice(pid: supervisor, dir: dir) {
         // A HOST-HEALTH SENTENCE IS RE-READ AT DELIVERY: it can sit filed for hours, and the figures
         // it carried at filing time are history by then (B-537). The report as it stands now decides
         // whether it is said at all and supplies its numbers; a quota sentence passes untouched.

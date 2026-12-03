@@ -156,7 +156,7 @@ enum RedeemAction {
     static func present(accountID: String?) {
         guard let accountID,
               let usage = UsageStore.shared.accounts.first(where: { $0.id == accountID }) else {
-            MainWindowController.shared.show()
+            StatusItemController.openUsageSurface()
             return
         }
         let label = SettingsStore.shared.displayLabel(accountID: usage.id,

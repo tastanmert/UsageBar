@@ -104,11 +104,9 @@ enum BrimFeatures {
     static let integrationsAutoFollow = false
     /// The Keychain partition repair rewrites Claude's credential items.
     static let keychainPartitionRepair = false
-    static let earlyStart = false
     /// Typing into a session's composer for the user: the quota knock, automatic input, the
     /// clearance lines and Codex's automatic resume line. The handoff itself still happens.
     static let typesIntoSessions = false
-    static let chromeStep = false
     /// Spending a Codex reset on its own. The manual, confirmed path stays.
     static let codexAutoRedeem = false
     /// Reading each Claude login's limit-reset inventory (a GET to Anthropic's usage endpoint with
@@ -128,8 +126,6 @@ enum BrimFeatures {
     static let launchAtLoginDefault = false
     /// Seeding MCP grants into each account's `.claude.json` before a launch.
     static let mcpGrantSeeding = false
-    /// A Dev launch terminating the older Dev copies still running.
-    static let closesOlderDevInstances = false
 
     /// The Dev build may publish into `~/.usagebar` (snapshot, history): it shares that
     /// directory with no installed release app.
@@ -145,11 +141,11 @@ enum BrimFeatures {
          "panelResetUse": panelResetUse, "cliWrites": cliWrites,
          "backgroundHomeWrites": backgroundHomeWrites, "integrationInstall": integrationInstall,
          "integrationsSelfHeal": integrationsSelfHeal, "integrationsAutoFollow": integrationsAutoFollow,
-         "keychainPartitionRepair": keychainPartitionRepair, "earlyStart": earlyStart,
+         "keychainPartitionRepair": keychainPartitionRepair,
          "typesIntoSessions": typesIntoSessions,
-         "autoUpdate": autoUpdate, "chromeStep": chromeStep, "codexAutoRedeem": codexAutoRedeem,
+         "autoUpdate": autoUpdate, "codexAutoRedeem": codexAutoRedeem,
          "codexCLIAutoUpdate": codexCLIAutoUpdate, "launchAtLoginDefault": launchAtLoginDefault,
-         "mcpGrantSeeding": mcpGrantSeeding, "closesOlderDevInstances": closesOlderDevInstances]
+         "mcpGrantSeeding": mcpGrantSeeding]
     }
 }
 

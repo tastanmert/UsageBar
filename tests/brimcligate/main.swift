@@ -22,7 +22,7 @@ let writes: [[String]] = [
     ["prespawn", "set", "true"], ["prespawn", "clear"], ["reload"], ["reload", "--self"],
     ["account", "x"], ["switch", "x"], ["account"], ["model", "opus"], ["model"],
     ["session", "send", "hi"], ["session", "clear"], ["session", "skip-update"],
-    ["type", "hi"], ["send", "hi"], ["message", "x"], ["chrome", "x"],
+    ["type", "hi"], ["send", "hi"], ["message", "x"],
     ["events", "--deliver-once"], ["events", "sink", "set", "u"], ["events", "sink", "clear"],
     ["inbox", "post"], ["inbox", "claim"], ["inbox", "ack"], ["inbox", "recover"], ["inbox", "hook"],
     ["codex-session-status", "install"], ["codex-session-status", "remove"],
@@ -33,7 +33,7 @@ let writes: [[String]] = [
 ]
 
 let liveClosed: [[String]] = [
-    ["codex-update"], ["keychain-repair"], ["chrome", "x"],
+    ["codex-update"], ["keychain-repair"],
 ]
 let liveOpen = (reads + writes).filter { !liveClosed.contains($0) }
 check("opened, every other verb runs",
@@ -57,12 +57,6 @@ check("…with exit 2", main.contains("warn(refusal)\n    exit(2)"))
 
 // The app's own Phase 1 launch gates, pinned by source (AppKit is not compiled here).
 let delegate = (try? String(contentsOfFile: "UsageBar/App/AppDelegate.swift", encoding: .utf8)) ?? ""
-check("UsageBar ships with closing older Dev copies off", !BrimFeatures.closesOlderDevInstances)
-check("…and the closer returns before it looks for any copy",
-      delegate.range(of: "guard BrimFeatures.closesOlderDevInstances else { return }").map { gate in
-          (delegate.range(of: "runningApplications(withBundleIdentifier:")?.lowerBound
-              ?? gate.lowerBound) > gate.upperBound
-      } == true)
 check("live probes warm the login shell PATH at launch",
       delegate.contains("if BrimFeatures.liveProbes { CLISearchPath.shared.warm() }"))
 

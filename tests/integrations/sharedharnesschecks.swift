@@ -127,10 +127,6 @@ func runStopSharingChecks(tmp: URL) throws {
     // The surfaces, read as text (SwiftUI does not compile into this harness).
     func source(_ path: String) -> String { (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
     let store = source("UsageBar/Stores/IntegrationsSharedHarness.swift")
-    let pane = source("UsageBar/Views/SettingsAccountsView.swift")
-    let menu = source("UsageBar/Views/AccountCardMenu.swift")
-    let card = menu.components(separatedBy: "struct AccountActionsMenu").first ?? ""
-    check("the surfaces are readable from this suite", !store.isEmpty && !pane.isEmpty && !menu.isEmpty)
     if let body = store.range(of: "func stopSharingHarness(") {
         let rest = store[body.upperBound...]
         let gate = rest.range(of: "guard guardNotDev()"), act = rest.range(of: "Self.stopSharing(")
@@ -139,11 +135,4 @@ func runStopSharingChecks(tmp: URL) throws {
     } else {
         check("the press is refused on the dev build before anything is touched", false)
     }
-    check("the row offers it only off the main home and only where the mark is drawn",
-          pane.contains("accountHomeIsRemovable(providerID: item.providerID, home: home(of: item))")
-              && pane.contains("sharing[item.id]?.tag != nil")
-              && pane.contains("stopSharing: canStopSharing(item) ? { stopSharing(item) } : nil"))
-    check("the card's right-click does not offer it", !card.contains("stopSharing"))
-    check("the menu greys it on the dev build outside a demo capture",
-          menu.contains(".disabled(BuildVariant.isUnshipped && !DemoUsage.isActive)"))
 }

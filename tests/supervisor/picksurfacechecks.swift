@@ -208,31 +208,14 @@ func runPickSurfaceChecks() {
           panelHeader.contains("if BuildVariant.isDev") && panelHeader.contains("UsageBarDevTagView()"))
     check("…and the panel draws that header rather than a line of its own",
           view.contains("PickPanelHeaderView(kind: request.kind) { choose(nil) }"))
-    let popover = (try? String(contentsOfFile: "UsageBar/Views/PopoverHeaderView.swift",
-                               encoding: .utf8)) ?? ""
-    check("…which is the one the popover wears, rather than a second capsule",
-          popover.contains("UsageBarDevTagView()")
-              && !popover.contains(#"Text(verbatim: "DEV")"#))
     // Demo mode is the screenshot and promo build: no version and no launch summary (that strip
     // reads this machine's real ~/.usagebar/state.json, which no fixture covers). The DEV tag stays:
     // a demo launched from a Debug build is still a test instance (B-1388).
-    check("demo mode draws no version in the popover header",
-          popover.contains("if let version = BuildVariant.version, !DemoUsage.isActive, UsageLayout.active == nil {"))
-    check("…but a Debug build keeps its DEV tag in demo mode too",
-          popover.contains("if BuildVariant.isDev {\n                    UsageBarDevTagView()")
-              && !popover.contains("if BuildVariant.isDev, !DemoUsage.isActive {"))
     let settingsWindow = (try? String(contentsOfFile: "UsageBar/MenuBar/SettingsWindowController.swift",
                                       encoding: .utf8)) ?? ""
     check("the Settings window wears the same DEV tag in its title bar on a Debug build",
           settingsWindow.contains("if BuildVariant.isDev { UsageBarDevTagView() }")
               && settingsWindow.contains("window.addTitlebarAccessoryViewController(accessory)"))
-    let launchViews = (try? String(contentsOfFile: "UsageBar/Views/PopoverLaunchViews.swift",
-                                   encoding: .utf8)) ?? ""
-    check("…and no launch summary strip",
-          launchViews.contains("private var launchSummaryItems: [(String, [String], String?)] {\n"
-                               + "        // Demo mode exists for screenshots")
-              && launchViews.contains("guard !DemoUsage.isActive else { return [] }\n"
-                                      + "        return ProviderCatalog.descriptors.compactMap"))
     let brand = (try? String(contentsOfFile: "UsageBar/Views/ProviderIconShape.swift",
                              encoding: .utf8)) ?? ""
     check("…and it is one style in one place",

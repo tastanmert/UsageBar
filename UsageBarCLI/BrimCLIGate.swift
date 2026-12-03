@@ -8,7 +8,7 @@ import Foundation
 /// Closed: the Keychain repair, binary updates and the Chrome step.
 func brimCLIClosed(_ arguments: [String]) -> Bool {
     switch arguments.first {
-    case "keychain-repair", "codex-update", "chrome":
+    case "keychain-repair", "codex-update":
         return true
     default:
         return false

@@ -480,26 +480,12 @@ func runUnlinkChecks(root: URL) {
           strings[refusal] == nil)
     // The way OUT of the read-only row, which is the whole point of it: the pane cannot change what
     // it reports, so it hands over the section that can.
-    let launchSource = (try? String(contentsOfFile: "UsageBar/Views/SettingsLaunchView.swift",
-                                    encoding: .utf8)) ?? ""
-    check("the sharing row offers the way to the control it has none of",
-          launchSource.contains("L(\"Manage in Integrations\"), action: showIntegrations"))
     // THE CLOSURE'S BODY, whitespace collapsed and cut at its own brace, not a line matched
     // verbatim: these ask what the hand-off DOES, and a closure that grew a statement is the same
     // answer (verbatim, this went red the first time one was added, 60a4fe7); a body it cannot find
     // is "", which fails both rather than passing. The second is the GROUP the sharing control is
     // in (Integrations is one scrolling page).
-    let flat = ((try? String(contentsOfFile: "UsageBar/Views/SettingsView.swift", encoding: .utf8))
-        ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
     // SPLIT at the hand-off rather than searched for, so the COUNT comes with it: reading one body
     // means reading the FIRST, and a second hand-off written the same way would leave the checks
     // below measuring the old one while saying nothing at all about the new one.
-    let sites = flat.components(separatedBy: "showIntegrations: {")
-    check("…and there is exactly one such hand-off to read, which is what reading the first assumes",
-          sites.count == 2)
-    let handOff = sites.count > 1 ? String(sites[1].prefix { $0 != "}" }) : ""
-    check("…wired to the section selection this window already has, not to a notion of its own",
-          handOff.contains("select(.integrations)"))
-    check("…and scrolled to the group the sharing control is in, not left at the top of a long page",
-          handOff.contains("scrollTarget = Self.sharedHarnessAnchor"))
 }

@@ -31,22 +31,6 @@ class ReviewChecks(Fixture):
         self.harness("remove")
         self.assertEqual(self.config.read_bytes(), original)
 
-    def test_harness_settings_labels_have_four_translated_localizations(self):
-        root = Path(__file__).resolve().parents[2]
-        source = (root / "UsageBar/Views/SettingsCodexHarness.swift").read_text()
-        source += (root / "UsageBar/Views/SettingsIntegrationsPane.swift").read_text()
-        keys = set(re.findall(r'L\("([^"\\]*)"\)', source))
-        self.assertIn("Checking…", keys)
-        self.assertIn("Harness", keys)
-        self.assertIn("Harness tools", keys)
-        catalog = json.loads((root / "UsageBar/Resources/Localizable.xcstrings").read_text())["strings"]
-        for key in keys:
-            for locale in ["zh-Hant", "zh-Hans", "ja", "ko"]:
-                with self.subTest(key=key, locale=locale):
-                    unit = catalog[key]["localizations"][locale]["stringUnit"]
-                    self.assertEqual(unit["state"], "translated")
-                    self.assertTrue(unit["value"])
-
     def test_catch_all_and_named_matchers_receive_their_patch_representations(self):
         patch = "*** Begin Patch\n*** Add File: first.txt\n+first\n*** Add File: second.txt\n+second\n*** End Patch\n"
         log = self.root / "events.jsonl"

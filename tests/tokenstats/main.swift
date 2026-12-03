@@ -28,8 +28,6 @@ for name in ["Asia/Taipei", "America/New_York", "Australia/Lord_Howe", "Asia/Kat
     }
     check(mismatch == nil, "today agrees with the core every 37 minutes 2020-2030 in \(name)\(mismatch.map { " (first miss \($0))" } ?? "")")
 }
-check(Int(heatmapWeekColumns()) == TokenActivityHeatmap.weekColumns && TokenActivityHeatmap.weekColumns == 53,
-      "the heatmap grid is 53 week columns on both sides")
 
 // MARK: (D) A whole scan through the bindings
 

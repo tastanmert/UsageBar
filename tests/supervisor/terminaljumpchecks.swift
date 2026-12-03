@@ -304,25 +304,9 @@ func runTerminalJumpChecks() {
             return line
         }.joined(separator: "\n")
     }
-    let cardSource = jumpCode(of: "UsageBar/Views/SessionCardView.swift")
-    // THE ONE LINE THAT CANNOT MOVE INTO THE TASK. An app may activate itself while it is handling
-    // a user event; the task runs after that event has been answered, and the surface most of these
-    // clicks arrive in never made this app active at all. Asserted as an ORDER, because a
-    // `prepare()` called inside the task would still be a call to `prepare()`.
-    guard let prepared = cardSource.range(of: "let handover = TerminalJump.prepare()"),
-          let detached = cardSource.range(of: "if !(await TerminalJump.jump(")
-    else {
-        check("the card's click was found to read", false)
-        return
-    }
-    check("the foreground is taken in the press's own turn, before anything is awaited",
-          prepared.upperBound < detached.lowerBound)
-    check("…and what it took is what the jump is given",
-          cardSource.contains("childPid: row.childPid, from: handover)"))
     // B-4194: a jump that landed nowhere is reported, from both places a session is opened.
-    check("both callers hand a jump that landed nowhere to the notice",
-          cardSource.contains("TerminalJumpNotice.shared.jumpFailed()")
-              && jumpCode(of: "UsageBar/Stores/LoginHealthStore.swift").contains("TerminalJumpNotice.shared.jumpFailed()"))
+    check("the login-health caller hands a jump that landed nowhere to the notice",
+          jumpCode(of: "UsageBar/Stores/LoginHealthStore.swift").contains("TerminalJumpNotice.shared.jumpFailed()"))
 
     // B-4194: the board's "Ghostty is not installed" line, driven through the real jumpFailed and
     // recheck paths with only LaunchServices' answer replaced (`installedProbe`).
@@ -422,7 +406,7 @@ func runTerminalJumpChecks() {
     // unused: a value still threaded from the card through the jump to the script is one an edit
     // can start consulting again without passing any assertion here.
     check("no tab's name is carried down the chain to break a tie with",
-          !cardSource.contains("hint") && !jumpSource.contains("hint")
+          !jumpSource.contains("hint")
               && !scriptSource.contains("hint"))
     check("the titles are read before one of them is replaced",
           titlesRead.upperBound < markWritten.lowerBound)

@@ -39,21 +39,3 @@ enum MenuBarLayout: String, Sendable, CaseIterable {
     case pooled
 }
 
-/// How much room each account gets on the panel. `list` (default) collapses each account to a
-/// single row, meters inline, so a fleet of several accounts fits the screen. `cards` is the full
-/// card: identity, the headline meter prominent, every other window under it, the reset context
-/// lines. It is a density, not a different set of facts: every control a card carries is on the
-/// row too, shrunk to an icon. Persisted in `SettingsStore`.
-enum PanelDensity: String, Sendable, CaseIterable {
-    case cards
-    case list
-}
-
-/// What the PINNED panel looks like: the full panel, or a one-account-per-cell strip laid out as a
-/// row or a column (`PinnedCompactView`). Only the pinned panel reads it; the popover and the
-/// dashboard window are always full. Persisted in `SettingsStore`.
-enum PinnedStyle: String, Sendable, CaseIterable {
-    case full
-    case row
-    case column
-}

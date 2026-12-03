@@ -236,9 +236,6 @@ if let detect = welcomeStore.range(of: "private func detect("),
 } else { expect(false, "detection reads the login PATH BEFORE it decides") }
 expect(welcomeStore.contains("loginPATH(waitIfCold: true)"), "the login PATH read waits for the shell (off the main thread)")
 
-let settingsPane = source("UsageBar/Views/SettingsAccountsView.swift")
-expect(settingsPane.contains("CLIPathAdvice.addAccountCommand(") && !settingsPane.contains("CLAUDE_CONFIG_DIR=~/"),
-       "Settings builds its fallback command in one place")
 
 // B-3745 capture fixtures: each is read only inside a Debug block that also asks for demo data, and
 // Settings reaches the off-PATH answer through its one command builder and its one note closure.
@@ -253,11 +250,6 @@ func readOnlyInDebugDemo(_ text: String, _ flag: String) -> Bool {
 expect(readOnlyInDebugDemo(source("UsageBar/Core/CLIPathAdvice+System.swift"), "UsageBarDemoCLIOffPath")
         && readOnlyInDebugDemo(source("UsageBar/Stores/AddAccountStore.swift"), "UsageBarDemoAddAccountSheet"),
        "both capture fixtures are read only in a Debug build with demo data")
-expect(settingsPane.components(separatedBy: "CLIPathAdvice.demoOffPath(").count == 3
-        && settingsPane.contains("usageBarInstalled: demo == nil &&"),
-       "the off-PATH fixture reaches both the command and its note, with the usagebar CLI counted absent")
-expect(settingsPane.contains("addingAccount = AddAccountStore.demoOpensSheet"),
-       "the add-account sheet opens by itself only through the capture flag")
 
 let controller = source("UsageBar/MenuBar/WelcomeWindowController.swift")
 expect(controller.contains("BuildVariant.isDev || DemoUsage.isActive")
@@ -272,10 +264,6 @@ expect(!welcomeView.contains("Text(verbatim: \"T\")")
        "the welcome menu bar hint draws the status item's own glyph, not a letter")
 expect(welcomeView.contains("case .signIn(let p):\n                link("),
        "the sign-in screen carries the 'I use X instead' link")
-let emptyState = source("UsageBar/Views/EmptyStateView.swift")
-expect(emptyState.contains("Add a Claude or Codex account to get started.")
-        && !emptyState.contains("supported CLI"),
-       "the empty state asks for a Claude or Codex account in plain words")
 let userFacing = ["UsageBar/Views", "UsageBar/Stores/AddAccountStore.swift", "UsageBar/Stores/WelcomeStore.swift",
                   "UsageBar/Core/WelcomeCopy.swift"]
 var configHomeLiterals: [String] = []

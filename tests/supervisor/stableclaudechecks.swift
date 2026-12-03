@@ -294,7 +294,7 @@ func runStableClaudeChecks() {
     check("stable: deferred command text is never mapped onto the bundle",
           occurrences("UsageBar/Core/LoginTerminalFallback.swift") == 0)
     check("stable: each immediate exec point maps exactly once",
-          ["UsageBar/Core/RenewLoginRunner.swift", "UsageBar/Core/EffortLevels.swift", "UsageBarCLI/Snapshot.swift",
+          ["UsageBar/Core/RenewLoginRunner.swift", "UsageBarCLI/Snapshot.swift",
            "UsageBar/Core/CLIRunner.swift", "UsageBarCLI/SupervisorRuntime.swift"].allSatisfy { occurrences($0) == 1 })
 }
 

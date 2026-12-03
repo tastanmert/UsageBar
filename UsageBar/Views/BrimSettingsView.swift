@@ -57,7 +57,7 @@ struct BrimSettingsView: View {
             SettingsAddAccountView(
                 flow: AddAccountStore.shared,
                 fallbackCommand: { id in
-                    SettingsAccountsView.addAccountCommand(
+                    SettingsAddAccountView.addAccountCommand(
                         id, homes: store.discoveredAccounts.filter { $0.providerID == id }.compactMap(\.launchHome))
                 },
                 fallbackNote: { CLIPathAdvice.fallbackNote($0, usageBarInstalled: false) },

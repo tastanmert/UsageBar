@@ -61,9 +61,6 @@ targets:
       # notification names) and the BrimFeatures gates: the app and the CLI compile the one copy.
       - path: UsageBar/Core/BrandPaths.swift
       - path: UsageBar/Core/SessionMonitoring.swift
-      # The one file the Chrome-gap hook and the app share: the signal the app turns into a
-      # notification when the account set for Claude in Chrome is itself not connected.
-      - path: UsageBar/Core/ChromeSettingSignal.swift
       - path: UsageBar/Core/CodexSessionHooks.swift
       # The names an earlier build left on disk, spelled once: the CLI answers the old hook verb
       # through it, and the Harness inventory recognises the old registration by it.
@@ -241,8 +238,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar.widget
         INFOPLIST_FILE: UsageBarWidget/Info.plist
         CODE_SIGN_ENTITLEMENTS: UsageBarWidget/UsageBarWidget.entitlements
-        MARKETING_VERSION: "0.88.5"
-        CURRENT_PROJECT_VERSION: "1686"
+        MARKETING_VERSION: "0.88.6"
+        CURRENT_PROJECT_VERSION: "1687"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_IDENTITY: "-"
@@ -352,8 +349,8 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_ENTITLEMENTS: UsageBar/Resources/UsageBar.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar
-        MARKETING_VERSION: "0.88.5"
-        CURRENT_PROJECT_VERSION: "1686"
+        MARKETING_VERSION: "0.88.6"
+        CURRENT_PROJECT_VERSION: "1687"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         # UsageBar has no signing team yet: ad-hoc signing, so any machine can build it.

@@ -14,8 +14,7 @@ enum ActivationPolicy {
     /// notification observes the window already gone.
     static func refresh() {
         DispatchQueue.main.async {
-            let visible = MainWindowController.shared.isWindowVisible
-                || SettingsWindowController.shared.isWindowVisible
+            let visible = SettingsWindowController.shared.isWindowVisible
             let target: NSApplication.ActivationPolicy = visible ? .regular : .accessory
             if NSApp.activationPolicy() != target { NSApp.setActivationPolicy(target) }
         }

@@ -12,32 +12,7 @@ enum AppTermination {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusItemController = StatusItemController()
 
-    /// Dev builds only: close every other "UsageBar Dev" that started before this one (terminate, then
-    /// force after a short wait), so the newest build is the only one left in the menu bar.
-    private func closeOlderDevInstances() {
-        // BRIM-GATE: Phase 1 never terminates another running copy; the isolation check refuses to
-        // start while one is up instead (.brimbar-work/isolation-check.sh).
-        guard BrimFeatures.closesOlderDevInstances else { return }
-        guard BuildVariant.isDev, let id = Bundle.main.bundleIdentifier else { return }
-        let me = NSRunningApplication.current
-        func order(_ app: NSRunningApplication) -> (Date, Int32) {
-            (app.launchDate ?? .distantPast, app.processIdentifier)
-        }
-        let older = NSRunningApplication.runningApplications(withBundleIdentifier: id)
-            .filter { $0.processIdentifier != me.processIdentifier && order($0) < order(me) }
-        let doomed = Set(BuildVariant.devPIDsToClose(
-            others: older.map(\.processIdentifier), me: me.processIdentifier))
-        let victims = older.filter { doomed.contains($0.processIdentifier) }
-        victims.forEach { $0.terminate() }
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline, victims.contains(where: { !$0.isTerminated }) {
-            Thread.sleep(forTimeInterval: 0.1)
-        }
-        victims.filter { !$0.isTerminated }.forEach { $0.forceTerminate() }
-    }
-
     func applicationDidFinishLaunching(_ notification: Notification) {
-        closeOlderDevInstances()
         // The Settings > General choice first, so a preview launch's appearance still wins.
         BrimSettingsPrefs.shared.applyAppearance()
         // Before the gate below, so a preview of it can be captured light and dark; it only sets this
@@ -51,10 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // First, before anything puts a window up: that window taking key is itself a focus change
         // a supervisor must be able to explain (FocusEventRecorder).
         FocusEventRecorder.shared.install()
-        openPanelForCapture()
-        // The motion samples, when a launch asks for them: a window of its own, gated inside the
-        // controller on the same terms every other observation flag is (`MotionDemoWindow`).
-        MotionDemoWindowController.shared.showIfAsked()
         // Notification delegate first: a response can arrive the instant the app is up (the user
         // clicked a banked-reset hint that launched it), and the action button only exists if its
         // category was registered before the alert landed.
@@ -109,7 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // whole capture family rather than of any one flag: every launch that exists to be looked
         // at wants the same thing from these paths, not just the login-item state preview.
         let mayTakeForeground = CaptureLaunch.launchMayTakeForeground
-        MainWindowController.shared.restoreAtLaunchIfNeeded(activating: mayTakeForeground)
+        // The classic dashboard window is gone; a restore flag an earlier version left is dropped.
+        UserDefaults.standard.removeObject(forKey: "restoreMainWindow")
         // A state preview opens Settings its own way and stands IN FOR the restore rather than
         // following it. Following would not work: the restore activates, and the second preview
         // launch onwards would always find the restore flag set, because opening the window is
@@ -117,19 +89,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A capture launch stands in for the restore on the same terms, and is asked second because
         // the preview is the more specific instruction: it names a row, this one names at most a
         // pane.
-        // A panel capture stands in for it as well: the panel is the one window that launch is for,
-        // and a Settings window restored beside it is one nobody asked for.
-        if !openSettingsForLoginItemPreview(), !openSettingsForCapture(),
-           !SettingsTabBench.startIfRequested(), !isPanelCaptureLaunch {
+        if !openSettingsForLoginItemPreview(), !openSettingsForCapture() {
             SettingsWindowController.shared.restoreAtLaunchIfNeeded(activating: mayTakeForeground)
         }
         // Last of the windows: the first run opens it only when nothing else came back, and the
         // capture family opens it on request (WelcomeWindowController).
         WelcomeWindowController.shared.showAtLaunchIfNeeded(
-            restoredWindow: MainWindowController.shared.isWindowVisible
-                || SettingsWindowController.shared.isWindowOpen || isPanelCaptureLaunch,
+            restoredWindow: SettingsWindowController.shared.isWindowOpen,
             hadLaunchedBefore: hadLaunchedBefore, activating: mayTakeForeground)
-        UsageBarCommandWindowController.shared.showPreviewIfRequested()
         // Design-preview hook (demo/dev only): -UsageBarUpdateChip 0.15.0 renders the header's
         // update chip without a live feed (-UsageBarUpdateChipReady YES for the downloaded state,
         // -UsageBarUpdateChipBusy updating|restarting for the two working faces), so the nudge can be
@@ -169,19 +136,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await KeychainRepairLaunch.run()
             UsageStore.shared.start()
             BrimClaudeResetStore.shared.start()
-            // The morning schedule's two punctuality nudges (a wall-clock timer and the wake
-            // notification), inside the same task and after the reading for the same reason the
-            // reading is here at all. Both nudges do nothing but ask for a refresh, and a refresh
-            // runs the `claude` CLI against the credentials the repair is rewriting: an app opened
-            // at 06:59:40 arms a timer that fires twenty seconds later, which is inside the time an
-            // ACL dialog can hold the repair open. Started behind it, the morning's first reading
-            // is the repaired one. Nothing is sent until the one-time notice has been read
-            // (EarlyStartStore.swift).
-            //
-            // This call ORDERS ONE ENTRANCE. Acknowledging the notice or moving the Settings
-            // switch during those same seconds arms the schedule without coming through here, so
-            // the store gates those on a readiness flag that this line is what opens.
-            EarlyStartStore.shared.start()
             CodexUpdateSchedule.start()
         }
         // The native picker behind `/usagebar`: listen for the CLI's
@@ -269,53 +223,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WindowSnapshot.captureIfRequested()
     }
 
-    /// Design-capture hook (demo/dev builds only, argument domain so nothing persists):
-    /// `-UsageBarAppearance light` / `dark` pins THIS instance to one scheme, leaving every other app
-    /// - and the user's own UsageBar - exactly as they were.
-    ///
-    /// It exists because both of the alternatives are worse. A scheme cannot be forced from
-    /// outside: AppKit resolves `AppleInterfaceStyle` through CFPreferences, which never consults
-    /// NSUserDefaults' argument domain, and writing it into the app's own domain does not move an
-    /// app that follows the system either (both measured, 2026-08-04). What is left is flipping the
-    /// SYSTEM setting, which repaints every window the user is looking at - the same "do not take
-    /// the desktop away from them" rule that put the other capture flags here
-    /// (~/.claude/docs/patterns/macos-app-verification.md). Same family as `-UsageBarDemoData`,
-    /// `-UsageBarUpdateChip` and `-UsageBarTooltipPreview`.
-    /// `-UsageBarPanelCapture YES`: open the pinned usage panel at launch, so the surface can be
-    /// photographed without touching the desktop.
-    ///
-    /// It exists because a menu-bar popover has no non-synthetic way in: it opens by clicking the
-    /// status item, and a synthesized click takes the pointer and the frontmost app away from
-    /// whoever is using the machine - the rule the other capture flags here were all added under
-    /// (~/.claude/docs/patterns/macos-app-verification.md). The pinned panel draws the same
-    /// PopoverRootView in a real window, which `screencapture -o -l <windowID>` can take from the
-    /// background.
-    ///
-    /// Which page that panel opens on is the other half of the same command, and it is not decided
-    /// here: `-UsageBarTab <usage|cost|spend|tokens|sessions>` seeds the surface's own selection
-    /// (`SurfaceTabLaunch`), so a capture of the session board needs no click either. Seeded rather
-    /// than switched afterwards, because a tab switched after the panel is up crossfades, and a
-    /// capture racing that animation photographs whichever frame it caught.
-    ///
-    /// Gated on the demo data or a dev build, like `-UsageBarAppearance`: it must never be reachable in
-    /// a release instance somebody is actually using.
-    ///
-    /// THE PANEL IS SHOWN, NEVER PINNED, in either build (CaptureLaunch: a capture launch writes no
-    /// shared state). Recording the pin made every later click on the menu-bar item summon this
-    /// panel, which does not dismiss on a click elsewhere, and the next ordinary launch restored it
-    /// (reported 2026-09-28). Unpinned, its footer button reads "Pin on top", which is true, the
-    /// first click on the item puts it away in favour of the popover (`togglePopover`), and it does
-    /// NOT float: the panel's level is the pin setting's answer in every build (`PanelPinLevel`,
-    /// B-1056), so a capture launch stands at the ordinary window level like any unpinned panel.
-    private func openPanelForCapture() {
-        guard isPanelCaptureLaunch else { return }
-        PinnedPanelController.shared.show(atTopLeft: CGPoint(x: 120, y: 160))
-    }
-
-    private var isPanelCaptureLaunch: Bool {
-        (DemoUsage.isActive || BuildVariant.isDev) && UserDefaults.standard.bool(forKey: "UsageBarPanelCapture")
-    }
-
     /// `-UsageBarLoginItemPreview <state>` (LoginItemPreview): put the window the previewed row lives
     /// in on screen, on that row's own pane, so the flag is the whole instruction rather than the
     /// first half of one. Reports whether it did, because a preview launch replaces the ordinary
@@ -387,7 +294,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Sparkle update relaunch lost every flag (verified via scripted quit, 2026-07-21).
         // The latch keeps the willClose observers quiet through the tear-down.
         AppTermination.begin()
-        MainWindowController.shared.persistRestoreState()
         SettingsWindowController.shared.persistRestoreState()
         return .terminateNow
     }
@@ -403,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MoveToApplicationsWindowController.shared.bringToFront()
             return true
         }
-        if !statusItemController.openUsageSurfaceOnReopen() { MainWindowController.shared.show() }
+        StatusItemController.openUsageSurface()
         return true
     }
 }

@@ -181,47 +181,6 @@ enum PanelChipState {
     }
 }
 
-/// The status pill beside a provider's name.
-struct StatusChip: View {
-    let text: String
-    let state: PanelChipState
-
-    var body: some View {
-        PanelPill(text: text, tone: state.pillTone, size: .large)
-    }
-}
-
-/// The plan pill beside an account's name, in its provider's colour.
-struct PlanBadge: View {
-    let text: String
-    let providerID: String
-
-    var body: some View {
-        PanelPill(text: text.uppercased(), tone: .plan(providerID), size: .badge)
-    }
-}
-
-/// The card surface of the Detailed panel: a fill that follows the glass/solid choice the surface
-/// already made (`usageBarCardStyle`), a 1pt inner edge, the highlight along its top edge (dark), the
-/// soft shadow under it (light) and the continuous 18pt corner.
-private struct PanelCard: ViewModifier {
-    @Environment(\.usageBarCardStyle) private var style
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: PanelStyle.cardRadius, style: .continuous)
-        content
-            .background(shape.fill(style == .solid ? PanelStyle.cardSolid : PanelStyle.cardGlass))
-            .clipShape(shape)
-            .overlay(PanelEdge(cornerRadius: PanelStyle.cardRadius, outer: .clear,
-                               inner: PanelStyle.cardEdge, top: PanelStyle.cardTop))
-            .background(PanelCardShadow(cornerRadius: PanelStyle.cardRadius))
-    }
-}
-
-extension View {
-    func panelCard() -> some View { modifier(PanelCard()) }
-}
-
 /// The hairline that separates a card's header, column titles and rows.
 struct PanelHairline: View {
     var body: some View {

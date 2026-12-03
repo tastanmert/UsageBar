@@ -28,6 +28,6 @@ struct CopyCommandChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .usageBarTooltip(L("Copy"))
+        .help(L("Copy"))
     }
 }

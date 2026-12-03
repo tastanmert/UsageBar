@@ -62,24 +62,18 @@ extension IntegrationsStore {
     /// AN ENTRY OF ITS OWN ALL THE SAME, because an entry is where a matcher would live if the user
     /// gave theirs one: putting ours into their entry would put their hook under our filter, in a
     /// file we are only supposed to be adding one line to.
-    ///
-    /// `chromeGapHookEvent` and `chromePreflightHookEvent` are the exceptions and carry a matcher:
-    /// those entries exist for Claude in Chrome alone (they carry no quota knock), so no other
-    /// tool's call or failure needs to spawn a process for them.
-    static func knockHookEntry(command: String, matcher: String? = nil) -> [String: Any] {
-        var entry: [String: Any] = ["hooks": [["type": "command", "command": command]]]
-        if let matcher { entry["matcher"] = matcher }
-        return entry
+    static func knockHookEntry(command: String) -> [String: Any] {
+        ["hooks": [["type": "command", "command": command]]]
     }
 
     /// Every event this row registers: the knock channel's two, which the supervisor's all-of
-    /// question reads (`quotaKnockHookRegistered`), plus the two Chrome events.
+    /// question reads (`quotaKnockHookRegistered`).
     nonisolated static let knockHookEvents = quotaKnockHookEvents
-        + [chromeGapHookEvent, chromePreflightHookEvent]
 
-    nonisolated static func knockHookMatcher(_ event: String) -> String? {
-        [chromeGapHookEvent, chromePreflightHookEvent].contains(event) ? chromeGapHookMatcher : nil
-    }
+    /// Events earlier versions also registered, for the retired Claude in Chrome hand-off
+    /// (`PostToolUseFailure` and `PreToolUse`, under a Chrome matcher). Never written any more;
+    /// an install and a removal take away any of ours still there.
+    nonisolated static let retiredKnockHookEvents = ["PostToolUseFailure", "PreToolUse"]
 
     /// Whether an entry of ours is the CURRENT registration. An install pointing at an older command
     /// answers false here and true to `holdsOurKnockHook`, which is exactly the difference between
@@ -87,7 +81,7 @@ extension IntegrationsStore {
     private static func isCurrentKnockEntry(_ entry: [String: Any], command: String,
                                             event: String) -> Bool {
         NSDictionary(dictionary: entry)
-            .isEqual(to: knockHookEntry(command: command, matcher: knockHookMatcher(event)))
+            .isEqual(to: knockHookEntry(command: command))
     }
 
     /// The settings document with our hook for one event registered, or nil when nothing needs to
@@ -116,7 +110,7 @@ extension IntegrationsStore {
         case let existing as [[String: Any]]: entries = existing
         default: return nil
         }
-        let ourEntry = knockHookEntry(command: command, matcher: knockHookMatcher(event))
+        let ourEntry = knockHookEntry(command: command)
         var changed = false
         var placed = false
         var kept: [[String: Any]] = []
@@ -195,15 +189,27 @@ extension IntegrationsStore {
     }
 
     static func upsertKnockHooks(in file: URL) throws {
+        try removeRetiredKnockHooks(in: file)
         try editKnockHooks(in: file) { event, settings in
             settingsRegisteringKnockHook(settings, event: event, command: "\(integrationCLIPath()) hook-knock \(event)")
         }
     }
 
     static func removeKnockHooks(in file: URL) throws {
+        try removeRetiredKnockHooks(in: file)
         try editKnockHooks(in: file) { event, settings in
             settingsWithoutKnockHook(settings, event: event)
         }
+    }
+
+    /// Takes away the Chrome registrations an earlier version left (`retiredKnockHookEvents`).
+    private static func removeRetiredKnockHooks(in file: URL) throws {
+        var failure: Error?
+        for event in retiredKnockHookEvents {
+            do { _ = try editSettings(file) { settingsWithoutKnockHook($0, event: event) } }
+            catch { failure = failure ?? error }
+        }
+        if let failure { throw failure }
     }
 
     /// One removal pass, and WHAT THE MANIFEST MUST SAY AFTER IT: the paths still carrying our hooks
@@ -248,7 +254,7 @@ extension IntegrationsStore {
         guard let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         else { return true }
         let hooks = settings["hooks"] as? [String: Any]
-        return knockHookEvents.contains { event in
+        return (knockHookEvents + retiredKnockHookEvents).contains { event in
             ((hooks?[event] as? [[String: Any]]) ?? []).contains {
                 holdsOurKnockHook($0, event: event)
             }
@@ -267,27 +273,38 @@ extension IntegrationsStore {
         }
     }
 
-    /// Every entry under each of our two events, read once. One parse per file rather than one per
+    /// Every entry under each of our events (current and retired), read once. One parse per file rather than one per
     /// event, since both predicates above ask about every event.
     private static func knockHookEntries(_ file: URL) -> [String: [[String: Any]]] {
         guard let data = try? Data(contentsOf: file),
               let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let hooks = settings["hooks"] as? [String: Any] else { return [:] }
         var found: [String: [[String: Any]]] = [:]
-        for event in knockHookEvents { found[event] = hooks[event] as? [[String: Any]] ?? [] }
+        for event in knockHookEvents + retiredKnockHookEvents {
+            found[event] = hooks[event] as? [[String: Any]] ?? []
+        }
         return found
     }
 
+    /// Whether a settings.json still holds one of the Chrome registrations an earlier version made.
+    static func settingsCarryRetiredKnockHooks(_ file: URL) -> Bool {
+        let entries = knockHookEntries(file)
+        return retiredKnockHookEvents.contains { event in
+            (entries[event] ?? []).contains { holdsOurKnockHook($0, event: event) }
+        }
+    }
+
     /// The launch upkeep's decision over a given file set, pure so it is testable without the
-    /// machine's config homes: a file that carries both of our quota hooks and is not current (an
-    /// older app's install without the Chrome-gap hook, or one naming a moved binary). A file
-    /// without them is not installed and stays exactly as it is. One entry per physical file,
-    /// since homes can share one settings.json through a symlink.
+    /// machine's config homes: a file that carries both of our quota hooks and is not current (one
+    /// naming a moved binary) or still carries a retired Chrome hook. A file without them is not
+    /// installed and stays exactly as it is. One entry per physical file, since homes can share one
+    /// settings.json through a symlink.
     static func knockHookFilesNeedingUpdate(_ files: [URL]) -> [URL] {
         var seen = Set<String>()
         return files.filter { file in
             seen.insert(file.resolvingSymlinksInPath().path).inserted
-                && settingsCarryKnockHooks(file) && !settingsCarryCurrentKnockHooks(file)
+                && settingsCarryKnockHooks(file)
+                && (!settingsCarryCurrentKnockHooks(file) || settingsCarryRetiredKnockHooks(file))
         }
     }
 

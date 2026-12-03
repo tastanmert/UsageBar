@@ -104,8 +104,6 @@ try? fm.removeItem(at: memoRoot)
 var moved: [URL] = []
 let actionSource0 = (try? String(contentsOfFile: "UsageBar/Views/RemoveAccountAction.swift",
                                  encoding: .utf8)) ?? ""
-let menuSource0 = (try? String(contentsOfFile: "UsageBar/Views/AccountCardMenu.swift",
-                               encoding: .utf8)) ?? ""
 check("account-home removal is enabled",
       BrimFeatures.providerHomeMutation)
 check("closed, removal moves nothing and says it did not",
@@ -119,11 +117,6 @@ struct TrashRefused: Error {}
 check("a Trash that refuses is reported rather than swallowed",
       !trashAccountHome(at: "/Users/someone/.claude2", mutatesHomes: true,
                         trash: { _ in throw TrashRefused() }))
-check("the action is gated before it asks or moves anything, and the entry is greyed",
-      actionSource0.range(of: "guard mutatesHomes else { return }").map { gate in
-          (actionSource0.range(of: "CentredAlert.confirm(")?.lowerBound ?? gate.lowerBound) > gate.upperBound
-      } == true
-          && menuSource0.contains(".disabled(!BrimFeatures.providerHomeMutation"))
 // And it really is the system Trash rather than a delete, which no injected probe can prove: the
 // one real call is pinned by source.
 let coreSource = (try? String(contentsOfFile: "UsageBar/Core/RemoveAccount.swift",
@@ -159,17 +152,8 @@ check("forgetting an account nothing was remembered about changes nothing",
 
 let actionSource = (try? String(contentsOfFile: "UsageBar/Views/RemoveAccountAction.swift",
                                 encoding: .utf8)) ?? ""
-let menuSource = (try? String(contentsOfFile: "UsageBar/Views/AccountCardMenu.swift",
-                              encoding: .utf8)) ?? ""
 let knownSource = (try? String(contentsOfFile: "UsageBar/Stores/KnownAccountsStore.swift",
                                encoding: .utf8)) ?? ""
-check("every surface is readable from this suite",
-      !actionSource.isEmpty && !menuSource.isEmpty && !knownSource.isEmpty)
-check("the entry is drawn from the same removable rule the action re-asks",
-      menuSource.contains("accountHomeIsRemovable(")
-          && actionSource.contains("accountHomeIsRemovable("))
-check("and it is switched off in demo mode, where the fixtures stand for no real folder",
-      menuSource.contains("DemoUsage.isActive"))
 check("nothing is moved before the user has been asked",
       actionSource.contains("CentredAlert.confirm("))
 // THE ORDER. Forgetting an account whose folder is still there would leave the card to come back on
