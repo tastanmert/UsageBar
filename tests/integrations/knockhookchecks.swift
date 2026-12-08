@@ -288,9 +288,55 @@ func runKnockHookChecks(tmp: URL) throws {
           launch.contains("IntegrationsStore.shared.autoUpdateSkill()")
               && launch.contains("IntegrationsStore.shared.autoUpdateKnockHooks()"))
     check("F8 …and never from a build nobody installed",
-          knockSource.contains("func autoUpdateKnockHooks() {\n"
-            + "        // BRIM-GATE: automatic maintenance must not edit provider or shell files.\n"
-            + "        guard BrimFeatures.integrationsSelfHeal, !BuildVariant.isUnshipped"))
+          knockSource.contains("func autoUpdateKnockHooks() {\n        guard !BuildVariant.isUnshipped else { return }"))
+    check("F8 the repair stays behind the self-heal gate; only the retired cleanup runs without it",
+          knockSource.contains("// BRIM-GATE: automatic maintenance must not edit provider or shell files.\n"
+            + "        guard BrimFeatures.integrationsSelfHeal else {"))
+
+    // F9: THE RETIRED CLEANUP ON ITS OWN takes out only the Chrome entries: the quota pair, a stale
+    // command path and the user's own hooks stay as they are.
+    let retiredOnly = tmp.appendingPathComponent("knock-retired-only.json")
+    var retiredDoc = olderInstall()
+    var retiredHooks = retiredDoc["hooks"] as! [String: Any]
+    retiredHooks["PreToolUse"] = [theirs] + (retiredHooks["PreToolUse"] as? [[String: Any]] ?? [])
+    retiredHooks["UserPromptSubmit"] = [["hooks": [["type": "command",
+        "command": "/old/place/usagebar hook-knock UserPromptSubmit"]]]]
+    retiredDoc["hooks"] = retiredHooks
+    try JSONSerialization.data(withJSONObject: retiredDoc).write(to: retiredOnly)
+    let cleanBare = try Data(contentsOf: bare)
+    let cleaned = IntegrationsStore.removeRetiredKnockHooks(in: [retiredOnly, bare, absent, current, retiredOnly])
+    check("F9 the cleanup rewrites only the file with retired entries, once, without error",
+          cleaned.updated == [retiredOnly] && cleaned.error == nil)
+    check("F9 …the retired entries are gone, the user's own PreToolUse hook stays",
+          !IntegrationsStore.settingsCarryRetiredKnockHooks(retiredOnly)
+              && hookCommands(retiredOnly, "PreToolUse") == ["~/bin/my-audit-log"]
+              && hookCommands(retiredOnly, "PostToolUseFailure").isEmpty)
+    check("F9 …and the quota pair is left exactly as it was, stale path included",
+          hookCommands(retiredOnly, "UserPromptSubmit") == ["/old/place/usagebar hook-knock UserPromptSubmit"]
+              && hookCommands(retiredOnly, "PostToolUse") == [IntegrationsStore.knockHookCommand("PostToolUse")])
+    check("F9 a file without retired entries is byte for byte untouched",
+          (try? Data(contentsOf: bare)) == cleanBare && !FileManager.default.fileExists(atPath: absent.path))
+
+    // F11: THE MANIFEST forgets paths of account homes that are gone, and nothing else.
+    let manifest: [String: Any] = [
+        "claudeSkill": ["paths": ["/h/.claude/skills/x/SKILL.md", "/h/.claude2/skills/x/SKILL.md"], "appVersion": "1"],
+        "claudeMCPServer": ["paths": ["/h/.claude.json", "/h/.claude2/.claude.json"]],
+        "onlyGone": ["paths": ["/h/.codex9/config.toml"]],
+        "claudeShim": ["paths": ["/h/.usagebar/bin/claude", "/h/.zshenv", "/usr/local/bin/usagebar"]],
+    ]
+    let alive: Set<String> = ["/h/.claude", "/h/.usagebar"]
+    let pruned = IntegrationsStore.manifestWithoutGoneHomes(manifest, home: "/h", isDirectory: { alive.contains($0) })
+    check("F11 the gone home's paths leave, the others stay with their fields",
+          (pruned?["claudeSkill"] as? [String: Any])?["paths"] as? [String] == ["/h/.claude/skills/x/SKILL.md"]
+              && (pruned?["claudeSkill"] as? [String: Any])?["appVersion"] as? String == "1"
+              && (pruned?["claudeMCPServer"] as? [String: Any])?["paths"] as? [String] == ["/h/.claude.json"])
+    check("F11 a component left with nothing is removed; shell files and paths outside home are kept",
+          pruned?["onlyGone"] == nil
+              && (pruned?["claudeShim"] as? [String: Any])?["paths"] as? [String]
+                  == ["/h/.usagebar/bin/claude", "/h/.zshenv", "/usr/local/bin/usagebar"])
+    check("F11 a manifest with nothing gone is not rewritten",
+          IntegrationsStore.manifestWithoutGoneHomes(["claudeShim": manifest["claudeShim"]!], home: "/h",
+                                                     isDirectory: { alive.contains($0) }) == nil)
 
     // F10: COEXISTENCE with the retired Artifact PreToolUse hook in one settings.json, until the
     // launch pass has taken it out (IntegrationsArtifactHook.swift).

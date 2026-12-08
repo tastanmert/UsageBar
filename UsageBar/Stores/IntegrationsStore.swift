@@ -472,6 +472,70 @@ final class IntegrationsStore {
 
     // MARK: Manifest - provenance of everything installed outside the bundle
 
+    /// The manifest without the paths inside an account home that is gone (`~/.claude2/...` after
+    /// that account was removed), and without a component left with no path at all. nil when
+    /// nothing changes. Only paths below a `.claude*` or `.codex*` folder in the home are judged;
+    /// shell files, the shim and anything outside the home are kept as they are.
+    nonisolated static func manifestWithoutGoneHomes(_ manifest: [String: Any], home: String,
+                                                     isDirectory: (String) -> Bool) -> [String: Any]? {
+        let prefix = home.hasSuffix("/") ? home : home + "/"
+        func gone(_ path: String) -> Bool {
+            guard path.hasPrefix(prefix) else { return false }
+            let parts = path.dropFirst(prefix.count).split(separator: "/")
+            guard parts.count >= 2, let first = parts.first,
+                  first.hasPrefix(".claude") || first.hasPrefix(".codex") else { return false }
+            return !isDirectory(prefix + first)
+        }
+        var next = manifest
+        var changed = false
+        for (component, value) in manifest {
+            guard var entry = value as? [String: Any], let paths = entry["paths"] as? [String] else { continue }
+            let kept = paths.filter { !gone($0) }
+            guard kept.count != paths.count else { continue }
+            changed = true
+            if kept.isEmpty {
+                next.removeValue(forKey: component)
+            } else {
+                entry["paths"] = kept
+                next[component] = entry
+            }
+        }
+        return changed ? next : nil
+    }
+
+    /// At launch: forget the paths of account homes that are no longer on disk. Writes only
+    /// `~/.usagebar/manifest.json`, and only when something changes; off the main thread.
+    func pruneManifest() {
+        guard !BuildVariant.isUnshipped else { return }
+        let url = Self.manifestURL
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        Task.detached(priority: .utility) {
+            guard let error = Self.pruneManifestFile(url, home: home) else { return }
+            await MainActor.run { IntegrationsStore.shared.lastError = error }
+        }
+    }
+
+    /// The file half of `pruneManifest`: nil when it succeeded or had nothing to do.
+    nonisolated static func pruneManifestFile(_ url: URL, home: String) -> String? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        do {
+            let data = try Data(contentsOf: url)
+            guard let document = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            guard let next = manifestWithoutGoneHomes(document, home: home, isDirectory: { path in
+                var isDirectory: ObjCBool = false
+                return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+            }) else { return nil }
+            try IntegrationsBackup.save(url)
+            let out = try JSONSerialization.data(withJSONObject: next, options: [.prettyPrinted, .sortedKeys])
+            try out.write(to: url, options: .atomic)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
     /// Internal (not private): the skill extension file uses it too.
     func recordManifest(_ component: String, paths: [String]?) {
         do {

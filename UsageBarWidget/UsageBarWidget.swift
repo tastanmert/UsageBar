@@ -9,12 +9,20 @@ struct UsageBarWidgets: WidgetBundle {
 }
 
 struct UsageBarAccountsWidget: Widget {
+    /// A Debug build registers its own widget beside the installed app's; its name says so, so the
+    /// gallery never offers two widgets both called "UsageBar".
+    #if DEBUG
+    static let displayName = "UsageBar Dev"
+    #else
+    static let displayName = "UsageBar"
+    #endif
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UsageBarAccounts", provider: SnapshotTimeline()) { entry in
             AccountsWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("UsageBar")
+        .configurationDisplayName(Self.displayName)
         .description(String(localized: "The 5-hour and weekly windows of your accounts."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }

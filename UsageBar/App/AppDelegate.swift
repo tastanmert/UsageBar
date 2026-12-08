@@ -150,9 +150,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         IntegrationsStore.shared.autoUpdateSkill()
         // Entries an earlier build registered are rewritten to the current names (IntegrationsLegacyMigration.swift).
         IntegrationsStore.shared.migrateLegacyRegistrations()
-        // And the knock hooks: an install from an older app gains the Chrome-gap hook and loses a
-        // moved binary's path; a machine without them stays without (IntegrationsKnockHook.swift).
+        // And the knock hooks: retired Chrome entries are taken out; with self-heal open, a moved
+        // binary's path is repaired too; a machine without them stays without (IntegrationsKnockHook.swift).
         IntegrationsStore.shared.autoUpdateKnockHooks()
+        // Account homes removed since an install leave their paths behind in the manifest.
+        IntegrationsStore.shared.pruneManifest()
         // And the same for the PATH shims, which is the more urgent half of the same idea: the
         // script stands in front of every `claude` and `codex` typed on this machine, so a defect
         // in one may not wait for somebody to notice a Reinstall button (IntegrationsShim.swift).

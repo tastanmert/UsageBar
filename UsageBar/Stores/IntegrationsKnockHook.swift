@@ -203,7 +203,7 @@ extension IntegrationsStore {
     }
 
     /// Takes away the Chrome registrations an earlier version left (`retiredKnockHookEvents`).
-    private static func removeRetiredKnockHooks(in file: URL) throws {
+    static func removeRetiredKnockHooks(in file: URL) throws {
         var failure: Error?
         for event in retiredKnockHookEvents {
             do { _ = try editSettings(file) { settingsWithoutKnockHook($0, event: event) } }
@@ -325,12 +325,36 @@ extension IntegrationsStore {
     /// `autoUpdateSkill` treats the skill: never an install, never a question, and a failure only
     /// reaches `lastError`. `isUnshipped` for the reason given there.
     func autoUpdateKnockHooks() {
+        guard !BuildVariant.isUnshipped else { return }
+        let files = Self.knockHookSettingsFiles()
+        // Runs with self-heal closed: it only takes out entries of ours this version never answers,
+        // and adds nothing. Without it they stayed in settings.json for good.
+        let cleaned = Self.removeRetiredKnockHooks(in: files)
+        if let error = cleaned.error { lastError = error }
         // BRIM-GATE: automatic maintenance must not edit provider or shell files.
-        guard BrimFeatures.integrationsSelfHeal, !BuildVariant.isUnshipped else { return }
-        let result = Self.autoUpdateKnockHooks(in: Self.knockHookSettingsFiles())
+        guard BrimFeatures.integrationsSelfHeal else {
+            if !cleaned.updated.isEmpty { refresh() }
+            return
+        }
+        let result = Self.autoUpdateKnockHooks(in: files)
         if let error = result.error { lastError = error }
-        guard !result.updated.isEmpty else { return }
+        guard !result.updated.isEmpty || !cleaned.updated.isEmpty else { return }
         refresh()
+    }
+
+    /// The retired Chrome entries taken out of every file that still has one, and nothing else
+    /// changed. One entry per physical file, as above.
+    static func removeRetiredKnockHooks(in files: [URL]) -> (updated: [URL], error: String?) {
+        var seen = Set<String>()
+        var updated: [URL] = []
+        var failure: String?
+        for file in files where seen.insert(file.resolvingSymlinksInPath().path).inserted
+            && settingsCarryRetiredKnockHooks(file) {
+            do { try removeRetiredKnockHooks(in: file); updated.append(file) } catch {
+                failure = failure ?? error.localizedDescription
+            }
+        }
+        return (updated, failure)
     }
 
     /// The manifest component this registration is recorded under, in ONE place: written by the
