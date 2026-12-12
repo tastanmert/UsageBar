@@ -36,7 +36,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBar/Core/LegacyIdentifierMigration.sw
   tests/integrations/claudejsonformatchecks.swift tests/integrations/profilechecks.swift UsageBar/Core/SharedLogin.swift \
   tests/integrations/projectstatuslinechecks.swift UsageBar/Core/ProjectStatusLine.swift \
   UsageBar/Core/CodexSessionHooks.swift UsageBar/Stores/IntegrationsCodexSession.swift \
-  UsageBar/Stores/IntegrationsStore.swift UsageBar/Stores/IntegrationsBackup.swift UsageBar/Core/ClaudeJSONFormat.swift UsageBar/Stores/IntegrationsShim.swift \
+  UsageBar/Stores/IntegrationsStore.swift UsageBar/Core/AntigravityStatusLine.swift UsageBar/Stores/IntegrationsBackup.swift UsageBar/Core/ClaudeJSONFormat.swift UsageBar/Stores/IntegrationsShim.swift \
   UsageBar/Stores/IntegrationsCLITool.swift \
   UsageBar/Stores/IntegrationsSharedHarness.swift \
   UsageBar/Core/ShareExisting.swift UsageBar/Core/SharedHarness.swift UsageBar/Core/PathIdentity.swift \

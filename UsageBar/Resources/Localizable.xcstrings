@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Antigravity status line": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity durum satırı"
+          }
+        }
+      }
+    },
+    "Gemini plan name on the account": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemini paket adı hesapta"
+          }
+        }
+      }
+    },
+    "Antigravity already runs a status line of your own; it was left as it is.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity'de zaten size ait bir durum satırı var; olduğu gibi bırakıldı."
+          }
+        }
+      }
+    },
     "Switch account…": {
       "localizations": {
         "tr": {

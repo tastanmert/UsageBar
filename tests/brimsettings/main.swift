@@ -90,7 +90,13 @@ func status(_ report: BrimIntegrationsReport, _ kind: BrimIntegrationsReport.Kin
 do {
     let report = BrimIntegrationsReport.detect(home: F.home, claudeHomes: F.claudeHomes, codexHomes: F.codexHomes,
                                                probe: F.probe(F.usageBarInstalled))
-    expect(report.rows.map(\.kind) == BrimIntegrationsReport.Kind.allCases, "one row per integration, in order")
+    expect(report.rows.map(\.kind) == BrimIntegrationsReport.Kind.allCases.filter { $0 != .antigravity },
+           "one row per integration, in order")
+    // Antigravity's status line is listed only once Gemini was added, and read from its own file.
+    let withGemini = BrimIntegrationsReport.detect(home: F.home, claudeHomes: F.claudeHomes, codexHomes: F.codexHomes,
+                                                   probe: F.probe(F.usageBarInstalled), antigravity: true)
+    expect(withGemini.rows.map(\.kind) == BrimIntegrationsReport.Kind.allCases, "Antigravity's row once Gemini is added")
+    expect(status(withGemini, .antigravity) == .notInstalled, "an absent Antigravity settings file is not installed")
     expect(status(report, .cli) == .installed, "usagebar CLI link")
     expect(status(report, .mcp) == .installed, "usagebar MCP entry in ~/.claude.json")
     expect(status(report, .statusLine) == .installed, "usagebar status line")

@@ -5,5 +5,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)/run
 swiftc -o "$out" tests/gemini/main.swift UsageBar/Providers/Gemini/GeminiUsage.swift \
-  UsageBar/Providers/ProviderModels.swift
+  UsageBar/Providers/ProviderModels.swift UsageBar/Core/AntigravityStatusLine.swift
 "$out"

@@ -228,7 +228,7 @@ struct BrimSettingsView: View {
             let claude = folders.filter { !$0.lastPathComponent.hasPrefix(".codex") }
             let codex = folders.filter { $0.lastPathComponent.hasPrefix(".codex") }
             return (folders, BrimIntegrationsReport.detect(home: home, claudeHomes: claude, codexHomes: codex,
-                                                           probe: .live))
+                                                           probe: .live, antigravity: GeminiProvider.isAdded()))
         }.value
         folders = result.0
         integrations = result.1

@@ -60,6 +60,8 @@ targets:
       # UsageBar's identity on disk and on the system (state directory, CLI name, env prefix,
       # notification names) and the BrimFeatures gates: the app and the CLI compile the one copy.
       - path: UsageBar/Core/BrandPaths.swift
+      # `usagebar agy-statusline` keeps the Gemini plan Antigravity's status line names.
+      - path: UsageBar/Core/AntigravityStatusLine.swift
       - path: UsageBar/Core/SessionMonitoring.swift
       - path: UsageBar/Core/CodexSessionHooks.swift
       # The names an earlier build left on disk, spelled once: the CLI answers the old hook verb
@@ -238,8 +240,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar.widget
         INFOPLIST_FILE: UsageBarWidget/Info.plist
         CODE_SIGN_ENTITLEMENTS: UsageBarWidget/UsageBarWidget.entitlements
-        MARKETING_VERSION: "0.88.10"
-        CURRENT_PROJECT_VERSION: "1691"
+        MARKETING_VERSION: "0.88.11"
+        CURRENT_PROJECT_VERSION: "1692"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_IDENTITY: "-"
@@ -349,8 +351,8 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_ENTITLEMENTS: UsageBar/Resources/UsageBar.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar
-        MARKETING_VERSION: "0.88.10"
-        CURRENT_PROJECT_VERSION: "1691"
+        MARKETING_VERSION: "0.88.11"
+        CURRENT_PROJECT_VERSION: "1692"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         # UsageBar has no signing team yet: ad-hoc signing, so any machine can build it.

@@ -251,7 +251,7 @@ struct BrimAccountsTable: Equatable {
 
 struct BrimIntegrationsReport: Equatable {
     enum Kind: String, CaseIterable, Identifiable {
-        case cli, mcp, statusLine, hooks, codex, shims
+        case cli, mcp, statusLine, hooks, codex, shims, antigravity
         var id: String { rawValue }
     }
 
@@ -273,7 +273,9 @@ struct BrimIntegrationsReport: Equatable {
 
     /// - Parameters:
     ///   - claudeHomes / codexHomes: every provider config folder, the default one first.
-    static func detect(home: URL, claudeHomes: [URL], codexHomes: [URL], probe: BrimFileProbe) -> BrimIntegrationsReport {
+    /// - Parameter antigravity: list Antigravity's status line (only once Gemini was added).
+    static func detect(home: URL, claudeHomes: [URL], codexHomes: [URL], probe: BrimFileProbe,
+                       antigravity: Bool = false) -> BrimIntegrationsReport {
         let tilde = { (path: String) in brimTildePath(path, home: home) }
         var rows: [Row] = []
 
@@ -341,6 +343,14 @@ struct BrimIntegrationsReport: Equatable {
         let shims = home.appendingPathComponent(BrandPaths.stateDirName).appendingPathComponent("bin")
         let ours = shimNames.contains { probe.exists(shims.appendingPathComponent($0).path) }
         rows.append(Row(kind: .shims, status: ours ? .installed : .notInstalled, location: tilde(shims.path)))
+        if antigravity {
+            let file = AntigravityStatusLine.settingsFile(home: home).path
+            let finding: Finding = json(probe.read(file)) { object in
+                let command = (object["statusLine"] as? [String: Any])?["command"] as? String ?? ""
+                return verdict(AntigravityStatusLine.isOurs(command))
+            }
+            rows.append(Row(kind: .antigravity, status: fold([finding]), location: tilde(file)))
+        }
         return BrimIntegrationsReport(rows: rows)
     }
 

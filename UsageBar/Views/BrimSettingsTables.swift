@@ -203,6 +203,7 @@ struct BrimAccountsPane: View {
         let now = Date()
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: row.plan ?? "—").font(.system(size: 13)).foregroundStyle(theme.text2).lineLimit(1)
+                .help(row.plan ?? "")
             switch row.renewal {
             case .known(let renewal):
                 if let ends = renewal.accessEnds(now: now) {
@@ -383,6 +384,7 @@ struct BrimIntegrationsPane: View {
         case .hooks: return [store.agentHookStatus, store.knockHookStatus, store.notificationHookStatus].contains { $0.offersRemoval }
         case .codex: return store.codexSessionHookStatus.offersRemoval
         case .shims: return IntegrationsStore.Shim.allCases.contains { store.shimStatus($0).offersRemoval }
+        case .antigravity: return false
         }
     }
 
@@ -403,6 +405,8 @@ struct BrimIntegrationsPane: View {
             actions = IntegrationsStore.Shim.allCases.map { shim in
                 { removing ? store.removeShim(shim) : store.installShim(shim) }
             }
+        case .antigravity:
+            actions = [removing ? store.removeAntigravityStatusLine : store.installAntigravityStatusLine]
         }
         for action in actions {
             action()
@@ -419,7 +423,8 @@ struct BrimIntegrationsPane: View {
         let folders = accountWatchRoots(home: home)
         refreshedReport = BrimIntegrationsReport.detect(home: home,
             claudeHomes: folders.filter { !$0.lastPathComponent.hasPrefix(".codex") },
-            codexHomes: folders.filter { $0.lastPathComponent.hasPrefix(".codex") }, probe: .live)
+            codexHomes: folders.filter { $0.lastPathComponent.hasPrefix(".codex") }, probe: .live,
+            antigravity: GeminiProvider.isAdded())
     }
 
     static func title(_ kind: BrimIntegrationsReport.Kind) -> String {
@@ -430,6 +435,7 @@ struct BrimIntegrationsPane: View {
         case .hooks: L("Claude Code hooks")
         case .codex: L("Codex")
         case .shims: L("CLI shims")
+        case .antigravity: L("Antigravity status line")
         }
     }
 
@@ -441,6 +447,7 @@ struct BrimIntegrationsPane: View {
         case .hooks: L("Session start and limit events for handoff")
         case .codex: L("Session events and handoff for Codex CLI")
         case .shims: L("claude and codex start on the best account")
+        case .antigravity: L("Gemini plan name on the account")
         }
     }
 

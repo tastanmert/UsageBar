@@ -75,8 +75,14 @@ struct GeminiProvider: UsageProvider {
                status.exitCode == 0 {
                 identity = GeminiUsage.signedInEmail(status.stdout + "\n" + status.stderr)
             }
+            // The plan's own name, from the status line the user may have installed, only while
+            // it belongs to the account signed in now (AntigravityStatusLine.swift).
+            let planFile = AntigravityStatusLine.stateFile(home: FileManager.default.homeDirectoryForCurrentUser,
+                                                           stateDirName: BrandPaths.stateDirName)
+            let planName = plan ?? AntigravityStatusLine.plan(AntigravityStatusLine.read(planFile),
+                                                              signedInEmail: identity)
             return AccountUsage(id: account.id, providerID: id, accountLabel: account.label,
-                                planName: plan, accountEmail: identity, metrics: metrics,
+                                planName: planName, accountEmail: identity, metrics: metrics,
                                 refreshedAt: Date(), error: nil)
         case .signedOut:
             // The same verdict Claude's refused login gives: "Sign-in needed" on the card and in

@@ -315,6 +315,8 @@ case "launch-dir":
                  arguments: Array(arguments.dropFirst(2)))
 case "statusline":
     runStatusline(args: Array(arguments.dropFirst()))
+case AntigravityStatusLine.subcommand:
+    exit(runAntigravityStatusLine())
 case "reload":
     let reloadArgs = Array(arguments.dropFirst())
     exit(reloadArgs.contains("--self") ? runReloadSelf(args: reloadArgs)

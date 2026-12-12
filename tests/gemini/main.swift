@@ -149,5 +149,45 @@ check("nothing else is an address", GeminiUsage.signedInEmail("Not signed in.") 
 check("account commands need 1.5.30", !GeminiUsage.atLeast([1, 5, 29], GeminiUsage.accountCommandsVersion)
       && GeminiUsage.atLeast([1, 5, 30], GeminiUsage.accountCommandsVersion) && GeminiUsage.atLeast([1, 6, 0], GeminiUsage.accountCommandsVersion))
 
+// The plan's name: only Antigravity's status line payload carries it (AntigravityStatusLine.swift).
+let now = Date(timeIntervalSince1970: 1_800_000_000)
+let payload = Data(#"{"agent_state":"idle","plan_tier":"Antigravity Starter Quota","email":"Sam@Example.com","version":"1.5.30"}"#.utf8)
+let captured = AntigravityStatusLine.record(statusLine: payload, now: now)
+check("the plan and its account are captured", captured?.planTier == "Antigravity Starter Quota" && captured?.email == "Sam@Example.com")
+check("a payload without a plan captures nothing",
+      AntigravityStatusLine.record(statusLine: Data(#"{"agent_state":"authenticating"}"#.utf8), now: now) == nil
+      && AntigravityStatusLine.record(statusLine: Data(#"{"plan_tier":"  "}"#.utf8), now: now) == nil
+      && AntigravityStatusLine.record(statusLine: Data("not json".utf8), now: now) == nil)
+check("the plan shows only for the account it was captured from",
+      AntigravityStatusLine.plan(captured, signedInEmail: "sam@example.com") == "Antigravity Starter Quota"
+      && AntigravityStatusLine.plan(captured, signedInEmail: "other@example.com") == nil
+      && AntigravityStatusLine.plan(captured, signedInEmail: nil) == nil)
+var later = captured!; later.capturedAt = now.addingTimeInterval(60)
+check("an unchanged plan is not rewritten", !AntigravityStatusLine.changes(later, from: captured))
+var upgraded = later; upgraded.planTier = "Google AI Pro"
+check("a new plan or account is", AntigravityStatusLine.changes(upgraded, from: captured)
+      && AntigravityStatusLine.changes(later, from: nil))
+let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("usagebar-agy-\(UUID().uuidString)")
+let file = AntigravityStatusLine.stateFile(home: dir, stateDirName: ".usagebar")
+try! AntigravityStatusLine.write(captured!, to: file)
+let mode = (try? FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber)?.intValue
+check("the file round-trips, owner-only", AntigravityStatusLine.read(file) == captured && mode == 0o600)
+try? FileManager.default.removeItem(at: dir)
+
+let ours = AntigravityStatusLine.command(at: "/Users/x/.usagebar/bin/usagebar")
+let (fresh, merged) = AntigravityStatusLine.install(["trustedWorkspaces": ["/a"]], command: ours)
+let line = merged["statusLine"] as? [String: Any]
+check("install adds ours under Antigravity's own line, other keys kept", fresh == .write
+      && line?["command"] as? String == ours && line?["stack_with_default"] as? Bool == true
+      && merged["trustedWorkspaces"] != nil)
+check("installing again changes nothing", AntigravityStatusLine.install(merged, command: ours).0 == .unchanged)
+check("a status line of the user's own is never replaced",
+      AntigravityStatusLine.install(["statusLine": ["type": "command", "command": "~/my.sh"]], command: ours).0 == .foreign)
+check("ours from another program path is updated",
+      AntigravityStatusLine.install(["statusLine": ["command": "/old/usagebar agy-statusline"]], command: ours).0 == .write)
+let removed = AntigravityStatusLine.uninstall(merged)
+check("remove takes out only ours", removed?["statusLine"] == nil && removed?["trustedWorkspaces"] != nil
+      && AntigravityStatusLine.uninstall(["statusLine": ["command": "~/my.sh"]]) == nil)
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

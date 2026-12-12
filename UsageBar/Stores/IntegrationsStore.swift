@@ -300,6 +300,49 @@ final class IntegrationsStore {
         refresh()
     }
 
+    /// Antigravity's status line (AntigravityStatusLine.swift): the only place its CLI names the
+    /// Gemini plan. Installed only from Settings, into `~/.gemini/antigravity-cli/settings.json`,
+    /// stacked under Antigravity's own line; a status line of the user's own is left as it is.
+    func installAntigravityStatusLine() {
+        guard guardNotDev(), guardCLIDeliverable() else { return }
+        lastError = nil
+        let file = AntigravityStatusLine.settingsFile(home: FileManager.default.homeDirectoryForCurrentUser)
+        let command = AntigravityStatusLine.command(at: Self.integrationCLIPath())
+        var foreign = false
+        do {
+            _ = try Self.editSettings(file) { settings in
+                let (outcome, merged) = AntigravityStatusLine.install(settings, command: command)
+                switch outcome {
+                case .write: return merged
+                case .unchanged: return nil
+                case .foreign: foreign = true; return nil
+                }
+            }
+            if foreign {
+                lastError = L("Antigravity already runs a status line of your own; it was left as it is.")
+            } else {
+                recordManifest("antigravityStatusLine", paths: [file.path])
+            }
+        } catch {
+            lastError = error.localizedDescription
+        }
+        refresh()
+    }
+
+    func removeAntigravityStatusLine() {
+        guard guardNotDev() else { return }
+        lastError = nil
+        let file = AntigravityStatusLine.settingsFile(home: FileManager.default.homeDirectoryForCurrentUser)
+        do {
+            // A missing file reads as empty settings, which have nothing of ours: nothing is written.
+            _ = try Self.editSettings(file) { AntigravityStatusLine.uninstall($0) }
+            recordManifest("antigravityStatusLine", paths: nil)
+        } catch {
+            lastError = error.localizedDescription
+        }
+        refresh()
+    }
+
     /// Reads settings.json, applies `edit`, and writes it back atomically. Returns true when the
     /// file changed; an edit that returns nil is a no-op, which is how idempotence is expressed.
     ///
