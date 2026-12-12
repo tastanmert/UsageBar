@@ -11,14 +11,20 @@ enum RefreshTrigger: String {
 }
 
 extension UsageStore {
+    /// Dev and other unshipped builds keep their own log, as the process CPU log does: a test
+    /// window's accounts must not read as the installed app's in `logs/refresh.log`.
+    nonisolated static func refreshLogFile(unshipped: Bool) -> URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+            unshipped ? "\(BrandPaths.stateDirName)/logs-dev/refresh.log" : "\(BrandPaths.stateDirName)/logs/refresh.log")
+    }
+
     func logRound(_ trigger: RefreshTrigger, since start: Date, results: [AccountUsage]) {
         for result in results {
             var next = refreshFailureLog
             guard let line = next.transition(accountID: result.id, error: result.error,
                                                          failed: result.lastRefreshFailed || result.error != nil, now: Date()) else { continue }
             do {
-                try RefreshFailureLog.append(line, to: FileManager.default.homeDirectoryForCurrentUser
-                    .appendingPathComponent("\(BrandPaths.stateDirName)/logs/refresh.log"))
+                try RefreshFailureLog.append(line, to: Self.refreshLogFile(unshipped: BuildVariant.isUnshipped))
                 refreshFailureLog = next
             } catch { ProbeCadence.log.error("could not write refresh log: \(error.localizedDescription)") }
         }

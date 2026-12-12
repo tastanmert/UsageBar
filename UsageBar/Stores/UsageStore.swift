@@ -268,6 +268,10 @@ final class UsageStore {
             // bookkeeping (dormancy notices, removal rounds), and none of it is about fixtures.
             discoveredAccounts = DemoUsage.discoveredAccounts()
             hasDiscovered = true
+            // The panel draws from the published snapshot. A demo adopts one in memory and never
+            // writes it, so the CLI and the widget still read the real file.
+            adoptPublished(UsageSnapshot.make(accounts: accounts, launchHomes: [:],
+                                              displayMode: SettingsStore.shared.displayMode.rawValue))
             lastRefreshedAt = Date()
             lastSuccessfulRefreshAt = lastRefreshedAt
             onChange?()

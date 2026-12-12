@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What the panel's buttons do. Closures, so the view knows nothing about the app's stores and
-/// can be rendered from fixtures (tests/brimpanel/render.swift).
+/// What the panel's buttons do. Closures, so the view knows nothing about the app's stores. To see
+/// the panel with fixtures, launch a Debug build with `-UsageBarDemoData YES -UsageBarPopoverCapture YES`.
 struct BrimPanelActions {
     var refresh: () -> Void = {}
     var openSettings: () -> Void = {}
@@ -495,7 +495,7 @@ struct BrimPanelView: View {
         /// Fits "%100" and a credit amount such as "$100,00" in the same weight, so the money rows
         /// line up with the percentages above them.
         static let percent: CGFloat = 60
-        static let countdown: CGFloat = 62
+        static let countdown: CGFloat = 70
         static let gap: CGFloat = 6
         static let credit = percent + gap + countdown
     }

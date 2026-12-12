@@ -408,7 +408,8 @@ let staleClaude = staleRows.first { $0.provider == "claude" }!
 check(staleClaude.refreshFailed && staleClaude.heldOver, "error dims first failed refresh")
 check(staleClaude.refreshReading == "13:40", "failure row dates last successful reading")
 check(staleClaude.refreshProblem?.contains("/login") == true && staleClaude.refreshProblem?.contains("Örnek tanı") == true, "tooltip keeps short and detailed reasons")
-check(staleRows.first { $0.provider == "codex" }?.refreshReading?.contains("2026") == true, "previous-day reading includes date")
+check(staleRows.first { $0.provider == "codex" }?.refreshReading.map { $0.split(separator: " ").count >= 3 } == true,
+      "previous-day reading includes date")
 var errorOnly = BrimFixtures.normal()
 errorOnly.accounts[0].error = "failed"
 check(model(errorOnly).groups.flatMap(\.rows).first { $0.id == errorOnly.accounts[0].id }?.refreshFailed == true, "error alone exposes failure")
@@ -420,6 +421,14 @@ var failedInventory = BrimFixtures.claudeResets
 failedInventory["claude:.claude"]?.problem = .failed
 let inventoryPanel = model(BrimFixtures.normal(), claudeResets: failedInventory)
 check(inventoryPanel.groups.flatMap(\.rows).first { $0.id == "claude:.claude" }?.creditHeldOver == true, "failed credit inventory marks retained amount as old")
+
+// A held-over reading's time: the clock today, the day without the year this year, the year otherwise.
+let readNow = ISO8601DateFormatter().date(from: "2026-12-11T00:57:00Z")!
+check(utc.reading(ISO8601DateFormatter().date(from: "2026-12-11T00:10:00Z")!, now: readNow) == "00:10", "today's reading is the clock")
+check(utc.reading(ISO8601DateFormatter().date(from: "2026-12-10T23:33:00Z")!, now: readNow).contains("2026") == false,
+      "yesterday's reading has no year")
+check(utc.reading(ISO8601DateFormatter().date(from: "2025-12-30T10:00:00Z")!, now: readNow).contains("2025"),
+      "last year's reading keeps its year")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("ALL PASS")

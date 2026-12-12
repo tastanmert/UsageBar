@@ -133,7 +133,7 @@ enum ClaudeResetInventoryFetch {
                       transport: Transport = liveTransport) async -> Outcome {
         switch read(home, now) {
         case .none(let reason): return .noCredential(reason)
-        case .usable(let credential): return await fetch(credential, version: version, transport: transport, profileHome: home)
+        case .usable(let credential): return await fetch(credential, now: now, version: version, transport: transport, profileHome: home)
         }
     }
 
@@ -148,7 +148,7 @@ enum ClaudeResetInventoryFetch {
     }
 
     /// The read itself, with the credential in hand. A GET, always.
-    static func fetch(_ credential: Credential, version: String,
+    static func fetch(_ credential: Credential, now: Date = Date(), version: String,
                       transport: Transport = liveTransport, profileHome: String? = nil) async -> Outcome {
         let response = try? await transport(request(credential, version: version))
         guard let (body, reply) = response else { return .failed(status: nil) }
@@ -162,7 +162,7 @@ enum ClaudeResetInventoryFetch {
             let seen = ClaudeResetInventory.programFields(body)
             log.info("response status=200 cedar_ember=\(seen.block, privacy: .public) eligible=\(seen.eligible, privacy: .public) ineligible_reason=\(seen.reason, privacy: .public) client=\(version, privacy: .public)")
         }
-        guard status == 200, let inventory = ClaudeResetInventory.parse(body, now: Date()) else {
+        guard status == 200, let inventory = ClaudeResetInventory.parse(body, now: now) else {
             return .failed(status: status)
         }
         return .read(inventory)

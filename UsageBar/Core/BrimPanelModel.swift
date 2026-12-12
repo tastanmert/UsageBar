@@ -774,7 +774,10 @@ struct BrimPanelModel: Equatable {
         }
 
         func reading(_ date: Date, now: Date) -> String {
-            formatter(calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "d MMM yyyy HH:mm").string(from: date)
+            // The year only when it is not this one: an hour-old reading from yesterday is "10 Dec 23:33".
+            let pattern = calendar.isDate(date, inSameDayAs: now) ? "HH:mm"
+                : calendar.isDate(date, equalTo: now, toGranularity: .year) ? "d MMM HH:mm" : "d MMM yyyy HH:mm"
+            return formatter(pattern).string(from: date)
         }
 
         func day(_ date: Date) -> String { formatter("d MMM").string(from: date) }
