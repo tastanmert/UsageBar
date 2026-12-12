@@ -141,5 +141,13 @@ check("2.0.3 is enough", GeminiUsage.version("2.0.3").map(GeminiUsage.supportsUs
 check("1.4.99 is too old", GeminiUsage.version("1.4.99").map(GeminiUsage.supportsUsage) == false)
 check("no version, no answer", GeminiUsage.version("command not found") == nil)
 
+// Who is signed in: `agy login --status` (1.5.30+), the usage report names no account.
+check("the signed-in address is read", GeminiUsage.signedInEmail("Signed in as sam@example.com (Google OAuth).\n") == "sam@example.com")
+check("a trailing period is not part of it", GeminiUsage.signedInEmail("Signed in as sam@example.com.") == "sam@example.com")
+check("nothing else is an address", GeminiUsage.signedInEmail("Not signed in.") == nil
+      && GeminiUsage.signedInEmail("Usage: agy login [flags]") == nil)
+check("account commands need 1.5.30", !GeminiUsage.atLeast([1, 5, 29], GeminiUsage.accountCommandsVersion)
+      && GeminiUsage.atLeast([1, 5, 30], GeminiUsage.accountCommandsVersion) && GeminiUsage.atLeast([1, 6, 0], GeminiUsage.accountCommandsVersion))
+
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

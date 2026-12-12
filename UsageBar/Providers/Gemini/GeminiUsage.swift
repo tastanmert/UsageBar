@@ -46,9 +46,25 @@ enum GeminiUsage {
         return text[match].split(separator: ".").compactMap { Int($0) }
     }
 
-    static func supportsUsage(_ version: [Int]) -> Bool {
-        for (have, need) in zip(version, minimumVersion) where have != need { return have > need }
-        return version.count >= minimumVersion.count
+    /// `agy login`, `agy login --status` and `agy logout` arrived here (checked on 1.5.30's own
+    /// `agy help login`); older CLIs are not asked who is signed in, and switching goes through `agy`.
+    static let accountCommandsVersion = [1, 5, 30]
+
+    static func supportsUsage(_ version: [Int]) -> Bool { atLeast(version, minimumVersion) }
+
+    static func atLeast(_ version: [Int], _ minimum: [Int]) -> Bool {
+        for (have, need) in zip(version, minimum) where have != need { return have > need }
+        return version.count >= minimum.count
+    }
+
+    /// The address out of `agy login --status` ("Signed in as someone@example.com (Google OAuth)."),
+    /// nil for anything else. The usage report names no account; this is the CLI's own answer.
+    static func signedInEmail(_ output: String) -> String? {
+        guard let range = output.range(of: #"Signed in as [^\s@()]+@[^\s()]+"#, options: .regularExpression)
+        else { return nil }
+        var email = String(output[range].dropFirst("Signed in as ".count))
+        while let last = email.last, ".,;:".contains(last) { email.removeLast() }
+        return email.isEmpty ? nil : email
     }
 
     /// One run's answer: the report on stdout, else on stderr, else a plain-text sign-in refusal.

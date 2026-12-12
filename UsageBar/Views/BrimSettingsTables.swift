@@ -61,8 +61,16 @@ struct BrimAccountsPane: View {
                 }
                 ForEach(table.groups) { group in
                     BrimSettingsDivider()
-                    Text(verbatim: BrimProviderName.of(group.id))
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.text2)
+                    HStack {
+                        Text(verbatim: BrimProviderName.of(group.id))
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.text2)
+                        Spacer(minLength: 8)
+                        // Antigravity keeps one Google login per Mac (GeminiProvider.swift).
+                        if group.id == "gemini" {
+                            Text(L("One Google sign-in per Mac"))
+                                .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
+                        }
+                    }
                         .padding(.horizontal, 12).frame(height: 28)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.surface2)
@@ -162,6 +170,11 @@ struct BrimAccountsPane: View {
                 // its own flow behind a confirmation.
                 Button(L("Rename")) { actions.rename?(row.id) }.disabled(actions.rename == nil)
                 Button(L("Sign in again")) { actions.signIn?(row.id) }.disabled(actions.signIn == nil)
+                if row.provider == "gemini" {
+                    // One Google login per machine: switching is agy's own sign-out and sign-in.
+                    Button(L("Switch account…")) { actions.switchAccount?(row.id) }
+                        .disabled(actions.switchAccount == nil)
+                }
                 Button(row.monitored ? L("Stop monitoring") : L("Start monitoring")) {
                     actions.setMonitored?(row.id, !row.monitored)
                 }

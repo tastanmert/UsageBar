@@ -40,6 +40,8 @@ struct BrimSettingsActions {
     var clearCodexAttempt: ((String) -> Void)?
     /// Claude: sign in to claude.ai inside UsageBar so the plan's renewal date can be read.
     var connectClaudeWeb: ((String) -> Void)?
+    /// Gemini: sign out of `agy` and back in with another Google account, in Terminal.
+    var switchAccount: ((String) -> Void)?
 }
 
 /// One pane by tab.

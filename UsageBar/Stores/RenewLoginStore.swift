@@ -76,12 +76,15 @@ final class RenewLoginStore {
               home: home)
     }
 
-    /// Terminal on `agy`, or the command on the clipboard when Terminal may not be driven.
-    static func openAntigravitySignIn() async {
+    /// Terminal on `agy`'s own sign-in (`agy login`, which opens the browser itself), or the command
+    /// on the clipboard when Terminal may not be driven. `switching` signs the current account out
+    /// first. A CLI older than `agy login` gets the interactive `agy`, where /logout and /login live.
+    static func openAntigravitySignIn(switching: Bool = false) async {
         guard let agy = await Task.detached(priority: .userInitiated, operation: {
             CLIRunner.resolve(GeminiProvider.cliName)
         }).value else { return }
-        let command = RenewLoginCommand.shellQuoted(agy)
+        let command = antigravityCommand(agy: RenewLoginCommand.shellQuoted(agy), switching: switching,
+                                         version: GeminiProvider.lastKnownVersion)
         let result = await CLIRunner.run("/usr/bin/osascript",
                                          arguments: ["-e", RenewLoginCommand.terminalScript(command: command)],
                                          timeout: 120)
@@ -89,6 +92,18 @@ final class RenewLoginStore {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(command, forType: .string)
         }
+    }
+
+    static func antigravityCommand(agy: String, switching: Bool, version: [Int]?) -> String {
+        guard let version, GeminiUsage.atLeast(version, GeminiUsage.accountCommandsVersion) else { return agy }
+        return switching ? "\(agy) logout && \(agy) login" : "\(agy) login"
+    }
+
+    /// Settings' "Switch account" on the Gemini row: one Google login per machine, so switching is
+    /// signing out and back in, in `agy` itself.
+    func switchAntigravityAccount() {
+        guard BrimFeatures.liveProbes else { return }
+        Task { await Self.openAntigravitySignIn(switching: true) }
     }
 
     func renew(accountID: String, providerID: String, label: String, home: String) {

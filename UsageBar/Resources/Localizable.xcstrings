@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Switch account…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap değiştir…"
+          }
+        }
+      }
+    },
+    "One Google sign-in per Mac": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac başına tek Google girişi"
+          }
+        }
+      }
+    },
     "Run agy in Terminal to sign in.": {
       "localizations": {
         "tr": {

@@ -103,7 +103,8 @@ struct BrimSettingsView: View {
                 ConsoleSignInWindowController.claudeWeb.show(accountID: id) {
                     Task { await SubscriptionStore.shared.didConnectClaude(account: account) }
                 }
-            })
+            },
+            switchAccount: { _ in RenewLoginStore.shared.switchAntigravityAccount() })
     }
 
     /// Forgets UsageBar's record of an open Codex reset attempt left by an earlier login, after a

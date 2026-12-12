@@ -362,7 +362,8 @@ struct BrimPanelView: View {
     }
 
     /// The card's limit rows: the provider's own groups when it reports them (Gemini: a title per
-    /// model family, then its 5-hour and weekly rows), otherwise model, 5 hours and weekly.
+    /// model family, then its 5-hour and weekly rows; no title when there is only one family),
+    /// otherwise model, 5 hours and weekly.
     @ViewBuilder private func windowRows(_ row: BrimPanelModel.Row) -> some View {
         if row.groups.isEmpty {
             ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
@@ -370,11 +371,14 @@ struct BrimPanelView: View {
             }
         } else {
             ForEach(Array(row.groups.enumerated()), id: \.offset) { _, group in
+                // One group needs no title: the card's name already says whose limits these are.
+                if row.groups.count > 1 {
                 Text(verbatim: group.name)
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text3)
                     .lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
+                }
                 ForEach(Array(group.lines.enumerated()), id: \.offset) { _, line in
                     windowRow(line.window, line.cell, line.reset)
                 }

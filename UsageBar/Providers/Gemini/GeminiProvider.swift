@@ -67,8 +67,16 @@ struct GeminiProvider: UsageProvider {
         switch GeminiUsage.reading(stdout: run.stdout, stderr: run.stderr) {
         case .usage(let metrics, let plan, let email):
             await LoginStatusStore.shared.usageAuthentication(account: account, authenticated: true, since: authMark)
+            // Who is signed in: the usage report does not say, `agy login --status` does.
+            var identity = email
+            if identity == nil, GeminiUsage.atLeast(version, GeminiUsage.accountCommandsVersion),
+               let status = await CLIRunner.run(agy, arguments: ["login", "--status"], environment: fence.environment,
+                                                currentDirectory: fence.directory, timeout: 20),
+               status.exitCode == 0 {
+                identity = GeminiUsage.signedInEmail(status.stdout + "\n" + status.stderr)
+            }
             return AccountUsage(id: account.id, providerID: id, accountLabel: account.label,
-                                planName: plan, accountEmail: email, metrics: metrics,
+                                planName: plan, accountEmail: identity, metrics: metrics,
                                 refreshedAt: Date(), error: nil)
         case .signedOut:
             // The same verdict Claude's refused login gives: "Sign-in needed" on the card and in
@@ -133,6 +141,9 @@ struct GeminiProvider: UsageProvider {
     }
 
     private static let versionCache = OSAllocatedUnfairLock<(BinaryIdentity, [Int])?>(initialState: nil)
+
+    /// The version the last read found, for the Terminal actions (nil before any read).
+    static var lastKnownVersion: [Int]? { versionCache.withLock { $0?.1 } }
 
     /// `agy --version`, remembered until the binary on disk changes (an update replaces it).
     static func version(_ agy: String, fence: Fence) async -> [Int]? {
