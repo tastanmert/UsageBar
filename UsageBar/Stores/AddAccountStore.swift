@@ -68,6 +68,7 @@ final class AddAccountStore {
                 phase = .signingIn(name: (home as NSString).lastPathComponent)
             }
         case "pending": phase = .pending(name: ".claude7", reason: RenewLoginStore.reason(.timedOut), handoff: .none)
+        case "gemini": providerID = GeminiProvider.providerID  // the sheet's Gemini branch
         default: break
         }
         #endif

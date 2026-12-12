@@ -361,6 +361,27 @@ struct BrimPanelView: View {
         BrimPanelModel.windows(row)
     }
 
+    /// The card's limit rows: the provider's own groups when it reports them (Gemini: a title per
+    /// model family, then its 5-hour and weekly rows), otherwise model, 5 hours and weekly.
+    @ViewBuilder private func windowRows(_ row: BrimPanelModel.Row) -> some View {
+        if row.groups.isEmpty {
+            ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
+                windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
+            }
+        } else {
+            ForEach(Array(row.groups.enumerated()), id: \.offset) { _, group in
+                Text(verbatim: group.name)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text3)
+                    .lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(Array(group.lines.enumerated()), id: \.offset) { _, line in
+                    windowRow(line.window, line.cell, line.reset)
+                }
+            }
+        }
+    }
+
     private func percent(_ cell: BrimPanelModel.Cell) -> String {
         cell.displayed(used: used, format: BrimPanelModel.Format(locale: Locale(identifier: AppLocale.identifier))).percentText
     }
@@ -398,11 +419,10 @@ struct BrimPanelView: View {
                 statusMark(row)
             }
             VStack(alignment: .leading, spacing: 9) {
-                ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
-                    windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
-                }
+                windowRows(row)
             }
-            creditRow(row)
+            // Gemini reports no credit or extra usage that UsageBar reads.
+            if row.provider != "gemini" { creditRow(row) }
             refreshFailure(row)
             resetArea(row)
                 .padding(.top, 2)
@@ -766,10 +786,9 @@ struct BrimPanelView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
-                windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
-            }
-            creditRow(row)
+            windowRows(row)
+            // Gemini reports no credit or extra usage that UsageBar reads.
+            if row.provider != "gemini" { creditRow(row) }
             refreshFailure(row)
             resetArea(row)
         }

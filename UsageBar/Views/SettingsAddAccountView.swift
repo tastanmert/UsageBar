@@ -15,13 +15,15 @@ struct SettingsAddAccountView: View {
     /// One line under that command, when it needs explaining (nil = nothing to add).
     let fallbackNote: (String) -> String?
     let dismiss: () -> Void
+    /// Whether `agy` was found; nil while the lookup runs.
+    @State private var geminiCLI: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("Add an account")).font(.headline)
             switch flow.phase {
             case .idle, .failed:
-                setup
+                if flow.providerID == GeminiProvider.providerID { geminiSetup } else { setup }
             case .preparing, .signingIn:
                 running
             case .added(let prepared):
@@ -43,13 +45,7 @@ struct SettingsAddAccountView: View {
         // evaluated far more often than the answer changes.
         let nextHome = nextFreeAccountHome(providerID: flow.providerID)?.name
         return VStack(alignment: .leading, spacing: 14) {
-            Picker("", selection: $flow.providerID) {
-                ForEach(ProviderCatalog.descriptors, id: \.id) { descriptor in
-                    Text(descriptor.name).tag(descriptor.id)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
+            providerPicker
 
             // Looked up with the same probes the creation uses, so the sheet names the directory it
             // is about to make rather than a guess the user has to verify afterwards. The path
@@ -84,6 +80,63 @@ struct SettingsAddAccountView: View {
             }
         }
     }
+
+    private var providerPicker: some View {
+        Picker("", selection: $flow.providerID) {
+            ForEach(ProviderCatalog.descriptors, id: \.id) { descriptor in
+                Text(descriptor.name).tag(descriptor.id)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+    }
+
+    /// Gemini is one Antigravity login per machine with no folder to create (GeminiProvider.swift):
+    /// adding it switches UsageBar's reading on. Signing in stays the CLI's own (`agy`).
+    private var geminiSetup: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            providerPicker
+            switch geminiCLI {
+            case nil:
+                ProgressView().controlSize(.small)
+            case false?:
+                problem(L("Antigravity CLI not found"))
+                CopyCommandChip(command: Self.antigravityInstallCommand)
+            case true?:
+                Text(verbatim: "agy usage --json").font(.caption.monospaced())
+            }
+            HStack {
+                Spacer()
+                Button(L("Cancel")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                if geminiCLI == false {
+                    Button(L("Check again")) { geminiCLI = nil; probeGeminiCLI() }
+                }
+                Button(geminiAdded ? L("Added") : L("Add account")) {
+                    SettingsStore.shared.setEnabled(GeminiProvider.providerID, true)
+                    Task { await UsageStore.shared.refresh(userInitiated: true) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(geminiCLI != true || geminiAdded)
+            }
+        }
+        .onAppear { probeGeminiCLI() }
+    }
+
+    private var geminiAdded: Bool { SettingsStore.shared.isEnabled(GeminiProvider.providerID) }
+
+    /// Off the main thread: the lookup walks the login shell's PATH.
+    private func probeGeminiCLI() {
+        Task {
+            geminiCLI = await Task.detached(priority: .userInitiated) {
+                CLIRunner.resolve(GeminiProvider.cliName) != nil
+            }.value
+        }
+    }
+
+    /// Google's documented installer (https://github.com/google-antigravity/antigravity-cli).
+    static let antigravityInstallCommand = "curl -fsSL https://antigravity.google/cli/install.sh | bash"
 
     // MARK: While it runs
 

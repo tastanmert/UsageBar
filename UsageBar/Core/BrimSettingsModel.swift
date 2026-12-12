@@ -202,6 +202,7 @@ struct BrimAccountsTable: Equatable {
         } + discovered.filter { !listed.contains($0.id) }.map { account in
             Row(id: account.id, provider: account.provider, name: account.label, plan: nil,
                 folder: account.home.map { brimTildePath($0, home: home) }
+                    ?? (account.provider == "gemini" ? geminiFolder : nil)
                     ?? account.id.split(separator: ":").last.map { "~/" + $0 } ?? account.id,
                 login: .notMonitored, monitored: false,
                 strandedCodexAttempt: strandedCodexAttempts.contains(account.id))
@@ -217,8 +218,13 @@ struct BrimAccountsTable: Equatable {
         return BrimAccountsTable(groups: groups, untracked: untracked)
     }
 
+    /// Where the Antigravity CLI keeps its settings. Gemini has no account home of its own (one
+    /// keyring login per machine, GeminiProvider.swift); this is only what the row names and reveals.
+    static let geminiFolder = "~/.gemini/antigravity-cli"
+
     static func folder(_ account: UsageSnapshot.Account, home: URL) -> String {
         if let launch = account.launchHome { return brimTildePath(launch, home: home) }
+        if account.provider == "gemini" { return geminiFolder }
         return account.id.split(separator: ":").last.map { "~/" + $0 } ?? account.id
     }
 

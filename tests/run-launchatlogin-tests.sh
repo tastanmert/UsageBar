@@ -28,7 +28,7 @@ swiftc UsageBar/Core/BrandPaths.swift -target "$(uname -m)-apple-macos14.0" -o "
   UsageBar/Core/LaunchAtLoginState.swift UsageBar/Core/LaunchAtLoginService.swift \
   UsageBar/Core/LaunchAtLoginDefault.swift \
   UsageBar/Core/LoginItemPreview.swift UsageBar/Core/CaptureLaunch.swift \
-  UsageBar/Core/BuildVariant.swift UsageBar/Core/DemoUsage.swift UsageBar/Core/DemoManyAccounts.swift UsageBar/Core/LimitReset.swift UsageBar/Core/UsageSnapshot.swift \
+  UsageBar/Core/BuildVariant.swift UsageBar/Core/DemoUsage.swift UsageBar/Providers/Gemini/GeminiUsage.swift UsageBar/Core/DemoManyAccounts.swift UsageBar/Core/LimitReset.swift UsageBar/Core/UsageSnapshot.swift \
   UsageBar/Core/AppLocale.swift UsageBar/Core/FleetForecast.swift UsageBar/Core/UsageHistory.swift \
   UsageBar/Core/TokenStats/TokenTotals.swift \
   UsageBar/Providers/ProviderModels.swift UsageBarCLI/UsageAdvisor.swift \

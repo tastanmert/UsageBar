@@ -71,7 +71,9 @@ final class UsageHistory: @unchecked Sendable {
             }
             var lines: [Data] = []
             for account in fresh {
-                for metric in account.metrics {
+                // A provider-named group's limits (`group:`) repeat what its 5h and weekly already
+                // record, and may hold an unknown: they are for the card, not the history.
+                for metric in account.metrics where !metric.id.hasPrefix("group:") {
                     let key = "\(account.id)|\(metric.id)"
                     let last = lastWritten[key]
                     guard last == nil || last!.used != metric.usedPercent

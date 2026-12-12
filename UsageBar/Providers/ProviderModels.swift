@@ -47,6 +47,11 @@ struct UsageMetric: Identifiable, Hashable, Sendable, Codable {
     var isActive: Bool
 
     var remainingPercent: Double { max(0, 100 - usedPercent) }
+
+    /// The id of one limit of a provider-named group, `group:<order>:<cadence>` ("5h" or "weekly"),
+    /// carried as a `.other` metric whose `modelName` is the group's name (UsageSnapshot.windowGroups).
+    /// Severity `.unknown` on such a metric means the provider did not state the remainder.
+    static func groupID(group: Int, cadence: String) -> String { "group:\(group):\(cadence)" }
     var isModelScoped: Bool { kind == .weeklyModel }
 
     /// The 5-hour and weekly windows by kind, each nil when the provider did not report it, so a

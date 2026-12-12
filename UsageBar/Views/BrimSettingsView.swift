@@ -150,9 +150,20 @@ struct BrimSettingsView: View {
     /// The confirmed removal: the profile folder goes to the Trash.
     @MainActor
     static func remove(_ id: String, store: UsageStore) {
-        guard let account = store.discoveredAccounts.first(where: { $0.id == id }),
-              let home = account.launchHome else { return }
+        guard let account = store.discoveredAccounts.first(where: { $0.id == id }) else { return }
         let label = SettingsStore.shared.displayLabel(accountID: id, fallback: account.label)
+        // Gemini has no folder of its own: removing it stops UsageBar reading it, and the
+        // Antigravity login stays where the CLI keeps it.
+        if account.providerID == GeminiProvider.providerID {
+            guard CentredAlert.confirmWithCancelDefault(
+                title: "\(label) · \(L("Remove account"))",
+                body: L("UsageBar stops reading Gemini. Your Antigravity sign-in stays as it is."),
+                confirmTitle: L("Remove")) else { return }
+            SettingsStore.shared.setEnabled(GeminiProvider.providerID, false)
+            Task { await store.refresh(userInitiated: true) }
+            return
+        }
+        guard let home = account.launchHome else { return }
         guard accountHomeIsRemovable(providerID: account.providerID, home: home, fresh: true) else {
             CentredAlert.notice(title: "\(label) · \(L("Remove account"))",
                                 body: L("The main profile folder can't be removed."))

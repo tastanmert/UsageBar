@@ -283,6 +283,21 @@ struct BrimPanelModel: Equatable {
         var windowSpend: [String: WindowSpend] = [:]
         var credit: Credit? = nil
         var creditHeldOver = false
+        /// Every limit as the provider groups them (Gemini: per model family), drawn in place of
+        /// the 5h / weekly / model rows when present. Empty for every other provider.
+        var groups: [WindowGroup] = []
+    }
+
+    /// One provider-named group of limits on a card: its title, then one grid row per limit.
+    struct WindowGroup: Equatable {
+        var name: String
+        var lines: [GroupLine]
+    }
+
+    struct GroupLine: Equatable {
+        var window: Window
+        var cell: Cell
+        var reset: ResetTime?
     }
 
     struct Group: Equatable, Identifiable {
@@ -367,7 +382,7 @@ struct BrimPanelModel: Equatable {
     /// rounds at the default.
     static let staleAfter: TimeInterval = 10 * 60
 
-    static let providerOrder = ["claude", "codex"]
+    static let providerOrder = ["claude", "codex", "gemini"]
 
     static func level(_ remaining: Double) -> Level {
         if remaining <= 0 { return .limit }
@@ -533,13 +548,15 @@ struct BrimPanelModel: Equatable {
         let credit: Credit?
         if account.provider == "claude" {
             credit = claudeResets?.credit
+        } else if account.provider != "codex" {
+            credit = nil  // the credit balance is Codex's; no other provider reports one
         } else if (account.lastRefreshFailed == true || account.error != nil) && account.codexCredit == nil {
             credit = nil
         } else {
             let balance = account.codexCredit ?? CodexCredit(balance: nil)
             credit = Credit(usedCents: 0, enabled: true, spendLimitReached: balance.spendControlReached, codex: balance)
         }
-        return Row(id: account.id, provider: account.provider, name: name, label: account.label,
+        var built = Row(id: account.id, provider: account.provider, name: name, label: account.label,
                    home: home, plan: account.plan,
                    isBest: false, fiveHour: cell(account.sessionRemaining, format: format),
                    weekly: cell(account.weeklyRemaining, format: format),
@@ -557,6 +574,19 @@ struct BrimPanelModel: Equatable {
                        return promo
                    }, windowSpend: claudeResets?.windowSpend ?? [:],
                    credit: credit, creditHeldOver: claudeResets?.problem != nil)
+        built.groups = (account.windowGroups ?? []).compactMap { group in
+            let lines = group.windows.compactMap { window -> GroupLine? in
+                switch window.cadence {
+                case "5h": GroupLine(window: .fiveHour, cell: cell(window.remaining, format: format),
+                                     reset: reset(window.resetsAt))
+                case "weekly": GroupLine(window: .weekly, cell: cell(window.remaining, format: format),
+                                         reset: reset(window.resetsAt))
+                default: nil
+                }
+            }
+            return lines.isEmpty ? nil : WindowGroup(name: group.name, lines: lines)
+        }
+        return built
     }
 
     /// A Claude reading as the row's resets: one line per reset (a grant holding two is two lines),

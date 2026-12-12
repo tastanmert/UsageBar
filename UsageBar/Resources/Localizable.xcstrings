@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Run agy in Terminal to sign in.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş için Terminal'de agy çalıştırın."
+          }
+        }
+      }
+    },
+    "Antigravity CLI said: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI yanıtı: %@"
+          }
+        }
+      }
+    },
+    "Antigravity CLI not found": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI bulunamadı"
+          }
+        }
+      }
+    },
+    "Antigravity CLI read failed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI verileri okunamadı"
+          }
+        }
+      }
+    },
+    "Antigravity CLI outdated, update it": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI eski bir sürümde, güncelleyin"
+          }
+        }
+      }
+    },
+    "UsageBar needs Antigravity CLI %@ or later.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar, Antigravity CLI %@ veya daha yeni bir sürüm gerektirir."
+          }
+        }
+      }
+    },
+    "Signed out of Antigravity": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity oturumu kapalı"
+          }
+        }
+      }
+    },
+    "Added": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklendi"
+          }
+        }
+      }
+    },
+    "UsageBar stops reading Gemini. Your Antigravity sign-in stays as it is.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar Gemini'yi okumayı bırakır. Antigravity oturumunuz olduğu gibi kalır."
+          }
+        }
+      }
+    },
     "Move UsageBar to the Applications folder first. Integrations are not installed from a build folder.": {
       "localizations": {
         "tr": {

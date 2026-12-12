@@ -74,7 +74,49 @@ struct UsageSnapshot: Codable {
         /// account id, never the login's identity. Absent on every other row and from older apps.
         var codexCredit: CodexCredit? = nil
         var sameAccountAs: String?
+        /// Every limit the provider reports, grouped the way the provider groups them, for a provider
+        /// whose limits do not fit the 5h / weekly / model trio above (Gemini: one 5-hour and one
+        /// weekly limit per model family). The trio is still filled for everything that ranks
+        /// accounts; this is what the card draws. nil for every other provider and from older apps.
+        var windowGroups: [WindowGroup]? = nil
     }
+
+    /// One provider-named group of limits ("Claude and GPT models"), in the provider's order.
+    struct WindowGroup: Codable, Equatable {
+        var name: String
+        var windows: [GroupWindow]
+    }
+
+    struct GroupWindow: Codable, Equatable {
+        /// "5h" or "weekly".
+        var cadence: String
+        /// nil when the provider did not state it: drawn as "—", never as spent or full.
+        var remaining: Double?
+        var resetsAt: Date?
+    }
+
+    /// The groups a provider reported through its `group:` metrics (`UsageMetric.groupID`), in the order
+    /// they were reported; nil when it reported none.
+    static func windowGroups(_ metrics: [UsageMetric]) -> [WindowGroup]? {
+        var groups: [(key: String, group: WindowGroup)] = []
+        for metric in metrics where metric.id.hasPrefix("group:") {
+            let parts = metric.id.split(separator: ":")
+            guard parts.count == 3 else { continue }
+            let key = String(parts[1])
+            // `uniquingIDs` may have suffixed a repeat ("5h#2"): the cadence is the part before it.
+            let cadence = parts[2].split(separator: "#").first.map(String.init) ?? String(parts[2])
+            let window = GroupWindow(cadence: cadence,
+                                     remaining: metric.severity == .unknown ? nil : metric.remainingPercent,
+                                     resetsAt: metric.resetsAt)
+            if let index = groups.firstIndex(where: { $0.key == key }) {
+                groups[index].group.windows.append(window)
+            } else {
+                groups.append((key, WindowGroup(name: metric.modelName ?? metric.label, windows: [window])))
+            }
+        }
+        return groups.isEmpty ? nil : groups.map(\.group)
+    }
+
 
     var version = 2
     var generatedAt: Date
@@ -176,7 +218,8 @@ struct UsageSnapshot: Codable {
                     resetCreditsExpiryUnknown: usage.resetCredits == nil && usage.resetCreditsAvailable == nil
                         ? nil : usage.resetCreditsExpiryUnknown,
                     resetState: resetStates[usage.id],
-                    codexCredit: usage.codexCredit, sameAccountAs: usage.sameAccountAs
+                    codexCredit: usage.codexCredit, sameAccountAs: usage.sameAccountAs,
+                    windowGroups: windowGroups(usage.metrics)
                 )
             },
             statuslineFullQuota: statuslineFullQuota,

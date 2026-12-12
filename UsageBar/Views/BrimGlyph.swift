@@ -127,7 +127,7 @@ struct BrimProviderMark: View {
             ProviderIconShape(pathData: path)
                 .fill(monochrome ? Color.primary : ProviderBrand.markHex(for: provider).map { Color(hex: $0) } ?? .primary)
                 .frame(width: 14, height: 14)
-                .accessibilityLabel(provider == "claude" ? "Claude" : "OpenAI")
+                .accessibilityLabel(provider == "claude" ? "Claude" : provider == "gemini" ? "Gemini" : "OpenAI")
         }
     }
 

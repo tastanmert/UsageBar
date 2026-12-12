@@ -29,6 +29,7 @@ enum ProviderBrand {
         switch providerID {
         case "claude": return 0xE2825A
         case "codex": return 0x33B892
+        case "gemini": return 0x4C8BF5
         default: return nil
         }
     }

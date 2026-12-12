@@ -430,5 +430,70 @@ check(utc.reading(ISO8601DateFormatter().date(from: "2026-12-10T23:33:00Z")!, no
 check(utc.reading(ISO8601DateFormatter().date(from: "2025-12-30T10:00:00Z")!, now: readNow).contains("2025"),
       "last year's reading keeps its year")
 
+// Gemini (GeminiUsage.swift): its own group after Codex, the "Claude and GPT" weekly as the model
+// line, and no Codex credit column carried over to it.
+let geminiFleet = BrimFixtures.snapshot([
+    #"{"id": "gemini:agy", "provider": "gemini", "label": "Gemini", "plan": "Pro", "isStale": false, "lastRefreshFailed": false, "refreshedAt": "\#(BrimFixtures.at(-1))", "sessionRemaining": 75, "sessionResetsAt": "\#(BrimFixtures.at(90))", "weeklyRemaining": 90, "modelRemaining": 49, "modelWindowName": "Claude and GPT", "modelResetsAt": "\#(BrimFixtures.at(60 * 50))"}"#,
+    BrimFixtures.codex(".codex", "Info", plan: "Pro", five: 78, fiveIn: 185, weekly: 42, weeklyIn: 60 * 45, credits: 2),
+    BrimFixtures.claude(".claude", "Main", plan: "Max 20x", five: 62, fiveIn: 134, weekly: 39, weeklyIn: 60 * 67),
+])
+let geminiPanel = model(geminiFleet)
+let geminiRow = geminiPanel.groups.flatMap(\.rows).first { $0.provider == "gemini" }
+check(geminiPanel.groups.flatMap(\.rows).map(\.provider) == ["claude", "codex", "gemini"],
+      "Gemini comes after Claude and Codex")
+check(geminiRow?.fiveHour.remaining == 75 && geminiRow?.weekly.remaining == 90, "Gemini's 5h and weekly columns")
+check(geminiRow?.model?.name == "Claude and GPT" && geminiRow?.model?.cell.remaining == 49, "Gemini's model line")
+check(geminiRow?.credit == nil, "Gemini carries no Codex credit")
+check(geminiPanel.groups.flatMap(\.rows).first { $0.provider == "codex" }?.credit != nil, "Codex still does")
+
+// Every Gemini limit, from the CLI's report through the published snapshot to the card: one title per
+// family as Google names it, then its own 5-hour and weekly rows, in the CLI's order.
+let agyReport = """
+{"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+  {"name": "Gemini Models", "buckets": [
+    {"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.78, "reset_time": "\(BrimFixtures.at(126))"},
+    {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.65, "reset_time": "\(BrimFixtures.at(60 * 100))"}]},
+  {"name": "Claude and GPT models", "buckets": [
+    {"id": "3p-5h", "window": "5h", "remaining_fraction": 1, "reset_time": "\(BrimFixtures.at(300))"},
+    {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 0.39, "reset_time": "\(BrimFixtures.at(60 * 77))"}]},
+  {"name": "Gemini 4 Argon", "buckets": [
+    {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.12, "reset_time": "\(BrimFixtures.at(60 * 130))"}]}]}}}
+"""
+guard case .usage(let agyMetrics, _, _) = GeminiUsage.parse(Data(agyReport.utf8)) else { fatalError("agy report does not parse") }
+let agyUsage = AccountUsage(id: "gemini:agy", providerID: "gemini", accountLabel: "Gemini", metrics: agyMetrics,
+                            refreshedAt: BrimFixtures.now, error: nil)
+let agySnapshot = UsageSnapshot.make(accounts: [agyUsage], launchHomes: [:], now: BrimFixtures.now)
+let agyAccount = agySnapshot.accounts[0]
+check(agyAccount.windowGroups?.map(\.name) == ["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"],
+      "the snapshot keeps every family under Google's name, in order")
+check(agyAccount.windowGroups?.map { $0.windows.map(\.cadence) } == [["5h", "weekly"], ["5h", "weekly"], ["weekly"]],
+      "and each family's own limits")
+check(agyAccount.sessionRemaining == 78 && agyAccount.weeklyRemaining == 12 && agyAccount.modelRemaining == nil,
+      "what ranks the account is the tightest 5h and the tightest weekly of any family")
+let agyRoundTrip = try! JSONDecoder().decode(UsageSnapshot.self, from: try! JSONEncoder().encode(agySnapshot))
+check(agyRoundTrip.accounts[0].windowGroups == agyAccount.windowGroups, "the groups survive the snapshot file")
+let agyRow = model(agySnapshot).groups.flatMap(\.rows)[0]
+check(agyRow.groups.map(\.name) == ["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"], "the card titles each family")
+check(agyRow.groups.map { $0.lines.map(\.window) } == [[.fiveHour, .weekly], [.fiveHour, .weekly], [.weekly]],
+      "with one row per limit")
+check(agyRow.groups[1].lines[0].cell.remaining == 100 && agyRow.groups[1].lines[0].reset == nil,
+      "an untouched limit is full, with no countdown")
+check(agyRow.groups[2].lines[0].cell.level == .low, "a family with 12% left reads low, like any other window")
+let unknownReport = """
+{"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+  {"name": "Gemini Models", "buckets": [
+    {"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.5},
+    {"id": "gemini-weekly", "window": "weekly", "disabled": true}]}]}}}
+"""
+guard case .usage(let unknownMetrics, _, _) = GeminiUsage.parse(Data(unknownReport.utf8)) else { fatalError("unknown report does not parse") }
+let unknownRow = model(UsageSnapshot.make(accounts: [AccountUsage(id: "gemini:agy", providerID: "gemini", accountLabel: "Gemini",
+                                                                  metrics: unknownMetrics, refreshedAt: BrimFixtures.now, error: nil)],
+                                          launchHomes: [:], now: BrimFixtures.now)).groups.flatMap(\.rows)[0]
+check(unknownRow.groups.first?.lines.map(\.cell.percentText) == ["%50", "—"] || unknownRow.groups.first?.lines.last?.cell.percentText == "—",
+      "a limit Google did not state is drawn as —, not as spent or full")
+check(unknownRow.groups.first?.lines.last?.cell.remaining == nil, "and carries no reading")
+check(model(BrimFixtures.normal()).groups.flatMap(\.rows).allSatisfy { $0.groups.isEmpty },
+      "Claude and Codex cards keep their own rows")
+
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("ALL PASS")

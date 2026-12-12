@@ -279,6 +279,10 @@ enum ProviderIdentityStyle {
                 return dark
                     ? NSColor(srgbRed: 0.39, green: 0.78, blue: 0.63, alpha: 1)
                     : NSColor(srgbRed: 0.09, green: 0.44, blue: 0.33, alpha: 1)
+            case "gemini":
+                return dark
+                    ? NSColor(srgbRed: 0.48, green: 0.65, blue: 0.97, alpha: 1)
+                    : NSColor(srgbRed: 0.16, green: 0.38, blue: 0.80, alpha: 1)
             default:
                 return .secondaryLabelColor
             }

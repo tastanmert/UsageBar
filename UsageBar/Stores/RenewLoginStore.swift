@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -60,12 +61,34 @@ final class RenewLoginStore {
     /// button and the card's "Login expired" chip. An account that has since gone (a config home
     /// deleted while the alert sat on screen) simply does nothing.
     func renew(accountID: String) {
-        guard let account = UsageStore.shared.discoveredAccounts.first(where: { $0.id == accountID }),
-              let home = account.launchHome else { return }
+        guard let account = UsageStore.shared.discoveredAccounts.first(where: { $0.id == accountID }) else { return }
+        // Gemini's sign-in is the CLI's own interactive one (one login per machine, no home to point
+        // a background login at): Terminal opens on `agy` and the user signs in there.
+        if account.providerID == GeminiProvider.providerID {
+            guard BrimFeatures.liveProbes else { return }
+            Task { await Self.openAntigravitySignIn() }
+            return
+        }
+        guard let home = account.launchHome else { return }
         renew(accountID: accountID, providerID: account.providerID,
               label: SettingsStore.shared.displayLabel(accountID: accountID,
                                                        fallback: account.label),
               home: home)
+    }
+
+    /// Terminal on `agy`, or the command on the clipboard when Terminal may not be driven.
+    static func openAntigravitySignIn() async {
+        guard let agy = await Task.detached(priority: .userInitiated, operation: {
+            CLIRunner.resolve(GeminiProvider.cliName)
+        }).value else { return }
+        let command = RenewLoginCommand.shellQuoted(agy)
+        let result = await CLIRunner.run("/usr/bin/osascript",
+                                         arguments: ["-e", RenewLoginCommand.terminalScript(command: command)],
+                                         timeout: 120)
+        if result?.exitCode != 0 {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(command, forType: .string)
+        }
     }
 
     func renew(accountID: String, providerID: String, label: String, home: String) {

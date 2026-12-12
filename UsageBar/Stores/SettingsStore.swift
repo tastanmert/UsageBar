@@ -178,7 +178,7 @@ final class SettingsStore {
     private init() {
         let defaults = UserDefaults.standard
         enabledProviders = defaults.stringArray(forKey: "enabledProviders").map(Set.init)
-            ?? Set(ProviderCatalog.descriptors.map(\.id))
+            ?? ProviderCatalog.defaultEnabled
         accountLabels = (defaults.dictionary(forKey: "accountLabels") as? [String: String]) ?? [:]
         accountOrder = defaults.stringArray(forKey: "accountOrder") ?? []
         // Held in a local as well because the switch below is read off it, and a property cannot be

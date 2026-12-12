@@ -104,7 +104,7 @@ enum DemoUsage {
     static func launchHome(accountID: String) -> String? {
         guard isActive else { return nil }
         if let custom = customHomes[accountID] { return custom }
-        guard let separator = accountID.range(of: ":demo-") else { return nil }
+        guard let separator = accountID.range(of: ":demo-"), !accountID.hasPrefix("gemini:") else { return nil }
         let base = accountID.hasPrefix("claude:") ? ".claude" : ".codex"
         let number = accountID[separator.upperBound...].filter(\.isNumber)
         return NSHomeDirectory() + "/\(base)\(number)"
@@ -189,7 +189,7 @@ enum DemoUsage {
                   sessionResetHours: 1.6, weeklyResetDays: 4.8, resets: 2,
                   expiresInHours: [220, nil], now: now),
         ]
-        var result = fixtures + manyAccountsExtras(now: now)
+        var result = fixtures + (showsGemini ? [gemini(now: now)] : []) + manyAccountsExtras(now: now)
         if showsSmartTie {
             result = result.map { usage in
                 guard let tie = smartTieFixtures[usage.id] else { return usage }
@@ -449,6 +449,43 @@ enum DemoUsage {
                             isActive: false),
             ],
             refreshedAt: now)
+    }
+
+    /// Gemini is opt-in in the app, so the fleet shows it only when a capture names it among the
+    /// providers (`-UsageBarDemoProviders claude,codex,gemini`, Debug); the README grid stays nine.
+    static var showsGemini: Bool {
+        #if DEBUG
+        return (UserDefaults.standard.string(forKey: "UsageBarDemoProviders") ?? "")
+            .lowercased().contains("gemini")
+        #else
+        return false
+        #endif
+    }
+
+    /// A Gemini account read through GeminiUsage itself, from a report shaped like `agy usage --json`:
+    /// three families as Google names them, one of them untouched (no reset shown), one with only a
+    /// weekly limit.
+    static func gemini(now: Date) -> AccountUsage {
+        let iso = ISO8601DateFormatter()
+        func at(_ seconds: TimeInterval) -> String { iso.string(from: now.addingTimeInterval(seconds)) }
+        let report = """
+        {"status": "SUCCESS", "command": {"name": "usage", "data": {"groups": [
+          {"name": "Gemini Models", "buckets": [
+            {"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.78, "reset_time": "\(at(2.1 * 3_600))"},
+            {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.65, "reset_time": "\(at(4.3 * 86_400))"}]},
+          {"name": "Claude and GPT models", "buckets": [
+            {"id": "3p-5h", "window": "5h", "remaining_fraction": 1, "reset_time": "\(at(5 * 3_600))"},
+            {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 0.39, "reset_time": "\(at(3.2 * 86_400))"}]},
+          {"name": "Gemini 4 Argon", "buckets": [
+            {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.12, "reset_time": "\(at(5.6 * 86_400))"}]}]}}}
+        """
+        guard case .usage(let metrics, _, _) = GeminiUsage.parse(Data(report.utf8)) else {
+            return AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
+                                metrics: [], refreshedAt: now, error: nil)
+        }
+        return AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
+                            planName: "Pro", accountEmail: "sam@example.com", metrics: metrics,
+                            refreshedAt: now)
     }
 
     /// A Codex account shaped like CodexAppServerClient's mapping: the 5h primary window plus

@@ -137,6 +137,7 @@ enum PanelStyle {
             switch providerID {
             case "claude": return pair { $0.claude }
             case "codex": return pair { $0.codex }
+            case "gemini": return [Color(nsColor: rgb(0x7AA7F8)), Color(nsColor: rgb(0x4C8BF5))]
             default: return pair { $0.violet }
             }
         }
