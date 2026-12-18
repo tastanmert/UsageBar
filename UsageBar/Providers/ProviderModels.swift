@@ -155,6 +155,8 @@ struct AccountUsage: Identifiable, Hashable, Sendable {
     var resetCredits: [BankedResetCredit]?
     /// Codex's credit balance; Gemini's AI credits (`agy -p "/credits"`) ride in it too.
     var codexCredit: CodexCredit? = nil
+    /// Google Colab compute units left (Gemini row only; `colab usage`). nil = not read.
+    var colabComputeUnits: Double? = nil
 
     /// The credits that can still be spent. A credit with no status counts, since the count beside
     /// the list already says it is banked.

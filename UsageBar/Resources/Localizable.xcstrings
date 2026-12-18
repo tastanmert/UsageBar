@@ -18799,6 +18799,16 @@
         }
       }
     },
+    "Colab units": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colab birimi"
+          }
+        }
+      }
+    },
     "Org credits": {
       "localizations": {
         "ja": {

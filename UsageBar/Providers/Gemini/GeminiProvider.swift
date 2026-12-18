@@ -82,6 +82,16 @@ struct GeminiProvider: UsageProvider {
                let balance = GeminiUsage.credits(Data(run.stdout.utf8)) {
                 credit = CodexCredit(balance: balance)
             }
+            var colabUnits: Double?
+            // Colab can be signed into a different Google account.
+            if let identity, let colab = CLIRunner.resolve(ColabUsage.cliName),
+               let email = await Self.colabEmail(colab, fence: fence),
+               email.caseInsensitiveCompare(identity) == .orderedSame,
+               let usage = await CLIRunner.run(colab, arguments: ["usage"], environment: fence.environment,
+                                               currentDirectory: fence.directory, timeout: 30),
+               !usage.timedOut, usage.exitCode == 0 {
+                colabUnits = ColabUsage.balance(usage.stdout)
+            }
             // The plan's own name, from the status line the user may have installed, only while
             // it belongs to the account signed in now (AntigravityStatusLine.swift).
             let planFile = AntigravityStatusLine.stateFile(home: FileManager.default.homeDirectoryForCurrentUser,
@@ -90,7 +100,7 @@ struct GeminiProvider: UsageProvider {
                                                               signedInEmail: identity)
             return AccountUsage(id: account.id, providerID: id, accountLabel: account.label,
                                 planName: planName, accountEmail: identity, metrics: metrics,
-                                refreshedAt: Date(), error: nil, codexCredit: credit)
+                                refreshedAt: Date(), error: nil, codexCredit: credit, colabComputeUnits: colabUnits)
         case .signedOut:
             // The same verdict Claude's refused login gives: "Sign-in needed" on the card and in
             // Settings, one notification per outage, and "Sign in again" opens `agy` in Terminal.
@@ -100,6 +110,22 @@ struct GeminiProvider: UsageProvider {
             return failed(L("Antigravity CLI read failed"),
                           detail: why.map { String(format: L("Antigravity CLI said: %@"), $0) })
         }
+    }
+
+    private static let colabIdentity = OSAllocatedUnfairLock<(email: String?, at: Date)?>(initialState: nil)
+
+    private static func colabEmail(_ colab: String, fence: Fence) async -> String? {
+        // whoami mints a token and calls tokeninfo, even on a routine refresh.
+        // A signed-out Colab is asked again sooner, so signing in shows up within minutes.
+        if let cached = colabIdentity.withLock({ $0 }),
+           Date().timeIntervalSince(cached.at) < (cached.email == nil ? 5 : 30) * 60 {
+            return cached.email
+        }
+        let run = await CLIRunner.run(colab, arguments: ["whoami"], environment: fence.environment,
+                                      currentDirectory: fence.directory, timeout: 20)
+        let email = run.flatMap { !$0.timedOut && $0.exitCode == 0 ? ColabUsage.email($0.stdout) : nil }
+        colabIdentity.withLock { $0 = (email, Date()) }
+        return email
     }
 
     // MARK: - The fenced child

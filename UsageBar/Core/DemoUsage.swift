@@ -483,10 +483,12 @@ enum DemoUsage {
             return AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
                                 metrics: [], refreshedAt: now, error: nil)
         }
-        return AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
-                            planName: "Pro", accountEmail: "sam@example.com", metrics: metrics,
-                            refreshedAt: now, error: nil,
-                            codexCredit: GeminiUsage.credits(Data(#"{"status": "SUCCESS", "command": {"name": "credits", "data": {"remaining_credits": 250}}}"#.utf8)).map { CodexCredit(balance: $0) })
+        var account = AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
+                                   planName: "Pro", accountEmail: "sam@example.com", metrics: metrics,
+                                   refreshedAt: now, error: nil,
+                                   codexCredit: GeminiUsage.credits(Data(#"{"status": "SUCCESS", "command": {"name": "credits", "data": {"remaining_credits": 250}}}"#.utf8)).map { CodexCredit(balance: $0) })
+        account.colabComputeUnits = 187.5
+        return account
     }
 
     /// A Codex account shaped like CodexAppServerClient's mapping: the 5h primary window plus

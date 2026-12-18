@@ -73,6 +73,7 @@ struct UsageSnapshot: Codable {
         /// The account this home's Claude login is already counted under: an
         /// account id, never the login's identity. Absent on every other row and from older apps.
         var codexCredit: CodexCredit? = nil
+        var colabComputeUnits: Double? = nil
         var sameAccountAs: String?
         /// Every limit the provider reports, grouped the way the provider groups them, for a provider
         /// whose limits do not fit the 5h / weekly / model trio above (Gemini: one 5-hour and one
@@ -218,7 +219,8 @@ struct UsageSnapshot: Codable {
                     resetCreditsExpiryUnknown: usage.resetCredits == nil && usage.resetCreditsAvailable == nil
                         ? nil : usage.resetCreditsExpiryUnknown,
                     resetState: resetStates[usage.id],
-                    codexCredit: usage.codexCredit, sameAccountAs: usage.sameAccountAs,
+                    codexCredit: usage.codexCredit, colabComputeUnits: usage.colabComputeUnits,
+                    sameAccountAs: usage.sameAccountAs,
                     windowGroups: windowGroups(usage.metrics)
                 )
             },

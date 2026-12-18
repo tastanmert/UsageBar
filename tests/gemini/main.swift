@@ -34,6 +34,29 @@ check("agy credits rejects a boolean balance",
 check("agy credits rejects a non-finite balance",
       readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{"remaining_credits":"Infinity"}}}"#) == nil)
 
+let colabUsage = """
+Current balance: 289.81 compute units
+Usage rate: 1.54/hr
+Active assignments: 1
+"""
+check("Colab reads a fractional balance", ColabUsage.balance(colabUsage) == 289.81)
+check("Colab ignores an update banner", ColabUsage.balance("[colab] Update available\n" + colabUsage) == 289.81)
+check("Colab accepts grouped digits", ColabUsage.balance("Current balance: 1,234.5 compute units") == 1234.5)
+check("Colab signed-out output has no balance",
+      ColabUsage.balance("https://accounts.google.com/o/oauth2/auth\nEnter the authorization code:") == nil)
+check("Colab rejects a negative balance", ColabUsage.balance("Current balance: -5 compute units") == nil)
+
+let colabIdentity = """
+Auth provider: oauth2
+Email:         someone@example.com
+Audience:      colab
+"""
+check("Colab reads the signed-in address", ColabUsage.email(colabIdentity) == "someone@example.com")
+check("Colab trims trailing punctuation", ColabUsage.email("Email: someone@example.com.") == "someone@example.com")
+check("Colab may lack the email scope",
+      ColabUsage.email("Email:         <unavailable: token has no userinfo.email scope>") == nil)
+check("Colab without output has no address", ColabUsage.email("") == nil)
+
 let full = """
 {"status": "SUCCESS", "response": "Gemini Models\\t5h\\t99%",
  "command": {"name": "usage", "data": {"plan_tier": "Pro", "groups": [

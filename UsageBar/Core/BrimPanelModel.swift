@@ -283,6 +283,7 @@ struct BrimPanelModel: Equatable {
         var windowSpend: [String: WindowSpend] = [:]
         var credit: Credit? = nil
         var creditHeldOver = false
+        var colabUnits: Double? = nil
         /// Every limit as the provider groups them (Gemini: per model family), drawn in place of
         /// the 5h / weekly / model rows when present. Empty for every other provider.
         var groups: [WindowGroup] = []
@@ -579,7 +580,8 @@ struct BrimPanelModel: Equatable {
                        promo.expiresIn = promo.expiresAt.flatMap { format.span(until: $0, now: now) }
                        return promo
                    }, windowSpend: claudeResets?.windowSpend ?? [:],
-                   credit: credit, creditHeldOver: claudeResets?.problem != nil)
+                   credit: credit, creditHeldOver: claudeResets?.problem != nil,
+                   colabUnits: account.provider == "gemini" ? account.colabComputeUnits : nil)
         built.groups = (account.windowGroups ?? []).compactMap { group in
             let lines = group.windows.compactMap { window -> GroupLine? in
                 switch window.cadence {

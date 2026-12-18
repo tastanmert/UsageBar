@@ -475,6 +475,18 @@ check(agyRoundTrip.accounts[0].windowGroups == agyAccount.windowGroups, "the gro
 let agyRow = model(agySnapshot).groups.flatMap(\.rows)[0]
 check(agyRow.credit?.codex?.balance == 0 && agyRow.hasNoResetCredits,
       "Gemini shows zero AI credits and has no reset credits")
+check(agyRow.colabUnits == nil, "Gemini has no Colab row without a balance")
+var agyWithColab = agyUsage
+agyWithColab.colabComputeUnits = 200
+let colabSnapshot = UsageSnapshot.make(accounts: [agyWithColab], launchHomes: [:], now: BrimFixtures.now)
+let colabRoundTrip = try! JSONDecoder().decode(UsageSnapshot.self, from: try! JSONEncoder().encode(colabSnapshot))
+check(model(colabRoundTrip).groups.flatMap(\.rows)[0].colabUnits == 200,
+      "Gemini's Colab balance survives the snapshot and reaches the panel")
+var codexWithColab = BrimFixtures.normal()
+let colabCodexIndex = codexWithColab.accounts.firstIndex { $0.provider == "codex" }!
+codexWithColab.accounts[colabCodexIndex].colabComputeUnits = 200
+let colabCodexRow = model(codexWithColab).groups.flatMap(\.rows).first { $0.provider == "codex" }
+check(colabCodexRow.map { $0.colabUnits == nil } == true, "Codex has no Colab row")
 check(agyRow.groups.map(\.name) == ["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"], "the card titles each family")
 check(agyRow.groups.map { $0.lines.map(\.window) } == [[.fiveHour, .weekly], [.fiveHour, .weekly], [.weekly]],
       "with one row per limit")

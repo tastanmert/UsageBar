@@ -434,6 +434,7 @@ struct BrimPanelView: View {
             }
             // Gemini shows the balance when the CLI reports it.
             if row.provider != "gemini" || row.credit != nil { creditRow(row) }
+            if let units = row.colabUnits { colabRow(units) }
             refreshFailure(row)
             resetArea(row)
                 .padding(.top, 2)
@@ -614,6 +615,13 @@ struct BrimPanelView: View {
                 .help([amount, promo.expiresIn.map { String(format: L("expires in %@"), $0) }]
                     .compactMap { $0 }.joined(separator: " · "))
             }
+        }
+    }
+
+    private func colabRow(_ units: Double) -> some View {
+        // The label names the unit; the number alone fits the column.
+        creditGrid(label: L("Colab units"), value: creditFormat.number(units)) {
+            meter(BrimPanelModel.cell(nil, format: creditFormat), height: 4)
         }
     }
 
@@ -800,6 +808,7 @@ struct BrimPanelView: View {
             }
             windowRows(row)
             if row.provider != "gemini" || row.credit != nil { creditRow(row) }
+            if let units = row.colabUnits { colabRow(units) }
             refreshFailure(row)
             resetArea(row)
         }
