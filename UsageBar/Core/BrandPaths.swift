@@ -131,9 +131,6 @@ enum BrimFeatures {
     /// directory with no installed release app.
     static let devPublishesOwnState = true
 
-    /// UsageBar asks the providers half as often as a provider's own clients would.
-    static let refreshIntervalMultiplier = 2
-
     /// Every gate by name and its value now, for the table the checks pin.
     static var table: [String: Bool] {
         ["liveProbes": liveProbes, "providerHomeMutation": providerHomeMutation,

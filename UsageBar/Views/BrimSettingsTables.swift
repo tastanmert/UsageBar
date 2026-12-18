@@ -175,10 +175,6 @@ struct BrimAccountsPane: View {
                     Button(L("Switch account…")) { actions.switchAccount?(row.id) }
                         .disabled(actions.switchAccount == nil)
                 }
-                Button(row.monitored ? L("Stop monitoring") : L("Start monitoring")) {
-                    actions.setMonitored?(row.id, !row.monitored)
-                }
-                .disabled(actions.setMonitored == nil)
                 Button(L("Remove account…")) { actions.remove?(row.id) }.disabled(actions.remove == nil)
                 if row.strandedCodexAttempt {
                     Divider()

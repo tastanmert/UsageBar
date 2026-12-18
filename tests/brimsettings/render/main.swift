@@ -85,7 +85,6 @@ struct SettingsShot: View {
     @State var menuSelection = BrimMenuSelection()
     @State var appearance: BrimAppearance = .system
     @State var language = ""
-    @State var layout = BrimPanelLayout()
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -103,7 +102,7 @@ struct SettingsShot: View {
             .background(theme.surface2)
             BrimSettingsTabBar(selection: .constant(tab))
             BrimSettingsPane(tab: tab, data: data,
-                             bindings: BrimSettingsBindings(menuBarText: $text, appearance: $appearance, panelLayout: $layout,
+                             bindings: BrimSettingsBindings(menuBarText: $text, appearance: $appearance,
                                                             language: $language, displayMode: $displayMode, menuSelection: $menuSelection))
                 .fixedSize(horizontal: false, vertical: true)
         }

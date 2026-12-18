@@ -86,6 +86,10 @@ struct BrimPanelHost: View {
                 StatusItemController.shared?.closePopover()
                 StatusItemController.openSettingsWindow()
             },
+            addAccount: {
+                StatusItemController.shared?.closePopover()
+                SettingsWindowController.shared.showAddAccount()
+            },
             // The store binds every claim to the card's consent.
             openReset: { BrimResetUseStore.shared.open(accountID: $0, kind: $1, grantID: $2) },
             chooseReset: { BrimResetUseStore.shared.choose($0) },

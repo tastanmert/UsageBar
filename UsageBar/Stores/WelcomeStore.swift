@@ -311,7 +311,7 @@ final class WelcomeStore {
         guard preview == nil else { return }
         flow.reset()
         closeWindow()
-        SettingsWindowController.shared.show()
+        SettingsWindowController.shared.showAddAccount()
     }
 
     // MARK: Preview fixtures

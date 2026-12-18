@@ -153,6 +153,7 @@ struct AccountUsage: Identifiable, Hashable, Sendable {
     /// Every banked credit the provider listed, as listed (nil = no list this round: absent, null,
     /// or a failed read; never the same as an empty list).
     var resetCredits: [BankedResetCredit]?
+    /// Codex's credit balance; Gemini's AI credits (`agy -p "/credits"`) ride in it too.
     var codexCredit: CodexCredit? = nil
 
     /// The credits that can still be spent. A credit with no status counts, since the count beside

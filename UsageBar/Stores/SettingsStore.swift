@@ -159,13 +159,6 @@ final class SettingsStore {
         didSet { UserDefaults.standard.set(isPanelTranslucent, forKey: "isPanelTranslucent") }
     }
 
-    /// Cards in one continuous grid or split into a section per provider. Defaults to on: an install
-    /// that never chose sees its providers apart (2026-09-28). With a single provider the grouped
-    /// layout draws no headings (`PanelSections`), so the default costs that install nothing.
-    var groupByProvider: Bool {
-        didSet { UserDefaults.standard.set(groupByProvider, forKey: "groupByProvider") }
-    }
-
     /// Which window the fleet gauge and the menu-bar numbers lead with (see GaugeFocus).
     var gaugeFocus: GaugeFocus {
         didSet {
@@ -232,7 +225,6 @@ final class SettingsStore {
         // that rule by hand, which made a four-column machine that had once seen a wider ladder
         // land on auto where its neighbours landed on the widest tile.
         isPanelTranslucent = defaults.object(forKey: "isPanelTranslucent") as? Bool ?? true
-        groupByProvider = defaults.object(forKey: "groupByProvider") as? Bool ?? true
         gaugeFocus = GaugeFocus(rawValue: defaults.string(forKey: "gaugeFocus") ?? "") ?? .all
     }
 

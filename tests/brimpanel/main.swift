@@ -430,8 +430,7 @@ check(utc.reading(ISO8601DateFormatter().date(from: "2026-12-10T23:33:00Z")!, no
 check(utc.reading(ISO8601DateFormatter().date(from: "2025-12-30T10:00:00Z")!, now: readNow).contains("2025"),
       "last year's reading keeps its year")
 
-// Gemini (GeminiUsage.swift): its own group after Codex, the "Claude and GPT" weekly as the model
-// line, and no Codex credit column carried over to it.
+// Gemini (GeminiUsage.swift): its own group after Codex, with the "Claude and GPT" weekly as the model line.
 let geminiFleet = BrimFixtures.snapshot([
     #"{"id": "gemini:agy", "provider": "gemini", "label": "Gemini", "plan": "Pro", "isStale": false, "lastRefreshFailed": false, "refreshedAt": "\#(BrimFixtures.at(-1))", "sessionRemaining": 75, "sessionResetsAt": "\#(BrimFixtures.at(90))", "weeklyRemaining": 90, "modelRemaining": 49, "modelWindowName": "Claude and GPT", "modelResetsAt": "\#(BrimFixtures.at(60 * 50))"}"#,
     BrimFixtures.codex(".codex", "Info", plan: "Pro", five: 78, fiveIn: 185, weekly: 42, weeklyIn: 60 * 45, credits: 2),
@@ -443,7 +442,8 @@ check(geminiPanel.groups.flatMap(\.rows).map(\.provider) == ["claude", "codex", 
       "Gemini comes after Claude and Codex")
 check(geminiRow?.fiveHour.remaining == 75 && geminiRow?.weekly.remaining == 90, "Gemini's 5h and weekly columns")
 check(geminiRow?.model?.name == "Claude and GPT" && geminiRow?.model?.cell.remaining == 49, "Gemini's model line")
-check(geminiRow?.credit == nil, "Gemini carries no Codex credit")
+check(geminiRow?.credit == nil && geminiRow?.hasNoResetCredits == true,
+      "Gemini without a reported balance still has no reset credits")
 check(geminiPanel.groups.flatMap(\.rows).first { $0.provider == "codex" }?.credit != nil, "Codex still does")
 
 // Every Gemini limit, from the CLI's report through the published snapshot to the card: one title per
@@ -461,7 +461,7 @@ let agyReport = """
 """
 guard case .usage(let agyMetrics, _, _) = GeminiUsage.parse(Data(agyReport.utf8)) else { fatalError("agy report does not parse") }
 let agyUsage = AccountUsage(id: "gemini:agy", providerID: "gemini", accountLabel: "Gemini", metrics: agyMetrics,
-                            refreshedAt: BrimFixtures.now, error: nil)
+                            refreshedAt: BrimFixtures.now, error: nil, codexCredit: CodexCredit(balance: 0))
 let agySnapshot = UsageSnapshot.make(accounts: [agyUsage], launchHomes: [:], now: BrimFixtures.now)
 let agyAccount = agySnapshot.accounts[0]
 check(agyAccount.windowGroups?.map(\.name) == ["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"],
@@ -473,6 +473,8 @@ check(agyAccount.sessionRemaining == 78 && agyAccount.weeklyRemaining == 12 && a
 let agyRoundTrip = try! JSONDecoder().decode(UsageSnapshot.self, from: try! JSONEncoder().encode(agySnapshot))
 check(agyRoundTrip.accounts[0].windowGroups == agyAccount.windowGroups, "the groups survive the snapshot file")
 let agyRow = model(agySnapshot).groups.flatMap(\.rows)[0]
+check(agyRow.credit?.codex?.balance == 0 && agyRow.hasNoResetCredits,
+      "Gemini shows zero AI credits and has no reset credits")
 check(agyRow.groups.map(\.name) == ["Gemini Models", "Claude and GPT models", "Gemini 4 Argon"], "the card titles each family")
 check(agyRow.groups.map { $0.lines.map(\.window) } == [[.fiveHour, .weekly], [.fiveHour, .weekly], [.weekly]],
       "with one row per limit")

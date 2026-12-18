@@ -52,7 +52,13 @@ struct BrimSettingsView: View {
         }
         // A language switch rebuilds the tree so every label re-localizes (see SettingsView).
         .id(settings.languageOverride ?? "system")
-        .task { await rescan() }
+        .task {
+            consumeAddAccountRequest()
+            await rescan()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: SettingsWindowController.openAddAccountNotification)) { _ in
+            consumeAddAccountRequest()
+        }
         .sheet(isPresented: $addingAccount) {
             SettingsAddAccountView(
                 flow: AddAccountStore.shared,
@@ -61,7 +67,11 @@ struct BrimSettingsView: View {
                         id, homes: store.discoveredAccounts.filter { $0.providerID == id }.compactMap(\.launchHome))
                 },
                 fallbackNote: { CLIPathAdvice.fallbackNote($0, usageBarInstalled: false) },
-                dismiss: { addingAccount = false })
+                dismiss: {
+                    addingAccount = false
+                    // Adding Gemini lists Antigravity's status line under Integrations.
+                    Task { await rescan() }
+                })
         }
     }
 
@@ -69,7 +79,6 @@ struct BrimSettingsView: View {
         BrimSettingsBindings(
             menuBarText: $prefs.menuBarText,
             appearance: $prefs.appearance,
-            panelLayout: $prefs.panelLayout,
             language: Binding(get: { settings.languageOverride ?? "" },
                               set: { settings.languageOverride = $0.isEmpty ? nil : $0 }),
             displayMode: $prefs.displayMode, menuSelection: $prefs.menuSelection,
@@ -85,11 +94,7 @@ struct BrimSettingsView: View {
             },
             rescan: { Task { await rescan() } },
             refresh: BrimPanelHost.refreshNow,
-            addAccount: {
-                store.ensureDiscovered()
-                AddAccountStore.shared.beginEntry(providerID: AddAccountStore.shared.providerID)
-                addingAccount = true
-            },
+            addAccount: addAccount,
             rename: { Self.rename($0, store: store) },
             signIn: { RenewLoginStore.shared.renew(accountID: $0) },
             setMonitored: { id, on in
@@ -105,6 +110,20 @@ struct BrimSettingsView: View {
                 }
             },
             switchAccount: { _ in RenewLoginStore.shared.switchAntigravityAccount() })
+    }
+
+    private func consumeAddAccountRequest() {
+        guard SettingsWindowController.pendingAddAccount else { return }
+        SettingsWindowController.pendingAddAccount = false
+        tab = .accounts
+        select(.accounts)
+        addAccount()
+    }
+
+    private func addAccount() {
+        store.ensureDiscovered()
+        AddAccountStore.shared.beginEntry(providerID: AddAccountStore.shared.providerID)
+        addingAccount = true
     }
 
     /// Forgets UsageBar's record of an open Codex reset attempt left by an earlier login, after a

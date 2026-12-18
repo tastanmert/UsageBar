@@ -18,7 +18,6 @@ struct BrimSettingsData {
 struct BrimSettingsBindings {
     var menuBarText: Binding<BrimMenuBarText>
     var appearance: Binding<BrimAppearance>
-    var panelLayout: Binding<BrimPanelLayout>
     /// "" follows the system.
     var language: Binding<String>
     var displayMode: Binding<DisplayMode> = .constant(.remaining)
@@ -97,21 +96,6 @@ struct BrimGeneralPane: View {
                     BrimSettingsRow(title: L("Percentages")) {
                         BrimSegmented(options: [(DisplayMode.remaining, L("Remaining")), (.used, L("Used"))],
                                       selection: bindings.displayMode)
-                    }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Panel layout")) {
-                        BrimSegmented(options: [(BrimPanelLayout.Arrangement.list, L("List")), (.cards, L("Card"))],
-                                      selection: bindings.panelLayout.arrangement)
-                    }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Columns")) {
-                        BrimColumnPicker(selection: bindings.panelLayout.columns)
-                            .disabled(bindings.panelLayout.wrappedValue.arrangement != .cards)
-                    }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Group by provider")) {
-                        Toggle("", isOn: bindings.panelLayout.groupByProvider).toggleStyle(.switch).labelsHidden()
-                            .tint(BrimTheme.of(scheme).accent)
                     }
                 }
                 BrimSettingsGroup(L("Data")) {

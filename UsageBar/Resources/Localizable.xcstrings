@@ -16,7 +16,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemini paket adı hesapta"
+            "value": "Gemini plan adı; kurunca agy'yi bir kez aç"
           }
         }
       }
@@ -127,6 +127,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklendi"
+          }
+        }
+      }
+    },
+    "Adds UsageBar's status line to Antigravity; the plan appears after agy opens once.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity'ye UsageBar durum satırını ekler; plan adı agy bir kez açılınca görünür."
+          }
+        }
+      }
+    },
+    "Also read the plan name": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan adını da oku"
           }
         }
       }
@@ -17386,17 +17406,6 @@
         }
       }
     },
-    "Stop monitoring": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İzlemeyi durdur"
-          }
-        }
-      }
-    },
     "Signed in": {
       "extractionState": "manual",
       "localizations": {
@@ -18123,17 +18132,6 @@
         }
       }
     },
-    "Start monitoring": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İzlemeyi başlat"
-          }
-        }
-      }
-    },
     "The main profile folder can't be removed.": {
       "extractionState": "manual",
       "localizations": {
@@ -18787,6 +18785,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlı değil"
+          }
+        }
+      }
+    },
+    "AI credits": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI kredisi"
           }
         }
       }

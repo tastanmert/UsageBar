@@ -541,6 +541,10 @@ struct BrimPanelModel: Equatable {
         if account.provider == "claude", credits == nil, let claudeResets {
             (credits, resetUnknown) = claudeCredits(claudeResets, id: account.id, now: now, format: format)
         }
+        if account.provider == "gemini", credits == nil {
+            // Antigravity's windows refill on their own.
+            credits = ResetCredit(id: account.id, count: 0, expires: nil, expiryUnknown: false)
+        }
         let fiveHourReset = reset(account.sessionResetsAt)
         let weeklyReset = reset(account.weeklyResetsAt)
         let fiveHourMissing = account.sessionRemaining == nil
@@ -548,8 +552,10 @@ struct BrimPanelModel: Equatable {
         let credit: Credit?
         if account.provider == "claude" {
             credit = claudeResets?.credit
+        } else if account.provider == "gemini" {
+            credit = account.codexCredit.map { Credit(usedCents: 0, enabled: true, spendLimitReached: false, codex: $0) }
         } else if account.provider != "codex" {
-            credit = nil  // the credit balance is Codex's; no other provider reports one
+            credit = nil
         } else if (account.lastRefreshFailed == true || account.error != nil) && account.codexCredit == nil {
             credit = nil
         } else {

@@ -485,7 +485,8 @@ enum DemoUsage {
         }
         return AccountUsage(id: "gemini:demo-Gemini", providerID: "gemini", accountLabel: "Gemini",
                             planName: "Pro", accountEmail: "sam@example.com", metrics: metrics,
-                            refreshedAt: now)
+                            refreshedAt: now, error: nil,
+                            codexCredit: GeminiUsage.credits(Data(#"{"status": "SUCCESS", "command": {"name": "credits", "data": {"remaining_credits": 250}}}"#.utf8)).map { CodexCredit(balance: $0) })
     }
 
     /// A Codex account shaped like CodexAppServerClient's mapping: the 5h primary window plus

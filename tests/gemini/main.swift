@@ -8,10 +8,31 @@ func check(_ name: String, _ cond: Bool) {
 }
 
 func read(_ json: String) -> GeminiUsage.Reading { GeminiUsage.parse(Data(json.utf8)) }
+func readCredits(_ json: String) -> Double? { GeminiUsage.credits(Data(json.utf8)) }
 func metrics(_ reading: GeminiUsage.Reading) -> [UsageMetric] {
     if case .usage(let metrics, _, _) = reading { return metrics }
     return []
 }
+
+let creditsReport = #"{"conversation_id":"","status":"SUCCESS","response":"Remaining credits\t0\nUpgrade\thttps://antigravity.google/g1-upgrade\n","duration_seconds":0,"num_turns":0,"usage":{},"command":{"name":"credits","data":{"remaining_credits":0,"upgrade_uri":"https://antigravity.google/g1-upgrade"}}}"#
+check("agy credits report preserves zero", readCredits(creditsReport) == 0)
+check("agy credits reads a fraction",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{"remaining_credits":12.5}}}"#) == 12.5)
+check("agy credits accepts a numeric string and camelCase",
+      readCredits(#"{"status":"success","command":{"name":"credits","data":{"remainingCredits":"12.5"}}}"#) == 12.5)
+check("agy credits ignores a log prefix", readCredits("agy: ready\n" + creditsReport) == 0)
+check("agy credits rejects a failed command",
+      readCredits(#"{"status":"ERROR","command":{"name":"credits","data":{"remaining_credits":0}}}"#) == nil)
+check("agy credits rejects other commands",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"usage","data":{"remaining_credits":0}}}"#) == nil)
+check("agy credits needs a balance",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{}}}"#) == nil)
+check("agy credits rejects a negative balance",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{"remaining_credits":-1}}}"#) == nil)
+check("agy credits rejects a boolean balance",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{"remaining_credits":true}}}"#) == nil)
+check("agy credits rejects a non-finite balance",
+      readCredits(#"{"status":"SUCCESS","command":{"name":"credits","data":{"remaining_credits":"Infinity"}}}"#) == nil)
 
 let full = """
 {"status": "SUCCESS", "response": "Gemini Models\\t5h\\t99%",

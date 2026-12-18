@@ -5,6 +5,7 @@ import SwiftUI
 struct BrimPanelActions {
     var refresh: () -> Void = {}
     var openSettings: () -> Void = {}
+    var addAccount: () -> Void = {}
     /// Opening a reset line (account, kind, grant): consent for Claude in either mode;
     /// Codex explains the live-mode requirement when mirroring.
     var openReset: ((String, BrimPanelModel.ResetKind, String?) -> Void)? = nil
@@ -315,7 +316,13 @@ struct BrimPanelView: View {
         case .noData:
             emptyState(L("No usage data yet."))
         case .noAccounts:
-            emptyState(L("No accounts yet."))
+            VStack(spacing: 0) {
+                emptyState(L("No accounts yet."))
+                // A fresh install that closed the welcome window still has a way in.
+                Button(L("Add account"), action: actions.addAccount)
+                    .controlSize(.small)
+                    .padding(.bottom, 20)
+            }
         }
     }
 
@@ -425,8 +432,8 @@ struct BrimPanelView: View {
             VStack(alignment: .leading, spacing: 9) {
                 windowRows(row)
             }
-            // Gemini reports no credit or extra usage that UsageBar reads.
-            if row.provider != "gemini" { creditRow(row) }
+            // Gemini shows the balance when the CLI reports it.
+            if row.provider != "gemini" || row.credit != nil { creditRow(row) }
             refreshFailure(row)
             resetArea(row)
                 .padding(.top, 2)
@@ -587,9 +594,10 @@ struct BrimPanelView: View {
     }
 
     private func creditRow(_ row: BrimPanelModel.Row) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let label = row.provider == "gemini" ? L("AI credits") : (row.credit?.codex != nil ? L("Credit") : L("Extra usage"))
+        return VStack(alignment: .leading, spacing: 6) {
             if row.provider == "claude" { consoleRows(row) }
-            creditGrid(label: row.credit?.codex != nil ? L("Credit") : L("Extra usage"),
+            creditGrid(label: label,
                        value: row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–",
                        warning: row.credit?.spendLimitReached == true) {
                 // A disabled or unmetered credit still gets its track, empty, so every row lines up.
@@ -791,8 +799,7 @@ struct BrimPanelView: View {
                 }
             }
             windowRows(row)
-            // Gemini reports no credit or extra usage that UsageBar reads.
-            if row.provider != "gemini" { creditRow(row) }
+            if row.provider != "gemini" || row.credit != nil { creditRow(row) }
             refreshFailure(row)
             resetArea(row)
         }

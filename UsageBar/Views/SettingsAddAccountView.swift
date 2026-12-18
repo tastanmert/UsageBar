@@ -17,6 +17,7 @@ struct SettingsAddAccountView: View {
     let dismiss: () -> Void
     /// Whether `agy` was found; nil while the lookup runs.
     @State private var geminiCLI: Bool?
+    @State private var geminiPlan = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -104,6 +105,8 @@ struct SettingsAddAccountView: View {
                 CopyCommandChip(command: Self.antigravityInstallCommand)
             case true?:
                 Text(verbatim: "agy usage --json").font(.caption.monospaced())
+                Toggle(L("Also read the plan name"), isOn: $geminiPlan)
+                caption(L("Adds UsageBar's status line to Antigravity; the plan appears after agy opens once."))
             }
             HStack {
                 Spacer()
@@ -114,6 +117,7 @@ struct SettingsAddAccountView: View {
                 }
                 Button(geminiAdded ? L("Added") : L("Add account")) {
                     SettingsStore.shared.setEnabled(GeminiProvider.providerID, true)
+                    if geminiPlan { IntegrationsStore.shared.installAntigravityStatusLine() }
                     Task { await UsageStore.shared.refresh(userInitiated: true) }
                     dismiss()
                 }

@@ -18,6 +18,8 @@ final class SettingsWindowController {
     static let maxWindowHeight: CGFloat = 700
 
     static let shared = SettingsWindowController()
+    static let openAddAccountNotification = Notification.Name("usageBarOpenAddAccount")
+    static var pendingAddAccount = false
 
     private(set) var window: NSWindow?
     /// THE HEIGHT THE VIEW LAST REPORTED, kept rather than applied and forgotten.
@@ -79,6 +81,12 @@ final class SettingsWindowController {
     /// Dock, which is the side to be wrong on - the other one loses it entirely.
     func persistRestoreState() {
         Self.recordRestore(isWindowOpen)
+    }
+
+    func showAddAccount() {
+        Self.pendingAddAccount = true
+        show()
+        NotificationCenter.default.post(name: Self.openAddAccountNotification, object: nil)
     }
 
     /// `restoring` = a launch-time restore: keep the autosaved frame instead of re-centering,

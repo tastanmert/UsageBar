@@ -1,9 +1,9 @@
 import Foundation
 import os
 
-/// Google Gemini (Antigravity) usage, read entirely through Google's own `agy usage --json`
-/// (`GeminiUsage`), so UsageBar never touches the login the CLI keeps in the system keyring and never
-/// writes under `~/.gemini`.
+/// Google Gemini (Antigravity) usage, read entirely through Google's own `agy` CLI (`agy usage --json`,
+/// `agy -p "/credits"`, `GeminiUsage`), so UsageBar never touches the login the CLI keeps in the
+/// system keyring. Reading never writes under `~/.gemini`; only the opt-in plan status line does.
 ///
 /// ONE ACCOUNT PER MACHINE. The Antigravity CLI holds one Google login per machine (no config-home
 /// variable the way `CLAUDE_CONFIG_DIR` / `CODEX_HOME` work), so there is one Gemini account, it has
@@ -75,6 +75,13 @@ struct GeminiProvider: UsageProvider {
                status.exitCode == 0 {
                 identity = GeminiUsage.signedInEmail(status.stdout + "\n" + status.stderr)
             }
+            var credit: CodexCredit?
+            if let run = await CLIRunner.run(agy, arguments: ["-p", "/credits", "--output-format", "json"],
+                                             environment: fence.environment, currentDirectory: fence.directory,
+                                             timeout: 30), !run.timedOut,
+               let balance = GeminiUsage.credits(Data(run.stdout.utf8)) {
+                credit = CodexCredit(balance: balance)
+            }
             // The plan's own name, from the status line the user may have installed, only while
             // it belongs to the account signed in now (AntigravityStatusLine.swift).
             let planFile = AntigravityStatusLine.stateFile(home: FileManager.default.homeDirectoryForCurrentUser,
@@ -83,7 +90,7 @@ struct GeminiProvider: UsageProvider {
                                                               signedInEmail: identity)
             return AccountUsage(id: account.id, providerID: id, accountLabel: account.label,
                                 planName: planName, accountEmail: identity, metrics: metrics,
-                                refreshedAt: Date(), error: nil)
+                                refreshedAt: Date(), error: nil, codexCredit: credit)
         case .signedOut:
             // The same verdict Claude's refused login gives: "Sign-in needed" on the card and in
             // Settings, one notification per outage, and "Sign in again" opens `agy` in Terminal.

@@ -24,9 +24,8 @@ import Foundation
 /// ranks accounts the 5h and weekly are the tightest of each across families, as in CodexBar
 /// (steipete/CodexBar docs/antigravity.md, "UI mapping").
 ///
-/// NO RESETS TO SPEND. Antigravity has no grants or banked resets like Claude's and Codex's: its
-/// windows refill on their own. Its AI credits are shown only in the CLI's interactive `/credits`
-/// panel, with no documented script output, so they are not read.
+/// NO RESETS TO SPEND. Antigravity's windows refill on their own. AI credits come from
+/// `agy -p "/credits" --output-format json`, which makes no model call.
 enum GeminiUsage {
     /// `agy usage` first shipped in this version. Older CLIs are never asked: what an unknown
     /// subcommand does there is not documented, and it must not become a prompt that spends quota.
@@ -76,15 +75,7 @@ enum GeminiUsage {
     }
 
     static func parse(_ data: Data) -> Reading {
-        // The object alone: a CLI that logs a line before or after its answer must not lose it.
-        var data = data
-        if let text = String(data: data, encoding: .utf8), let open = text.firstIndex(of: "{"),
-           let close = text.lastIndex(of: "}"), open < close {
-            data = Data(text[open...close].utf8)
-        }
-        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            return .failed(nil)
-        }
+        guard let root = jsonObject(data) else { return .failed(nil) }
         let status = (root["status"] as? String)?.uppercased()
         let error = (root["error"] as? String).flatMap(said)
         let command = root["command"] as? [String: Any]
@@ -102,6 +93,15 @@ enum GeminiUsage {
         guard !metrics.isEmpty else { return .failed(error) }
         return .usage(metrics: metrics, plan: text(payload, "plan_tier", "planTier", "tier"),
                       email: text(payload, "email"))
+    }
+
+    static func credits(_ data: Data) -> Double? {
+        guard let root = jsonObject(data), (root["status"] as? String)?.uppercased() == "SUCCESS",
+              let command = root["command"] as? [String: Any], command["name"] as? String == "credits",
+              let payload = command["data"] as? [String: Any],
+              let balance = number(payload["remaining_credits"] ?? payload["remainingCredits"]),
+              balance.isFinite, balance >= 0 else { return nil }
+        return balance
     }
 
     // MARK: - Mapping
@@ -195,6 +195,16 @@ enum GeminiUsage {
     }
 
     // MARK: - Helpers
+
+    private static func jsonObject(_ data: Data) -> [String: Any]? {
+        // The CLI may log before or after the answer.
+        var data = data
+        if let text = String(data: data, encoding: .utf8), let open = text.firstIndex(of: "{"),
+           let close = text.lastIndex(of: "}"), open < close {
+            data = Data(text[open...close].utf8)
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
 
     /// What agy prints when no Google account is signed in (hapi's `AUTH_REQUIRED_PATTERNS`, plus the
     /// sign-in page it offers to open).
