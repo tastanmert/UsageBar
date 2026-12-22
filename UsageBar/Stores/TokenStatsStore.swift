@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Drives the Cost tab's two pages: holds the merged samples, the selected range, and the scan state.
+/// Drives the panel's Usage tab: the priced samples and the scan state.
 ///
 /// The scan runs when the tab is opened, and in the background on the quota poll's cycle at most
 /// every `TokenScanCadence.maxAge`, so `~/.usagebar/project-cost.json` (the only thing a background
@@ -12,15 +12,6 @@ import Observation
 final class TokenStatsStore {
     static let shared = TokenStatsStore()
 
-    /// The window the tab is showing. A week by default: today alone is too thin to rank projects
-    /// by, and the full history flattens what changed recently.
-    var range: TokenStatsRange = .sevenDays {
-        didSet { if range != oldValue { rebuild() } }
-    }
-
-    private(set) var summary = TokenStatsSummary()
-    /// The Cost page's input for the selected range.
-    private(set) var cost = CostSummary()
     private(set) var isScanning = false
     /// True until the first scan of this app run has produced numbers - what separates "nothing
     /// found" from "not looked yet" for the empty state.
@@ -28,7 +19,17 @@ final class TokenStatsStore {
 
     private var samples: [TokenSample] = []
     /// The Usage tab's input: every sample priced per day, project, provider and model.
-    private(set) var usageCells: [UsageBreakdown.Cell] = []
+    private(set) var usageCells: [UsageBreakdown.Cell] = [] {
+        didSet { breakdowns = [:] }
+    }
+    /// The breakdowns drawn since the last scan. The tab asks on every redraw, and one walks every
+    /// cell of the history.
+    @ObservationIgnored private var breakdowns: [BreakdownKey: UsageBreakdown] = [:]
+    private struct BreakdownKey: Hashable {
+        var group: UsageBreakdown.Group
+        var range: TokenStatsRange
+        var today: Int
+    }
     /// When the last scan began, for the background cadence (`refreshIfStale`). Any visit's scan
     /// counts, so opening the tab pushes the next background one back.
     private var lastScanStart: Date?
@@ -45,7 +46,6 @@ final class TokenStatsStore {
             samples = DemoUsage.tokenSamples()
             usageCells = Self.cells(samples)
             hasScanned = true
-            rebuild()
             return
         }
         lastScanStart = Date()
@@ -62,7 +62,6 @@ final class TokenStatsStore {
                 CostSnapshotWriter.publish(samples: scanned)
                 isScanning = false
                 hasScanned = true
-                rebuild()
             }
         }
     }
@@ -75,23 +74,16 @@ final class TokenStatsStore {
         refresh()
     }
 
-    /// One project's tokens per local day, every provider merged, over the whole history that is
-    /// loaded. The row's activity heatmap is the only reader, and it asks once per expansion rather
-    /// than on every frame: the samples are already the finest grain the app keeps, so this is a
-    /// filter over a few thousand values, but it is a linear one and does not belong in a redraw.
-    ///
-    /// Deliberately not narrowed to the heatmap's window here. The caller owns which days it draws,
-    /// and a store method that silently dropped everything older would be a second, invisible
-    /// definition of "past year" sitting a layer away from the one on screen.
-    func dailyTotals(forProject key: String) -> [Int: Int64] {
-        let totals = tokenDailyTotals(samples: samples.map(\.ffi), project: key)
-        return Dictionary(uniqueKeysWithValues: totals.map { (Int($0.key), $0.value) })
-    }
-
     func usage(group: UsageBreakdown.Group, range: TokenStatsRange) -> UsageBreakdown {
+        let cells = usageCells  // read even on a hit, so the view redraws when a scan lands
+        let key = BreakdownKey(group: group, range: range, today: LocalDayStamper.today())
+        if let known = breakdowns[key] { return known }
         // Every row: the Usage tab's table scrolls instead of pooling the tail into "N more".
-        UsageBreakdown.make(cells: usageCells, group: group, dayCount: range.dayCount, today: LocalDayStamper.today(),
-                            limit: nil)
+        let made = UIPerf.measure("usage.breakdown") {
+            UsageBreakdown.make(cells: cells, group: group, dayCount: range.dayCount, today: key.today, limit: nil)
+        }
+        breakdowns[key] = made
+        return made
     }
 
     nonisolated private static func cells(_ samples: [TokenSample]) -> [UsageBreakdown.Cell] {
@@ -99,10 +91,5 @@ final class TokenStatsStore {
             UsageBreakdown.Cell(day: Int($0.day), project: $0.project, providerID: $0.providerId, model: $0.model,
                                 cost: $0.cost, tokens: TokenTotals($0.tokens).total, output: TokenTotals($0.tokens).output)
         }
-    }
-
-    private func rebuild() {
-        summary = TokenStatsSummary.make(samples: samples, range: range)
-        cost = CostSummary.make(samples: samples, range: range)
     }
 }

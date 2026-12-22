@@ -12,16 +12,15 @@ struct BrimPanelHost: View {
     var body: some View {
         // Countdowns move on their own between snapshot reads.
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            let model = Self.model(store: store, now: context.date)
+            let model = UIPerf.measure("panel.model") { Self.model(store: store, now: context.date) }
             BrimPanelView(model: model,
-                          layout: BrimSettingsPrefs.shared.panelLayout,
                           used: BrimSettingsPrefs.shared.displayMode == .used,
                           actions: Self.actions(copying: model, screenWidth: hostScreen()?.visibleFrame.width),
                           maxHeight: (hostScreen()?.visibleFrame.height ?? 900) - 40,
                           screenWidth: hostScreen()?.visibleFrame.width,
                           onContentSize: onContentSize,
                           prompt: BrimResetUseStore.shared.prompt.map { ($0.accountID, $0.kind) },
-                          refreshing: store.isRefreshing,
+                          refreshing: store.isUserRefreshing,
                           usageContent: { width, height in
                               AnyView(BrimUsageView(store: .shared, width: width, maxHeight: height))
                           },
@@ -34,7 +33,10 @@ struct BrimPanelHost: View {
         var model = BrimPanelModel.make(snapshot: store.publishedSnapshot, readFailed: false,
                                         loaded: store.publishedOnce, now: now,
                                         claudeResets: BrimClaudeResetStore.shared.panelInput(for: store.publishedSnapshot),
-                                        resetUses: BrimResetUseStore.shared.uses, format: format)
+                                        resetUses: BrimResetUseStore.shared.uses, format: format,
+                                        offline: RefreshConditions.shared.offline,
+                                        staleAfter: BrimPanelModel.staleAfter(
+                                            refreshMinutes: SettingsStore.shared.refreshIntervalMinutes))
         // The login verdict lives in LoginStatusStore, not in the snapshot: the same answer the
         // card chips and the expiry notification read. A status-page incident on the provider's
         // watched parts rides along on every card whose read failed (ServiceStatusStore).
@@ -70,8 +72,7 @@ struct BrimPanelHost: View {
         var actions = baseActions
         if let model, model.body == .accounts {
             actions.copyImage = {
-                PanelSnapshot.copy(model: model, layout: BrimSettingsPrefs.shared.panelLayout,
-                                   used: BrimSettingsPrefs.shared.displayMode == .used, screenWidth: screenWidth)
+                PanelSnapshot.copy(model: model, used: BrimSettingsPrefs.shared.displayMode == .used, screenWidth: screenWidth)
             }
         }
         actions.openStatusPage = { NSWorkspace.shared.open($0) }
@@ -95,7 +96,6 @@ struct BrimPanelHost: View {
             chooseReset: { BrimResetUseStore.shared.choose($0) },
             cancelReset: { BrimResetUseStore.shared.cancel() },
             useReset: { BrimResetUseStore.shared.confirm() },
-            setLayout: { BrimSettingsPrefs.shared.panelLayout = $0 },
             signIn: { RenewLoginStore.shared.renew(accountID: $0) })
     }
 

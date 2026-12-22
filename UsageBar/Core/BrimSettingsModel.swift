@@ -100,6 +100,9 @@ struct BrimFileProbe {
                 return .data(data)
             })
     }
+
+    /// For paths a background scan has already vetted: asks the disk nothing.
+    static var answered: BrimFileProbe { BrimFileProbe(exists: { _ in true }, read: { _ in .missing }) }
 }
 
 /// "~/.claude" for a path under the home directory.
@@ -123,9 +126,11 @@ struct BrimAccountsTable: Equatable {
         case error
         /// Live mode: the account is switched off (Monitor), so nothing was read for it.
         case notMonitored
+        /// Switched on, and no reading of it has landed yet.
+        case reading
     }
 
-    /// An account discovery found that the snapshot does not list (live mode: switched off).
+    /// An account discovery found, listed or not by the snapshot (switched off, or just switched on).
     struct Discovered: Equatable {
         var id: String
         var provider: String
@@ -188,28 +193,41 @@ struct BrimAccountsTable: Equatable {
 
     /// - Parameter discovered: live mode's whole account list; the ones the snapshot leaves out
     ///   (switched off) follow as not monitored. Empty in mirror mode.
+    /// - Parameter disabled: the accounts switched off, straight from the setting: the switch shows
+    ///   what was just chosen, not what the last published snapshot still lists.
     /// - Parameter strandedCodexAttempts: account ids whose folder holds another login's open
     ///   Codex reset attempt (`CodexConsumeCoordinator.strandedAttempt`).
     static func make(snapshot: UsageSnapshot?, folders: [URL], home: URL, probe: BrimFileProbe,
-                     discovered: [Discovered] = [], strandedCodexAttempts: Set<String> = []) -> BrimAccountsTable {
+                     discovered: [Discovered] = [], disabled: Set<String> = [],
+                     strandedCodexAttempts: Set<String> = []) -> BrimAccountsTable {
         let accounts = snapshot.map(BrimPanelModel.ordered) ?? []
         let names = BrimPanelModel.displayNames(accounts)
         let listed = Set(accounts.map(\.id))
         let rows = accounts.map { account in
             Row(id: account.id, provider: account.provider, name: names[account.id] ?? account.label,
-                plan: account.plan, folder: folder(account, home: home), login: login(account),
+                plan: account.plan, folder: folder(account, home: home),
+                login: disabled.contains(account.id) ? .notMonitored : login(account),
+                monitored: !disabled.contains(account.id),
                 strandedCodexAttempt: strandedCodexAttempts.contains(account.id))
         } + discovered.filter { !listed.contains($0.id) }.map { account in
             Row(id: account.id, provider: account.provider, name: account.label, plan: nil,
                 folder: account.home.map { brimTildePath($0, home: home) }
                     ?? (account.provider == "gemini" ? geminiFolder : nil)
                     ?? account.id.split(separator: ":").last.map { "~/" + $0 } ?? account.id,
-                login: .notMonitored, monitored: false,
+                login: disabled.contains(account.id) ? .notMonitored : .reading,
+                monitored: !disabled.contains(account.id),
                 strandedCodexAttempt: strandedCodexAttempts.contains(account.id))
         }
         let providers = BrimPanelModel.providerOrder.filter { p in rows.contains { $0.provider == p } }
             + Set(rows.map(\.provider)).subtracting(BrimPanelModel.providerOrder).sorted()
-        let groups = providers.map { p in Group(id: p, rows: rows.filter { $0.provider == p }) }
+        // In the order the accounts were found, so switching one off does not move its row away
+        // from under the pointer.
+        let found = Dictionary(discovered.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let groups = providers.map { p in
+            Group(id: p, rows: rows.enumerated().filter { $1.provider == p }
+                .sorted { (found[$0.element.id] ?? .max, $0.offset) < (found[$1.element.id] ?? .max, $1.offset) }
+                .map(\.element))
+        }
         let tracked = Set(rows.map(\.folder))
         let untracked = folders
             .filter { looksLikeAccount($0, probe: probe) }

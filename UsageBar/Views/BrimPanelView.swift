@@ -14,8 +14,6 @@ struct BrimPanelActions {
     var cancelReset: () -> Void = {}
     /// The card's "Use reset". nil: the button shows disabled.
     var useReset: (() -> Void)? = nil
-    /// The view menu's choices, saved by the host.
-    var setLayout: (BrimPanelLayout) -> Void = { _ in }
     /// A card's "Sign in again" for an account whose login was refused. nil: no button.
     var signIn: ((String) -> Void)? = nil
     /// Copy a picture of the accounts to the clipboard. nil: no button.
@@ -24,24 +22,21 @@ struct BrimPanelActions {
     var openStatusPage: (URL) -> Void = { _ in }
 }
 
-/// The UsageBar menu bar panel: a header (mark, name, update time, refresh, view menu, settings),
-/// one short line when the numbers are old or unreadable, the accounts as cards or a list, and
-/// Quit. Cards come in 1-4 columns (BrimPanelLayout sets the width); the list is one table. As tall
-/// as its content, the accounts scroll once they would not fit `maxHeight`.
+/// The UsageBar menu bar panel: a header (mark, name, update time, copy, refresh, settings), one
+/// short line when the numbers are old or unreadable, and a card per account. `BrimCardPacking`
+/// says how many columns and which card goes where, so the columns end together and no slot stays
+/// empty. As tall as its content, the accounts scroll once they would not fit `maxHeight`.
 struct BrimPanelView: View {
     let model: BrimPanelModel
-    var layout = BrimPanelLayout()
     var used = false
     var actions = BrimPanelActions()
     var maxHeight: CGFloat = 900
     /// The width of the screen the panel is on; caps the card columns. nil: no cap.
     var screenWidth: CGFloat? = nil
     var onContentSize: ((CGSize) -> Void)? = nil
-    /// Screenshots only: draw the view menu open over the panel.
-    var showsLayoutMenu = false
     /// The open confirm card: which account, which kind.
     var prompt: (accountID: String, kind: BrimPanelModel.ResetKind)? = nil
-    /// A refresh round is running (`UsageStore.isRefreshing`): the refresh button spins.
+    /// A round the user asked for is running (`UsageStore.isUserRefreshing`): the button spins.
     var refreshing = false
     /// The Usage tab's content for a width and the height it may take (BrimUsageView). nil: no
     /// tab switch, the accounts only (screenshots render the panel without the token scan).
@@ -56,7 +51,6 @@ struct BrimPanelView: View {
     private var tab: Tab { usageContent == nil ? .accounts : Tab(rawValue: tabRaw) ?? .accounts }
 
     @Environment(\.colorScheme) private var scheme
-    @State private var menuOpen = false
     /// Clicked and the round has not started yet: the button answers at once, not when the
     /// store's Task gets to run.
     @State private var refreshRequested = false
@@ -65,28 +59,26 @@ struct BrimPanelView: View {
     /// The store reported a round running since the click. State, not `refreshing`: a closure
     /// would read the copy of `refreshing` taken at click time.
     @State private var refreshSeenRunning = false
-    @State private var listHeight: CGFloat = 0
-    @State private var chromeTop: CGFloat = 0
-    @State private var chromeBottom: CGFloat = 0
+    /// The header with no notice under it, until the first layout reports the real height.
+    @State private var chromeTop: CGFloat = 44
 
     private var theme: BrimTheme { .of(scheme) }
     private var words: BrimPanelText { BrimPanelText(localize: L) }
-    private var columns: Int {
-        layout.columnCount(accounts: model.accountCount, screenWidth: screenWidth, widestRow: widestRow)
+    private var rows: [BrimPanelModel.Row] { model.groups.flatMap(\.rows) }
+    /// The height the accounts may take before they scroll.
+    private var room: CGFloat { max(160, maxHeight - chromeTop) }
+    private var packing: BrimCardPacking {
+        .best(rows.map(BrimCardPacking.Card.init), screenWidth: screenWidth, room: room)
     }
-    /// The most cards one section holds, which caps the columns (BrimPanelLayout.columnCount).
-    private var widestRow: Int {
-        model.sections(groupByProvider: layout.groupByProvider).map(\.rows.count).max() ?? model.accountCount
-    }
-    private var width: CGFloat {
-        let accounts = model.body == .accounts ? layout.panelWidth(accounts: model.accountCount, screenWidth: screenWidth,
-                                                                                widestRow: widestRow)
-            : BrimPanelLayout.singleCardWidth
+    private func width(_ packing: BrimCardPacking) -> CGFloat {
+        let accounts = model.body == .accounts ? packing.panelWidth : BrimCardPacking.singleColumnWidth
         return tab == .usage ? max(accounts, Self.usageWidth) : accounts
     }
     static let usageWidth: CGFloat = 600
 
     var body: some View {
+        let packing = packing
+        let width = width(packing)
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 header
@@ -96,7 +88,7 @@ struct BrimPanelView: View {
             if tab == .usage, let usageContent {
                 usageContent(width, max(200, maxHeight - chromeTop - 140))
             } else {
-                accountsArea
+                accountsArea(packing)
             }
         }
         .frame(width: width)
@@ -105,24 +97,11 @@ struct BrimPanelView: View {
         .foregroundStyle(theme.text)
         .font(.system(size: 13))
         .monospacedDigit()
-        .overlay(alignment: .topTrailing) {
-            if showsLayoutMenu {
-                BrimLayoutMenu(layout: layoutBinding)
-                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.hairline, lineWidth: 0.5))
-                    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
-                    .padding(.top, 44).padding(.trailing, 12)
-            }
-        }
         .background(GeometryReader { proxy in
             Color.clear
                 .onAppear { onContentSize?(proxy.size) }
                 .onChange(of: proxy.size) { _, size in onContentSize?(size) }
         })
-    }
-
-    private var layoutBinding: Binding<BrimPanelLayout> {
-        Binding(get: { layout }, set: { actions.setLayout($0) })
     }
 
     private func measure(_ write: @escaping (CGFloat) -> Void) -> some View {
@@ -174,12 +153,6 @@ struct BrimPanelView: View {
                 CopyImageButton(theme: theme, action: copyImage)
             }
             refreshButton
-            iconButton("square.grid.2x2", label: L("View"), action: { menuOpen.toggle() })
-                .popover(isPresented: $menuOpen, arrowEdge: .bottom) {
-                    BrimLayoutMenu(layout: layoutBinding)
-                        .background(theme.surface)
-                        .environment(\.colorScheme, scheme)
-                }
             iconButton("gearshape", label: L("Settings"), action: actions.openSettings)
     }
 
@@ -200,9 +173,9 @@ struct BrimPanelView: View {
         }
     }
 
-    /// Spins while a round runs (a click, or the timer's own) and shows a check for a moment after
-    /// a clicked round ends. A click during the timer's round still counts (the store queues a full
-    /// read behind it); a second click on the same request does nothing.
+    /// Spins while a clicked round runs, never for the timer's own, and shows a check for a moment
+    /// after it ends. A click during the timer's round still counts (the store reads what that round
+    /// has not, right behind it); a second click on the same request does nothing.
     private var refreshButton: some View {
         let busy = refreshing || refreshRequested
         return Button {
@@ -270,6 +243,8 @@ struct BrimPanelView: View {
                    text: L("Usage data unavailable."))
         case .stale(let minutes):
             notice(symbol: "clock", tint: theme.warn, text: words.stale(minutes))
+        case .offline(let last):
+            notice(symbol: "wifi.slash", tint: theme.warn, text: words.offline(last))
         case nil:
             EmptyView()
         }
@@ -291,25 +266,20 @@ struct BrimPanelView: View {
 
     // MARK: Accounts
 
-    @ViewBuilder private var accountsArea: some View {
+    @ViewBuilder private func accountsArea(_ packing: BrimCardPacking) -> some View {
         switch model.body {
         case .accounts:
-            let content = VStack(alignment: .leading, spacing: layout.arrangement == .cards ? 14 : 8) {
-                ForEach(model.sections(groupByProvider: layout.groupByProvider)) { section in
-                    switch layout.arrangement {
-                    case .cards: cardSection(section)
-                    case .list: listSection(section)
-                    }
-                }
+            let cardWidth = BrimCardPacking.cardWidth(columns: packing.columns.count)
+            let content = BrimCardColumns(packing: packing, cardWidth: cardWidth) {
+                ForEach(rows) { row in card(row) }
             }
-            .padding(EdgeInsets(top: 2, leading: layout.arrangement == .cards ? BrimPanelLayout.edge : 8,
-                                bottom: 6, trailing: layout.arrangement == .cards ? BrimPanelLayout.edge : 8))
-            let room = max(160, maxHeight - chromeTop - chromeBottom)
-            if listHeight > room {
-                ScrollView(.vertical) { content.background(measure { listHeight = $0 }) }
-                    .frame(height: room)
-            } else {
-                content.background(measure { listHeight = $0 })
+            .padding(EdgeInsets(top: 2, leading: BrimCardPacking.edge, bottom: BrimCardPacking.edge,
+                                trailing: BrimCardPacking.edge))
+            BrimRoomCap(room: room) {
+                ViewThatFits(in: .vertical) {
+                    content
+                    ScrollView(.vertical) { content }
+                }
             }
         case .loading:
             emptyState(L("Reading usage…"))
@@ -336,27 +306,6 @@ struct BrimPanelView: View {
             .padding(EdgeInsets(top: 24, leading: 16, bottom: 24, trailing: 16))
     }
 
-    private func providerName(_ id: String) -> String {
-        switch id {
-        case "claude": "Claude"
-        case "codex": "Codex"
-        default: id.capitalized
-        }
-    }
-
-    /// "Claude  3" over a provider's cards; nothing over the single ungrouped section.
-    @ViewBuilder private func sectionTitle(_ section: BrimPanelModel.Group) -> some View {
-        if section.id != "all" {
-            HStack(spacing: 6) {
-                BrimProviderMark(provider: section.id)
-                (Text(verbatim: providerName(section.id)).font(.system(size: 12, weight: .semibold))
-                + Text(verbatim: "  \(section.rows.count)").font(.system(size: 12)).foregroundColor(theme.text3))
-                .foregroundStyle(theme.text2)
-                .padding(.leading, 2)
-            }
-        }
-    }
-
     /// A card asking for a sign-in stays at full strength: its button is the thing to read.
     private func dimmed(_ row: BrimPanelModel.Row) -> Double {
         (model.dimmed || row.heldOver) && !row.needsSignIn ? 0.55 : 1
@@ -368,27 +317,37 @@ struct BrimPanelView: View {
         BrimPanelModel.windows(row)
     }
 
-    /// The card's limit rows: the provider's own groups when it reports them (Gemini: a title per
-    /// model family, then its 5-hour and weekly rows; no title when there is only one family),
-    /// otherwise model, 5 hours and weekly.
-    @ViewBuilder private func windowRows(_ row: BrimPanelModel.Row) -> some View {
-        if row.groups.isEmpty {
-            ForEach(Array(windows(row).enumerated()), id: \.offset) { _, item in
-                windowRow(item.0, item.1, item.2, spend: spend(row, item.0))
-            }
-        } else {
-            ForEach(Array(row.groups.enumerated()), id: \.offset) { _, group in
-                // One group needs no title: the card's name already says whose limits these are.
-                if row.groups.count > 1 {
-                Text(verbatim: group.name)
+    /// One line of a card's limits: a model family's name, or a window with its meter.
+    private enum LimitLine {
+        case title(String)
+        case window(BrimPanelModel.Window, BrimPanelModel.Cell, BrimPanelModel.ResetTime?, BrimPanelModel.WindowSpend?)
+    }
+
+    /// The card's limits: the provider's own groups when it reports them (Gemini: a title per
+    /// model family, then its 5-hour and weekly rows; no title when there is only one family, the
+    /// card's name already says whose limits these are), otherwise model, 5 hours and weekly.
+    private func limitLines(_ row: BrimPanelModel.Row) -> [LimitLine] {
+        guard !row.groups.isEmpty else {
+            return windows(row).map { .window($0.0, $0.1, $0.2, spend(row, $0.0)) }
+        }
+        return row.groups.flatMap { group in
+            (row.groups.count > 1 ? [LimitLine.title(group.name)] : [])
+                + group.lines.map { .window($0.window, $0.cell, $0.reset, nil) }
+        }
+    }
+
+    private func limits(_ row: BrimPanelModel.Row) -> some View {
+        ForEach(Array(limitLines(row).enumerated()), id: \.offset) { index, line in
+            if index > 0 { Spacer(minLength: 9) }
+            switch line {
+            case .title(let name):
+                Text(verbatim: name)
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text3)
                     .lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
-                }
-                ForEach(Array(group.lines.enumerated()), id: \.offset) { _, line in
-                    windowRow(line.window, line.cell, line.reset)
-                }
+            case .window(let window, let cell, let reset, let spend):
+                windowRow(window, cell, reset, spend: spend)
             }
         }
     }
@@ -399,29 +358,10 @@ struct BrimPanelView: View {
 
     // MARK: Cards
 
-    private func cardSection(_ section: BrimPanelModel.Group) -> some View {
-        let count = columns
-        let cardWidth = count == 1 ? BrimPanelLayout.singleCardWidth - 2 * BrimPanelLayout.edge
-            : BrimPanelLayout.cardWidth
-        let chunks = stride(from: 0, to: section.rows.count, by: count).map {
-            Array(section.rows[$0..<min($0 + count, section.rows.count)])
-        }
-        return VStack(alignment: .leading, spacing: 8) {
-            sectionTitle(section)
-            VStack(alignment: .leading, spacing: BrimPanelLayout.cardGap) {
-                ForEach(chunks.indices, id: \.self) { index in
-                    // Cards in one row share its height.
-                    HStack(alignment: .top, spacing: BrimPanelLayout.cardGap) {
-                        ForEach(chunks[index]) { row in card(row).frame(width: cardWidth) }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
+    /// One flat stack with a flexible gap between every two lines: when the card is stretched to
+    /// its column's end (BrimCardColumns) the room is shared by all of them, none left at the bottom.
     private func card(_ row: BrimPanelModel.Row) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BrimProviderMark(provider: row.provider)
                 nameText(row)
@@ -429,15 +369,9 @@ struct BrimPanelView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 statusMark(row)
             }
-            VStack(alignment: .leading, spacing: 9) {
-                windowRows(row)
-            }
-            // Gemini shows the balance when the CLI reports it.
-            if row.provider != "gemini" || row.credit != nil { creditRow(row) }
-            if let units = row.colabUnits { colabRow(units) }
-            refreshFailure(row)
-            resetArea(row)
-                .padding(.top, 2)
+            Spacer(minLength: 10)
+            limits(row)
+            extras(row)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -445,6 +379,35 @@ struct BrimPanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.hairline, lineWidth: 0.5))
         .opacity(dimmed(row))
         .help(row.name)
+    }
+
+    /// Under the limits: money, a failed read, resets. Each part brings its own gap, so a part
+    /// with nothing to say leaves none behind.
+    @ViewBuilder private func extras(_ row: BrimPanelModel.Row) -> some View {
+        // Gemini shows the balance when the CLI reports it.
+        if row.provider != "gemini" || row.credit != nil {
+            Spacer(minLength: 10)
+            creditRow(row)
+        }
+        if let units = row.colabUnits {
+            Spacer(minLength: 10)
+            colabRow(units)
+        }
+        if row.needsSignIn || row.refreshFailed {
+            Spacer(minLength: 10)
+            refreshFailure(row)
+        }
+        if hasResetArea(row) {
+            Spacer(minLength: 12)
+            resetArea(row)
+        }
+    }
+
+    /// Whether `resetArea` draws anything for this account.
+    private func hasResetArea(_ row: BrimPanelModel.Row) -> Bool {
+        prompt?.accountID == row.id || row.resetUse != nil || row.resetUnknown == .loginExpiring
+            || row.hasNoResetCredits || row.resetCredits?.note == .loginExpiring
+            || row.resetCredits?.lines.isEmpty == false
     }
 
     /// Label bold, then the plan and (for duplicate labels) the home folder, wrapping as one text.
@@ -596,10 +559,12 @@ struct BrimPanelView: View {
 
     private func creditRow(_ row: BrimPanelModel.Row) -> some View {
         let label = row.provider == "gemini" ? L("AI credits") : (row.credit?.codex != nil ? L("Credit") : L("Extra usage"))
-        return VStack(alignment: .leading, spacing: 6) {
+        // The label names the unit, so a credit balance is its number alone, like the Colab units.
+        let balance = row.credit?.codex.flatMap { $0.unlimited ? nil : $0.balance }.map(creditFormat.number)
+        return VStack(alignment: .leading, spacing: 9) {
             if row.provider == "claude" { consoleRows(row) }
             creditGrid(label: label,
-                       value: row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–",
+                       value: balance ?? row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–",
                        warning: row.credit?.spendLimitReached == true) {
                 // A disabled or unmetered credit still gets its track, empty, so every row lines up.
                 meter(BrimPanelModel.cell(row.credit?.remainingPercent(), format: creditFormat), height: 4)
@@ -635,7 +600,7 @@ struct BrimPanelView: View {
             state: store.state(for: row.id), mismatch: store.isDifferentAccount(row.id),
             locale: Locale(identifier: AppLocale.identifier),
             money: { creditFormat.money($0, currency: $1) })
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 9) {
             if display.action != .none {
                 HStack(spacing: UsageColumn.gap) {
                     usageLabel(L("Org credits"))
@@ -779,43 +744,6 @@ struct BrimPanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(tint)
-    }
-
-    // MARK: List
-
-    private func listSection(_ section: BrimPanelModel.Group) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                if section.id != "all" { BrimProviderMark(provider: section.id) }
-                Text(section.id == "all" ? L("Accounts") : providerName(section.id))
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.text2)
-            }
-            .padding(.horizontal, 8).padding(.vertical, 6)
-            ForEach(section.rows) { row in listRow(row) }
-        }
-    }
-
-    private func listRow(_ row: BrimPanelModel.Row) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: row.label)
-                    .font(.system(size: 13, weight: .medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let facts = [row.plan, row.home].compactMap({ $0 }).joined(separator: " · ").nilIfEmpty {
-                    Text(verbatim: facts).font(.system(size: 11)).foregroundStyle(theme.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            windowRows(row)
-            if row.provider != "gemini" || row.credit != nil { creditRow(row) }
-            if let units = row.colabUnits { colabRow(units) }
-            refreshFailure(row)
-            resetArea(row)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .opacity(dimmed(row))
-        .help(row.name)
     }
 
 }

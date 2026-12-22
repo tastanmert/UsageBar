@@ -63,6 +63,7 @@ extension StatusItemController {
         switch model.banner {
         case .unavailable: lines.append(L("Usage data unavailable."))
         case .stale(let minutes): lines.append(BrimPanelText(localize: L).stale(minutes))
+        case .offline(let last): lines.append(BrimPanelText(localize: L).offline(last))
         case nil: break
         }
         if let tightest = model.tightest { lines.append(tightestText(tightest)) }
@@ -93,6 +94,8 @@ extension StatusItemController {
             menu.addItem(Self.note(L("Usage data unavailable.")))
         } else if case .stale(let minutes) = model.banner {
             menu.addItem(Self.note(BrimPanelText(localize: L).stale(minutes)))
+        } else if case .offline(let last) = model.banner {
+            menu.addItem(Self.note(BrimPanelText(localize: L).offline(last)))
         }
         if let tightest = model.tightest {
             menu.addItem(Self.note(Self.tightestText(tightest)))

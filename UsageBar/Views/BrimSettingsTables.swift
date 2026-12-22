@@ -27,12 +27,9 @@ struct BrimAccountsPane: View {
         let table = data.accounts
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(String(format: L("%d accounts"), table.count))
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
-                    Text(L("Read by UsageBar. Order follows the panel."))
-                        .font(.system(size: 12)).foregroundStyle(theme.text2)
-                }
+                Text(String(format: L("%d accounts"), table.count))
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
+                    .frame(height: 24)
                 Spacer(minLength: 12)
                 Button(L("Scan for profiles"), action: actions.rescan)
                     .buttonStyle(BrimSettingsButtonStyle())
@@ -42,15 +39,15 @@ struct BrimAccountsPane: View {
                     .buttonStyle(BrimSettingsButtonStyle(prominent: true))
                     .disabled(actions.addAccount == nil)
             }
-            ForEach(table.untracked, id: \.self) { folder in
-                HStack(spacing: 4) {
-                    Text(verbatim: folder).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.text)
-                    Text(L("was found but is not monitored.")).font(.system(size: 12)).foregroundStyle(theme.text2)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(theme.surface2, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.hairline))
+            if !table.untracked.isEmpty {
+                (Text(L("Found but not monitored:")).foregroundColor(theme.text2) + Text(verbatim: " ")
+                    + Text(verbatim: table.untracked.joined(separator: ", ")).font(.system(size: 12, design: .monospaced)))
+                    .font(.system(size: 12)).foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .background(theme.surface2, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.hairline))
             }
             BrimSettingsCard {
                 header(theme)
@@ -61,30 +58,56 @@ struct BrimAccountsPane: View {
                 }
                 ForEach(table.groups) { group in
                     BrimSettingsDivider()
-                    HStack {
-                        Text(verbatim: BrimProviderName.of(group.id))
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.text2)
-                        Spacer(minLength: 8)
-                        // Antigravity keeps one Google login per Mac (GeminiProvider.swift).
-                        if group.id == "gemini" {
-                            Text(L("One Google sign-in per Mac"))
-                                .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
-                        }
-                    }
-                        .padding(.horizontal, 12).frame(height: 28)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(theme.surface2)
+                    groupHeader(group, theme)
                     ForEach(group.rows) { row in
                         BrimSettingsDivider()
                         accountRow(row, theme)
                     }
                 }
             }
-            Text(L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
-                .font(.system(size: 12)).foregroundStyle(theme.text2)
-                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Smart opens each new session on the account with the most quota left. Manual always uses the account you pick. Off leaves the choice to you."))
+                Text(L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
+            }
+            .font(.system(size: 12)).foregroundStyle(theme.text2)
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
         .brimSettingsPage()
+    }
+
+    /// The provider's name, and where its new sessions start: the mode, and with Manual the account
+    /// (`LaunchPolicyStore`, which the `usagebar` command reads).
+    private func groupHeader(_ group: BrimAccountsTable.Group, _ theme: BrimTheme) -> some View {
+        let policy = LaunchPolicyStore.shared
+        return HStack(spacing: 8) {
+            Text(verbatim: BrimProviderName.of(group.id))
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.text2)
+            Spacer(minLength: 8)
+            if group.id == "gemini" {
+                // Antigravity keeps one Google login per Mac (GeminiProvider.swift), so there is
+                // nothing to route between.
+                Text(L("One Google sign-in per Mac"))
+                    .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
+            } else {
+                Text(L("New sessions")).font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
+                if policy.mode(group.id) == .manual {
+                    Picker("", selection: Binding(
+                        get: { policy.policy(group.id).pinnedAccountID ?? "" },
+                        set: { if !$0.isEmpty { actions.pin(group.id, $0) } })) {
+                        if policy.policy(group.id).pinnedAccountID == nil { Text(L("Choose an account")).tag("") }
+                        ForEach(group.rows.filter(\.monitored)) { Text(verbatim: $0.name).tag($0.id) }
+                    }
+                    .labelsHidden().controlSize(.small).fixedSize()
+                    .accessibilityLabel(L("Account for new sessions"))
+                }
+                BrimSegmented(options: [(LaunchPolicyStore.Mode.auto, L("Smart")), (.manual, L("Manual")), (.off, L("Off"))],
+                              selection: Binding(get: { policy.mode(group.id) },
+                                                 set: { actions.setMode(group.id, $0) }))
+            }
+        }
+        .padding(.horizontal, 12).frame(height: 38)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.surface2)
     }
 
     private var emptyText: String {
@@ -280,6 +303,7 @@ struct BrimAccountsPane: View {
         case .heldOver: BrimStatusLabel(text: L("Held over"), tone: .warn)
         case .error: BrimStatusLabel(text: L("Read error"), tone: .warn)
         case .notMonitored: BrimStatusLabel(text: L("Not monitored"), tone: .outline)
+        case .reading: BrimStatusLabel(text: L("Reading…"), tone: .neutral)
         }
     }
 }
@@ -296,80 +320,88 @@ enum BrimProviderName {
 
 // MARK: - Integrations
 
-struct BrimIntegrationsPane: View {
+/// Settings > Advanced: each piece UsageBar installs, with its state and one button.
+struct BrimIntegrationsGroup: View {
     let report: BrimIntegrationsReport?
     @State private var refreshedReport: BrimIntegrationsReport?
     private var store: IntegrationsStore { .shared }
     @Environment(\.colorScheme) private var scheme
 
-    private enum Column {
-        static let status: CGFloat = 96
-        static let location: CGFloat = 180
-        /// Both buttons side by side ("Reinstall" and "Remove", the longest pair in Turkish), so a
-        /// row stays one line tall instead of stacking them.
-        static let action: CGFloat = 200
-    }
-
     var body: some View {
         let theme = BrimTheme.of(scheme)
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 8) {
             if !BuildVariant.ownsIntegrations {
                 BrimLiveModeNote(text: IntegrationsStore.buildFolderMessage)
             }
             if let error = store.lastError {
                 Text(error).font(.system(size: 12)).foregroundStyle(UsageBarColor.warning)
             }
-            BrimSettingsCard {
-                HStack(spacing: 12) {
-                    BrimColumnHeader(text: L("Integration")).frame(maxWidth: .infinity, alignment: .leading)
-                    BrimColumnHeader(text: L("Status")).frame(width: Column.status, alignment: .center)
-                    BrimColumnHeader(text: L("Location")).frame(width: Column.location, alignment: .leading)
-                    Color.clear.frame(width: Column.action)
-                }
-                .padding(.horizontal, 12).frame(height: 32)
+            BrimSettingsGroup(L("Integrations")) {
                 if let report = refreshedReport ?? report {
-                    ForEach(report.rows) { row in
+                    // Two to a line. An odd one out leaves its line to the note, not to a hole.
+                    let lines = stride(from: 0, to: report.rows.count, by: 2).map {
+                        Array(report.rows[$0..<min($0 + 2, report.rows.count)])
+                    }
+                    ForEach(lines.indices, id: \.self) { index in
+                        if index > 0 { BrimSettingsDivider() }
+                        HStack(spacing: 0) {
+                            integrationRow(lines[index][0], theme)
+                            theme.hairline.frame(width: 1)
+                            if lines[index].count > 1 { integrationRow(lines[index][1], theme) } else { note(theme) }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if report.rows.count.isMultiple(of: 2) {
                         BrimSettingsDivider()
-                        integrationRow(row, theme)
+                        note(theme)
                     }
                 } else {
-                    BrimSettingsDivider()
                     Text(L("Checking…")).font(.system(size: 12)).foregroundStyle(theme.text2)
                         .padding(.horizontal, 12).padding(.vertical, 14)
                 }
             }
-            Text(L("Existing settings of yours are preserved when you install."))
-                .font(.system(size: 12)).foregroundStyle(theme.text2)
-                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
-        .brimSettingsPage()
+    }
+
+    private func note(_ theme: BrimTheme) -> some View {
+        Text(L("Existing settings of yours are preserved when you install."))
+            .font(.system(size: 11)).foregroundStyle(theme.text2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func integrationRow(_ row: BrimIntegrationsReport.Row, _ theme: BrimTheme) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Self.title(row.kind)).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.text)
                 Text(Self.detail(row.kind)).font(.system(size: 11)).foregroundStyle(theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Self.status(row.status).frame(width: Column.status, alignment: .center)
-            Text(verbatim: row.location).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.text2)
-                .lineLimit(1).truncationMode(.middle).frame(width: Column.location, alignment: .leading)
-            HStack(spacing: 6) {
-                Button(L(row.status == .installed ? "Reinstall" : "Install")) {
-                    perform(row.kind, removing: false)
-                }
+            .help(row.location)
+            Group {
                 if row.status == .installed || hasReceipt(row.kind) {
-                    Button(L("Remove")) { perform(row.kind, removing: true) }
+                    Self.status(row.status)
+                    Menu {
+                        Button(L(row.status == .installed ? "Reinstall" : "Install")) { perform(row.kind, removing: false) }
+                        Button(L("Remove")) { perform(row.kind, removing: true) }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.text2)
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel(String(format: L("Actions for %@"), Self.title(row.kind)))
+                } else {
+                    if row.status == .unreadable { Self.status(row.status) }
+                    Button(L("Install")) { perform(row.kind, removing: false) }
+                        .buttonStyle(BrimSettingsButtonStyle())
                 }
             }
-            .buttonStyle(BrimSettingsButtonStyle())
             .disabled(!BrimFeatures.integrationInstall || !BuildVariant.ownsIntegrations
                       || store.cliElevationTask != nil)
-            .frame(width: Column.action, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 46)
+        .frame(maxWidth: .infinity)
     }
 
     private func hasReceipt(_ kind: BrimIntegrationsReport.Kind) -> Bool {
@@ -415,12 +447,16 @@ struct BrimIntegrationsPane: View {
     }
 
     private func refreshReport() {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let folders = accountWatchRoots(home: home)
-        refreshedReport = BrimIntegrationsReport.detect(home: home,
-            claudeHomes: folders.filter { !$0.lastPathComponent.hasPrefix(".codex") },
-            codexHomes: folders.filter { $0.lastPathComponent.hasPrefix(".codex") }, probe: .live,
-            antigravity: GeminiProvider.isAdded())
+        Task {
+            refreshedReport = await Task.detached(priority: .userInitiated) {
+                let home = FileManager.default.homeDirectoryForCurrentUser
+                let folders = accountWatchRoots(home: home)
+                return BrimIntegrationsReport.detect(home: home,
+                    claudeHomes: folders.filter { !$0.lastPathComponent.hasPrefix(".codex") },
+                    codexHomes: folders.filter { $0.lastPathComponent.hasPrefix(".codex") }, probe: .live,
+                    antigravity: GeminiProvider.isAdded())
+            }.value
+        }
     }
 
     static func title(_ kind: BrimIntegrationsReport.Kind) -> String {
@@ -453,35 +489,5 @@ struct BrimIntegrationsPane: View {
         case .notInstalled: BrimStatusLabel(text: L("Not installed"), tone: .outline)
         case .unreadable: BrimStatusLabel(text: L("Couldn't read"), tone: .warn)
         }
-    }
-}
-
-// MARK: - About
-
-struct BrimAboutPane: View {
-    let data: BrimSettingsData
-    var actions = BrimSettingsActions()
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let theme = BrimTheme.of(scheme)
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 16) {
-                BrimCupMark(fill: 0.68, ink: theme.text, liquid: theme.accentFill).frame(width: 52, height: 52)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: BrandPaths.displayName).font(.system(size: 20, weight: .semibold))
-                    Text(String(format: L("Version %@"), data.version)).font(.system(size: 13))
-                        .foregroundStyle(theme.text2).textSelection(.enabled)
-                }
-            }
-            BrimSettingsGroup(L("Data")) {
-                Text(L("UsageBar reads your accounts itself and publishes ~/.usagebar/snapshot.json. It writes to an account folder only when you add, sign in again or remove an account."))
-                    .font(.system(size: 12)).foregroundStyle(theme.text2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-            }
-        }
-        .frame(width: 560, alignment: .leading)
-        .brimSettingsPage()
     }
 }

@@ -319,13 +319,6 @@ struct BrimPanelModel: Equatable {
         }
     }
 
-    /// The groups the panel draws: one per provider, or every account in one untitled group
-    /// (id "all") when grouping by provider is off.
-    func sections(groupByProvider: Bool) -> [Group] {
-        guard !groupByProvider, !groups.isEmpty else { return groups }
-        return [Group(id: "all", rows: groups.flatMap(\.rows))]
-    }
-
     struct Tightest: Equatable {
         var accountID: String
         var accountName: String
@@ -340,6 +333,9 @@ struct BrimPanelModel: Equatable {
         case unavailable
         /// The snapshot is this many minutes old.
         case stale(minutes: Int)
+        /// No network path; the clock time of the reading on screen, nil with none yet. Said once
+        /// here in place of a failure on every card.
+        case offline(last: String?)
     }
 
     enum Body: Equatable {
@@ -378,10 +374,14 @@ struct BrimPanelModel: Equatable {
 
     var accountCount: Int { groups.reduce(0) { $0 + $1.rows.count } }
 
-    /// A snapshot older than this gets the "UsageBar data N min old" line and a dashed glyph. UsageBar
-    /// rewrites it every refresh round (1-15 min by its setting), so ten minutes is two missed
-    /// rounds at the default.
+    /// A snapshot older than this gets the "UsageBar data N min old" line and a dashed glyph.
     static let staleAfter: TimeInterval = 10 * 60
+
+    /// The same for a chosen refresh interval: two missed rounds, never under ten minutes. At 15
+    /// minutes a fixed ten called every reading old for the last third of its own interval.
+    static func staleAfter(refreshMinutes: Int) -> TimeInterval {
+        max(staleAfter, TimeInterval(refreshMinutes * 2 + 1) * 60)
+    }
 
     static let providerOrder = ["claude", "codex", "gemini"]
 
@@ -403,16 +403,19 @@ struct BrimPanelModel: Equatable {
     ///   - resetUses: resets being spent or just spent, by account id.
     static func make(snapshot: UsageSnapshot?, readFailed: Bool, loaded: Bool, now: Date,
                      claudeResets: [String: ClaudeResets] = [:], resetUses: [String: ResetUse] = [:],
-                     format: Format = Format()) -> BrimPanelModel {
+                     format: Format = Format(), offline: Bool = false,
+                     staleAfter: TimeInterval = BrimPanelModel.staleAfter) -> BrimPanelModel {
         guard let snapshot else {
             let body: Body = readFailed ? .noData : (loaded ? .noAccounts : .loading)
-            return BrimPanelModel(updated: nil, banner: readFailed ? .unavailable : nil, body: body,
+            return BrimPanelModel(updated: nil,
+                                  banner: readFailed ? .unavailable : offline ? .offline(last: nil) : nil, body: body,
                                   tightest: nil, groups: [],
                                   glyph: Glyph(kind: .empty, fill: 0, dashed: readFailed, text: nil),
                                   dimmed: readFailed)
         }
         let age = now.timeIntervalSince(snapshot.generatedAt)
         let banner: Banner? = readFailed ? .unavailable
+            : offline ? .offline(last: format.clock(snapshot.newestReading, now: now, dayless: true))
             : age > staleAfter ? .stale(minutes: Int(age / 60)) : nil
         let dimmed = banner != nil
         let names = displayNames(snapshot.accounts)
@@ -421,6 +424,7 @@ struct BrimPanelModel: Equatable {
             row(for: $0, name: names[$0.id] ?? $0.label, now: now, claudeResets: claudeResets[$0.id], format: format)
         }
         for index in rows.indices {
+            if offline { rows[index].refreshFailed = false }
             let use = resetUses[rows[index].id]
             rows[index].resetUse = use
             // Not while one is out for this account, nor from held-over numbers.
@@ -447,7 +451,7 @@ struct BrimPanelModel: Equatable {
             + Set(rows.map(\.provider)).subtracting(providerOrder).sorted()
         let groups = providers.map { provider in Group(id: provider, rows: rows.filter { $0.provider == provider }) }
         return BrimPanelModel(
-            updated: format.clock(snapshot.generatedAt, now: now, dayless: true),
+            updated: format.clock(snapshot.newestReading, now: now, dayless: true),
             banner: banner,
             body: rows.isEmpty ? .noAccounts : .accounts,
             tightest: makeTightest(ordered, names: names, now: now, format: format),
@@ -762,38 +766,18 @@ struct BrimPanelModel: Equatable {
         }
 
         func number(_ value: Double) -> String {
-            let formatter = NumberFormatter()
-            formatter.locale = locale
-            formatter.numberStyle = .decimal
-            formatter.maximumFractionDigits = 8
-            return formatter.string(from: NSNumber(value: value)) ?? String(value)
+            BrimFormatters.shared.number(value, fraction: 0...8, locale: locale) ?? String(value)
         }
 
         func money(_ amount: Double, currency: String) -> String {
-            let formatter = NumberFormatter()
-            formatter.locale = locale
-            formatter.numberStyle = .decimal
-            formatter.minimumFractionDigits = 2
-            formatter.maximumFractionDigits = 2
-            return (currency == "USD" ? "$" : currency + " ") + (formatter.string(from: NSNumber(value: amount)) ?? String(amount))
+            (currency == "USD" ? "$" : currency + " ")
+                + (BrimFormatters.shared.number(amount, fraction: 2...2, locale: locale) ?? String(amount))
         }
 
-        func dollars(_ cents: Double) -> String {
-            let number = NumberFormatter()
-            number.locale = locale
-            number.numberStyle = .decimal
-            number.minimumFractionDigits = 2
-            number.maximumFractionDigits = 2
-            return "$" + (number.string(from: NSNumber(value: cents / 100)) ?? String(cents / 100))
-        }
+        func dollars(_ cents: Double) -> String { money(cents / 100, currency: "USD") }
 
-        private func formatter(_ pattern: String) -> DateFormatter {
-            let formatter = DateFormatter()
-            formatter.calendar = calendar
-            formatter.timeZone = calendar.timeZone
-            formatter.locale = locale
-            formatter.dateFormat = pattern
-            return formatter
+        private func text(_ date: Date, _ pattern: String) -> String {
+            BrimFormatters.shared.date(date, pattern: pattern, calendar: calendar, locale: locale)
         }
 
         /// Day, hour and minute marks in the locale's language: "d h m" in English, "g sa dk" in
@@ -808,17 +792,17 @@ struct BrimPanelModel: Equatable {
         /// "Thu 09:00" ("Per 09:00") beyond it.
         func clock(_ date: Date, now: Date, dayless: Bool = false) -> String {
             let far = abs(date.timeIntervalSince(now)) >= 24 * 3600
-            return formatter(far && !dayless ? "EEE HH:mm" : "HH:mm").string(from: date)
+            return text(date, far && !dayless ? "EEE HH:mm" : "HH:mm")
         }
 
         func reading(_ date: Date, now: Date) -> String {
             // The year only when it is not this one: an hour-old reading from yesterday is "10 Dec 23:33".
             let pattern = calendar.isDate(date, inSameDayAs: now) ? "HH:mm"
                 : calendar.isDate(date, equalTo: now, toGranularity: .year) ? "d MMM HH:mm" : "d MMM yyyy HH:mm"
-            return formatter(pattern).string(from: date)
+            return text(date, pattern)
         }
 
-        func day(_ date: Date) -> String { formatter("d MMM").string(from: date) }
+        func day(_ date: Date) -> String { text(date, "d MMM") }
 
         /// "96%" in English, "%96" in Turkish: the one percentage spelling of the panel, the menu
         /// and Settings.
@@ -863,6 +847,45 @@ struct BrimPanelModel: Equatable {
             if minutes >= 24 * 60 { return span(minutes: minutes) }
             return "\(minutes / 60):\(String(format: "%02d", minutes % 60))"
         }
+    }
+}
+
+/// The panel's number and date formatters, built once per language, time zone and pattern. Building
+/// one costs far more than using it, and a drawn panel asks for several per row.
+private final class BrimFormatters: @unchecked Sendable {
+    static let shared = BrimFormatters()
+    private let lock = NSLock()
+    private var numbers: [String: NumberFormatter] = [:]
+    private var dates: [String: DateFormatter] = [:]
+
+    func number(_ value: Double, fraction: ClosedRange<Int>, locale: Locale) -> String? {
+        lock.lock(); defer { lock.unlock() }
+        let key = "\(locale.identifier)|\(fraction.lowerBound)|\(fraction.upperBound)"
+        let formatter = numbers[key] ?? {
+            let made = NumberFormatter()
+            made.locale = locale
+            made.numberStyle = .decimal
+            made.minimumFractionDigits = fraction.lowerBound
+            made.maximumFractionDigits = fraction.upperBound
+            numbers[key] = made
+            return made
+        }()
+        return formatter.string(from: NSNumber(value: value))
+    }
+
+    func date(_ date: Date, pattern: String, calendar: Calendar, locale: Locale) -> String {
+        lock.lock(); defer { lock.unlock() }
+        let key = "\(locale.identifier)|\(calendar.timeZone.identifier)|\(pattern)"
+        let formatter = dates[key] ?? {
+            let made = DateFormatter()
+            made.calendar = calendar
+            made.timeZone = calendar.timeZone
+            made.locale = locale
+            made.dateFormat = pattern
+            dates[key] = made
+            return made
+        }()
+        return formatter.string(from: date)
     }
 }
 
@@ -953,6 +976,10 @@ struct BrimPanelText {
     /// "Data 12 min old".
     func stale(_ minutes: Int) -> String {
         String(format: L("Data %d min old"), minutes)
+    }
+
+    func offline(_ last: String?) -> String {
+        last.map { String(format: L("No internet, last reading %@"), $0) } ?? L("No internet connection")
     }
 
     /// The card's reset line while a reset is being spent or just was: "Reset · 5 hours 100%" once

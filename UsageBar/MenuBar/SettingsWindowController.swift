@@ -30,6 +30,8 @@ final class SettingsWindowController {
     /// was - and the report that would recompute it never comes, precisely because nothing changed.
     /// Also the echo guard: a report of the height already reported is not a resize.
     private var reportedHeight: CGFloat = 0
+    /// The tab in front, kept because the view can name it before the window exists to be titled.
+    private var paneTitle: String?
 
     /// Restore-on-launch flag, mirroring MainWindowController: an update relaunch is quit +
     /// launch, and Settings is the LIKELIEST open window then (the update button lives in it).
@@ -103,13 +105,14 @@ final class SettingsWindowController {
                 store: .shared, settings: .shared, prefs: .shared,
                 onContentHeight: { [weak self] height in self?.applyContentHeight(height) },
                 onPaneSwitch: { [weak self] height, title in
+                    self?.paneTitle = title
                     self?.window?.title = title
                     self?.applyPaneSwitch(height)
                 }))
             hosting.sizingOptions = []   // manual sizing only - never a second authority
             let window = Self.makeWindow(hosting)
             // The title names the tab in front, as the design's toolbar window does.
-            window.title = BrimSettingsTab.general.title
+            window.title = paneTitle ?? BrimSettingsTab.general.title
             // Dev flavour says so in the title bar strip, top right over the pane, visible from
             // every pane and not just About: the panel header's own tag, as a titlebar accessory.
             if BuildVariant.isDev || OverlayApp.menuBarEditionText != nil {

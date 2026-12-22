@@ -41,6 +41,9 @@ struct BrimSettingsActions {
     var connectClaudeWeb: ((String) -> Void)?
     /// Gemini: sign out of `agy` and back in with another Google account, in Terminal.
     var switchAccount: ((String) -> Void)?
+    /// Where new sessions of a provider start: its mode, and with Manual the account.
+    var setMode: (_ provider: String, LaunchPolicyStore.Mode) -> Void = { _, _ in }
+    var pin: (_ provider: String, _ account: String) -> Void = { _, _ in }
 }
 
 /// One pane by tab.
@@ -54,10 +57,8 @@ struct BrimSettingsPane: View {
         switch tab {
         case .general: BrimGeneralPane(data: data, bindings: bindings, actions: actions)
         case .accounts: BrimAccountsPane(data: data, actions: actions)
-        case .routing: BrimRoutingPane(format: data.format)
         case .notifications: BrimNotificationsPane()
-        case .integrations: BrimIntegrationsPane(report: data.integrations)
-        case .about: BrimAboutPane(data: data, actions: actions)
+        case .advanced: BrimAdvancedPane(data: data, bindings: bindings, actions: actions)
         }
     }
 }
@@ -79,50 +80,29 @@ struct BrimGeneralPane: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 24) {
-            VStack(alignment: .leading, spacing: 20) {
-                BrimSettingsGroup(L("Menu bar")) {
-                    BrimSettingsRow(title: L("Content")) {
-                        BrimSegmented(options: [(BrimMenuBarText.glyph, L("Icon only")),
-                                                (.percent, L("Tightest limit")),
-                                                (.selected, L("Selected accounts"))],
-                                      selection: bindings.menuBarText)
-                    }
-                    if bindings.menuBarText.wrappedValue == .selected {
-                        selectedAccounts
-                    }
+        // The menu bar's group is the one that grows (the account table), so it has the full width
+        // and the two that never change size stand side by side under it.
+        VStack(alignment: .leading, spacing: 20) {
+            BrimSettingsGroup(L("Menu bar")) {
+                // The countdown it can show moves on its own; nothing else on the pane does.
+                TimelineView(.periodic(from: .now, by: 30)) { _ in preview.padding(12) }
+                BrimSettingsDivider()
+                BrimSettingsRow(title: L("Content")) {
+                    BrimSegmented(options: [(BrimMenuBarText.glyph, L("Icon only")),
+                                            (.percent, L("Tightest limit")),
+                                            (.selected, L("Selected accounts"))],
+                                  selection: bindings.menuBarText)
                 }
-                BrimSettingsGroup(L("Panel")) {
+                if bindings.menuBarText.wrappedValue == .selected {
+                    BrimSettingsDivider()
+                    selectedAccounts
+                }
+            }
+            HStack(alignment: .top, spacing: 24) {
+                BrimSettingsGroup(L("Display")) {
                     BrimSettingsRow(title: L("Percentages")) {
                         BrimSegmented(options: [(DisplayMode.remaining, L("Remaining")), (.used, L("Used"))],
                                       selection: bindings.displayMode)
-                    }
-                }
-                BrimSettingsGroup(L("Data")) {
-                    BrimSettingsRow(title: L("Refresh frequency")) {
-                        BrimSegmented(options: [(1, L("1 min")), (2, L("2 min")),
-                                                (5, L("5 min")), (15, L("15 min"))],
-                                      selection: bindings.refreshIntervalMinutes)
-                    }
-                    Text(L("Usage reads are checked at this interval."))
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                        .padding(.horizontal, 12).padding(.bottom, 8)
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Last refresh")) {
-                        Text(data.panel.updated ?? L("Not yet"))
-                            .font(.system(size: 12)).monospacedDigit()
-                            .frame(width: 76, alignment: .center)
-                        Button(L("Refresh now"), action: actions.refresh)
-                            .buttonStyle(BrimSettingsButtonStyle())
-                    }
-                }
-                BrimSettingsGroup(L("App")) {
-                    BrimSettingsRow(title: L("Language")) {
-                        Picker("", selection: bindings.language) {
-                            Text(L("System")).tag("")
-                            ForEach(Self.languages, id: \.self) { Text(verbatim: Self.languageName($0)).tag($0) }
-                        }
-                        .labelsHidden().fixedSize()
                     }
                     BrimSettingsDivider()
                     BrimSettingsRow(title: L("Appearance")) {
@@ -131,6 +111,15 @@ struct BrimGeneralPane: View {
                                       selection: bindings.appearance)
                     }
                     BrimSettingsDivider()
+                    BrimSettingsRow(title: L("Language")) {
+                        Picker("", selection: bindings.language) {
+                            Text(L("System")).tag("")
+                            ForEach(Self.languages, id: \.self) { Text(verbatim: Self.languageName($0)).tag($0) }
+                        }
+                        .labelsHidden().fixedSize()
+                    }
+                }
+                BrimSettingsGroup(L("App")) {
                     BrimLaunchAtLoginRow()
                     BrimSettingsDivider()
                     BrimHotKeyRow()
@@ -139,7 +128,6 @@ struct BrimGeneralPane: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            preview.frame(width: 268)
         }
         .brimSettingsPage()
     }
@@ -197,40 +185,27 @@ struct BrimGeneralPane: View {
         let text = glyph.text
         let segments = bindings.menuSelection.wrappedValue.segments(
             rows: data.panel.groups.flatMap(\.rows), used: bindings.displayMode.wrappedValue == .used, format: data.format)
-        let bestRow = data.panel.groups.flatMap(\.rows).first { $0.id == data.panel.tightest?.accountID }
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(L("Preview")).font(.system(size: 13, weight: .semibold)).padding(.horizontal, 4)
-            BrimSettingsCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    // A slice of the menu bar.
-                    HStack(spacing: 4) {
-                        if !BrimMenuBarText.showsCup(bindings.menuBarText.wrappedValue, segments: segments) {
-                            ViewThatFits(in: .horizontal) {
-                                menuPreview(segments, vertical: false)
-                                menuPreview(segments, vertical: true)
-                            }
-                        } else {
-                            Image(nsImage: BrimCup.templateImage(glyph)).renderingMode(.template)
-                            if bindings.menuBarText.wrappedValue != .selected, let text { Text(verbatim: text).font(.system(size: 12)).monospacedDigit() }
-                        }
-                    }
-                    .foregroundStyle(theme.text)
-                    .padding(.horizontal, 6).frame(minHeight: 22)
-                    .background(theme.text.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 6).frame(minHeight: 30)
-                    .background(theme.surface2, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.hairline))
-                    Text(L(bindings.displayMode.wrappedValue == .used ? "Used" : "Remaining"))
-                        .font(.system(size: 12)).foregroundStyle(theme.text2)
-                    if bindings.menuBarText.wrappedValue == .percent, let bestRow {
-                        Text(verbatim: bestRow.name).font(.system(size: 13, weight: .medium))
-                    }
+        let selected = !BrimMenuBarText.showsCup(bindings.menuBarText.wrappedValue, segments: segments)
+        // A slice of the menu bar.
+        return HStack(spacing: 4) {
+            if selected {
+                ViewThatFits(in: .horizontal) {
+                    menuPreview(segments, vertical: false)
+                    menuPreview(segments, vertical: true)
                 }
-                .padding(14)
+            } else {
+                Image(nsImage: BrimCup.templateImage(glyph)).renderingMode(.template)
+                if bindings.menuBarText.wrappedValue != .selected, let text {
+                    Text(verbatim: text).font(.system(size: 12)).monospacedDigit()
+                }
             }
-            perAccount(theme)
         }
+        .foregroundStyle(theme.text)
+        .frame(maxWidth: .infinity, minHeight: 30)
+        .padding(.horizontal, 10)
+        .background(theme.surface2, in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.hairline))
+        .accessibilityLabel(L("Preview"))
     }
 
     private func menuPreview(_ segments: [BrimMenuSelection.Segment], vertical: Bool) -> some View {
@@ -263,41 +238,6 @@ struct BrimGeneralPane: View {
         }
     }
 
-    @ViewBuilder
-    private func perAccount(_ theme: BrimTheme) -> some View {
-        let rows = data.panel.groups.flatMap(\.rows)
-        if !rows.isEmpty {
-            Text(L("Per account")).font(.system(size: 13, weight: .semibold)).padding(.horizontal, 4).padding(.top, 12)
-            BrimSettingsCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(rows) { row in
-                        HStack(spacing: 10) {
-                            Text(verbatim: row.name).font(.system(size: 12)).foregroundStyle(theme.text)
-                                .lineLimit(1).frame(width: 96, alignment: .leading)
-                            VStack(spacing: 3) {
-                                ForEach(Array(BrimPanelModel.windows(row).enumerated()), id: \.offset) { _, window in
-                                    bar(window.cell, theme)
-                                }
-                            }
-                        }
-                    }
-                    BrimSettingsDivider()
-                    Text(L("Windows: Fable, 5 hours, weekly.")).font(.system(size: 12)).foregroundStyle(theme.text2)
-                }
-                .padding(14)
-            }
-        }
-    }
-
-    private func bar(_ cell: BrimPanelModel.Cell, _ theme: BrimTheme) -> some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(theme.mutedFill)
-                Capsule().fill(theme.barFill(cell.level)).frame(width: proxy.size.width * cell.displayed(used: bindings.displayMode.wrappedValue == .used).fill)
-            }
-        }
-        .frame(height: 3)
-    }
 }
 
 /// A whole-percent slider that shows every step while dragged and writes once, on release, so a
@@ -378,73 +318,6 @@ struct BrimLaunchAtLoginRow: View {
         do { try LaunchAtLoginService.setRegistered(registered) } catch { thrown = error }
         failure = thrown.map { LaunchAtLoginFailure(wanted: registered, message: $0.localizedDescription) }
         refresh()
-    }
-}
-
-// MARK: - Routing
-
-struct BrimRoutingPane: View {
-    var format = BrimPanelModel.Format()
-    @Environment(\.colorScheme) private var scheme
-    private var store: LaunchPolicyStore { LaunchPolicyStore.shared }
-
-    var body: some View {
-        let theme = BrimTheme.of(scheme)
-        VStack(alignment: .leading, spacing: 20) {
-            // A build-tree copy never publishes state.json (LaunchPolicyStore.persist).
-            if !BuildVariant.ownsSharedChoices {
-                BrimLiveModeNote(text: L("This build does not save these settings; the installed app does."))
-            }
-            HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        BrimSettingsGroup(L("Account selection")) {
-                            modeRow("Claude", providerID: "claude")
-                            BrimSettingsDivider()
-                            modeRow("Codex", providerID: "codex")
-                        }
-                        Text(L("Smart opens each new session on the account with the most quota left. Manual always uses the account you pick. Off leaves the choice to you."))
-                            .font(.system(size: 12)).foregroundStyle(theme.text2)
-                            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                VStack(alignment: .leading, spacing: 20) {
-                    BrimSettingsGroup(L("Handoff safety")) {
-                        BrimSettingsRow(title: String(format: L("At most %d handoffs per %d min"),
-                                                      store.maxHandoffs, 10),
-                                        subtitle: L("Keeps a Claude session from jumping between accounts again and again.")) {
-                            Stepper("", value: Binding(get: { store.maxHandoffs },
-                                                       set: { store.setMaxHandoffs($0) }),
-                                    in: 1...9).labelsHidden()
-                        }
-                    }
-                    BrimSettingsGroup(L("Thresholds")) {
-                        BrimPercentSlider(title: L("Move a session when left drops below"),
-                                          subtitle: L("When the account runs this low, the Claude session continues on another account."),
-                                          format: format,
-                                          range: LaunchPolicyStore.Routing.defaultSwitchBelow...50,
-                                          value: store.switchBelow) { store.setSwitchBelow($0) }
-                        BrimSettingsDivider()
-                        BrimPercentSlider(title: L("Skip accounts with weekly left under"),
-                                          subtitle: L("New sessions do not start on an account whose weekly quota is nearly used up. Off skips none."),
-                                          format: format, range: 0...50,
-                                          value: store.skipWeeklyBelow) { store.setSkipWeeklyBelow($0) }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-        }
-        .brimSettingsPage()
-    }
-
-    private func modeRow(_ title: String, providerID: String) -> some View {
-        BrimSettingsRow(title: title) {
-            BrimSegmented(options: [(LaunchPolicyStore.Mode.auto, L("Smart")),
-                                    (.manual, L("Manual")), (.off, L("Off"))],
-                          selection: Binding(get: { store.mode(providerID) },
-                                             set: { store.setMode(providerID, $0) }))
-        }
     }
 }
 

@@ -5,17 +5,15 @@ import SwiftUI
 /// dot. Colours come from the panel's `BrimTheme`.
 
 enum BrimSettingsTab: String, CaseIterable, Identifiable {
-    case general, accounts, routing, notifications, integrations, about
+    case general, accounts, notifications, advanced
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: L("General")
         case .accounts: L("Accounts")
-        case .routing: L("Routing")
         case .notifications: L("Notifications")
-        case .integrations: L("Integrations")
-        case .about: L("About")
+        case .advanced: L("Advanced")
         }
     }
 
@@ -23,10 +21,8 @@ enum BrimSettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: "slider.horizontal.3"
         case .accounts: "person"
-        case .routing: "arrow.triangle.branch"
         case .notifications: "bell"
-        case .integrations: "powerplug"
-        case .about: "info.circle"
+        case .advanced: "gearshape.2"
         }
     }
 }

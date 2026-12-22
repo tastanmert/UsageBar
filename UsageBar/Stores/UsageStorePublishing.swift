@@ -15,7 +15,9 @@ extension UsageStore {
         // In live mode this is UsageBar's own snapshot, which `usagebar status --json` reads.
         guard BrimFeatures.liveProbes else { return }
         guard BuildVariant.publishesOwnState, !DemoUsage.isActive,
-              !lastPublishedAccounts.isEmpty else { return }
+              // Empty before the first round has nothing to say; empty after it means the last
+              // account was switched off, and the snapshot has to stop listing it.
+              !lastPublishedAccounts.isEmpty || publishedOnce else { return }
         let (fleet, fleetPools) = fleetForSnapshot()
         // Outside the gauge switch and for single-account providers too: this is the one number a
         // reader draws a provider's remaining from, not a pool the panel shows.

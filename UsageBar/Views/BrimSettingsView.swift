@@ -2,8 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The UsageBar settings window's root: toolbar tabs over one pane, the window title naming the tab.
-/// The Settings window's content in SettingsWindowController (the old panes stay in the
-/// tree, unreached). Sizing follows the old window's contract: every pane is measured while
+/// The Settings window's content in SettingsWindowController. Sizing follows the old window's contract: every pane is measured while
 /// collapsed, so a tab switch hands the window its new height in the same turn as the click.
 struct BrimSettingsView: View {
     let store: UsageStore
@@ -21,11 +20,12 @@ struct BrimSettingsView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        // Countdowns in the preview move between snapshot reads.
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let data = makeData(now: context.date)
-            VStack(spacing: 0) {
-                BrimSettingsTabBar(selection: $tab) { select($0) }
+        let data = UIPerf.measure("settings.data") { makeData(now: Date()) }
+        VStack(spacing: 0) {
+            BrimSettingsTabBar(selection: $tab) { select($0) }
+            // The window stops growing at the display's height (SettingsWindowController), so a pane
+            // past it scrolls: a long account list used to be cut off at the window's edge.
+            ScrollView(.vertical) {
                 ZStack(alignment: .top) {
                     ForEach(BrimSettingsTab.allCases) { item in
                         BrimSettingsPane(tab: item, data: data, bindings: bindings, actions: actions)
@@ -38,8 +38,11 @@ struct BrimSettingsView: View {
                             .clipped()
                     }
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            // A legacy scroller takes width from the page and pushes it off centre.
+            .scrollIndicators(.never)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(width: BrimSettingsMetrics.windowWidth)
         // The tab bar's colour runs up behind the transparent titlebar, the page's below it.
@@ -53,6 +56,7 @@ struct BrimSettingsView: View {
         // A language switch rebuilds the tree so every label re-localizes (see SettingsView).
         .id(settings.languageOverride ?? "system")
         .task {
+            select(tab)
             consumeAddAccountRequest()
             await rescan()
         }
@@ -97,10 +101,7 @@ struct BrimSettingsView: View {
             addAccount: addAccount,
             rename: { Self.rename($0, store: store) },
             signIn: { RenewLoginStore.shared.renew(accountID: $0) },
-            setMonitored: { id, on in
-                settings.setAccountEnabled(id, on)
-                Task { await store.refresh(userInitiated: true) }
-            },
+            setMonitored: { store.setMonitored($0, $1) },
             remove: { Self.remove($0, store: store) },
             clearCodexAttempt: { Self.clearCodexAttempt($0, store: store) },
             connectClaudeWeb: { id in
@@ -109,7 +110,24 @@ struct BrimSettingsView: View {
                     Task { await SubscriptionStore.shared.didConnectClaude(account: account) }
                 }
             },
-            switchAccount: { _ in RenewLoginStore.shared.switchAntigravityAccount() })
+            switchAccount: { _ in RenewLoginStore.shared.switchAntigravityAccount() },
+            setMode: { provider, mode in setMode(provider, mode) },
+            pin: { provider, id in pin(provider, id) })
+    }
+
+    /// Manual needs an account, so choosing it keeps the one picked before or takes the provider's
+    /// best one now, and the picker beside the switch changes it.
+    private func setMode(_ provider: String, _ mode: LaunchPolicyStore.Mode) {
+        let policy = LaunchPolicyStore.shared
+        policy.setMode(provider, mode)
+        guard mode == .manual, policy.policy(provider).pinnedAccountID == nil else { return }
+        let rows = BrimPanelHost.model(store: store).groups.first { $0.id == provider }?.rows ?? []
+        if let first = rows.first(where: \.isBest) ?? rows.first { pin(provider, first.id) }
+    }
+
+    private func pin(_ provider: String, _ id: String) {
+        LaunchPolicyStore.shared.pin(provider, accountID: id,
+                                     home: store.discoveredAccounts.first { $0.id == id }?.launchableHome)
     }
 
     private func consumeAddAccountRequest() {
@@ -163,8 +181,7 @@ struct BrimSettingsView: View {
         guard CentredAlert.run(alert) == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespaces)
         if name.isEmpty { settings.accountLabels[id] = nil } else { settings.accountLabels[id] = name }
-        store.republishSnapshot()
-        Task { await store.refresh(userInitiated: true) }
+        store.relabel(id)
     }
 
     /// The confirmed removal: the profile folder goes to the Trash.
@@ -180,7 +197,8 @@ struct BrimSettingsView: View {
                 body: L("UsageBar stops reading Gemini. Your Antigravity sign-in stays as it is."),
                 confirmTitle: L("Remove")) else { return }
             SettingsStore.shared.setEnabled(GeminiProvider.providerID, false)
-            Task { await store.refresh(userInitiated: true) }
+            store.withdraw(id)
+            Task { await store.refresh(userInitiated: true, scope: RefreshScope(accounts: [id])) }
             return
         }
         guard let home = account.launchHome else { return }
@@ -210,8 +228,10 @@ struct BrimSettingsView: View {
                       home: home, current: CodexIdentityBook.shared.identity(home: home)) != nil else { return nil }
             return account.id
         })
-        var accounts = BrimAccountsTable.make(snapshot: snapshot, folders: folders, home: home, probe: .live,
-                                              discovered: discovered, strandedCodexAttempts: strandedCodexAttempts)
+        // The disk was asked in `rescan`: this runs on every redraw, on the main thread.
+        var accounts = BrimAccountsTable.make(snapshot: snapshot, folders: folders, home: home, probe: .answered,
+                                              discovered: discovered, disabled: settings.disabledAccounts,
+                                              strandedCodexAttempts: strandedCodexAttempts)
         // The same chain the panel's hover asks (probe, this round's poll, then memory), so a
         // switched-off account keeps its address here too.
         let polled = Dictionary(store.accounts.map { ($0.id, $0.accountEmail) }, uniquingKeysWith: { a, _ in a })
@@ -246,7 +266,8 @@ struct BrimSettingsView: View {
             let folders = accountWatchRoots(home: home)
             let claude = folders.filter { !$0.lastPathComponent.hasPrefix(".codex") }
             let codex = folders.filter { $0.lastPathComponent.hasPrefix(".codex") }
-            return (folders, BrimIntegrationsReport.detect(home: home, claudeHomes: claude, codexHomes: codex,
+            let accounts = folders.filter { BrimAccountsTable.looksLikeAccount($0, probe: .live) }
+            return (accounts, BrimIntegrationsReport.detect(home: home, claudeHomes: claude, codexHomes: codex,
                                                            probe: .live, antigravity: GeminiProvider.isAdded()))
         }.value
         folders = result.0

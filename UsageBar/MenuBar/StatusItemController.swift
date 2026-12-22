@@ -122,7 +122,10 @@ final class StatusItemController: NSObject {
             }
         }
 
-        UsageStore.shared.onChange = { [weak self] in self?.updateButtonSoon() }
+        UsageStore.shared.onChange = { [weak self] in
+            self?.updateButtonSoon()
+            self?.preparePanelOnce()
+        }
         // The blocked dot is the one thing on this button that does not come from the quota
         // snapshot, so it needs its own reason to redraw: a session that starts waiting while
         // every window is closed is exactly the case the dot exists for (SessionRosterStore.swift
@@ -180,7 +183,10 @@ final class StatusItemController: NSObject {
             BrimClaudeResetStore.shared.tick()
             guard let anchorView = decoyAnchorViewForShow(button: button) else { return }
             takeForegroundForPopover()
-            popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
+            UIPerf.measure("panel.show") {
+                sizePopoverForShow()
+                popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
+            }
             // The real anchor is watched only to feed the decoy from it.
             watchRealAnchor()
             watchOutsidePresses()
@@ -191,6 +197,28 @@ final class StatusItemController: NSObject {
             // without this, the ring and the arrow keys come back with a popover merely reopened.
             window?.makeFirstResponder(nil)
         }
+    }
+
+    private var panelPrepared = false
+
+    /// Lay the panel out once, as soon as there are accounts to draw, so the first click of a launch
+    /// shows it instead of building it.
+    private func preparePanelOnce() {
+        guard !panelPrepared, UsageStore.shared.publishedSnapshot != nil, !popover.isShown else { return }
+        panelPrepared = true
+        DispatchQueue.main.async { [weak self] in
+            UIPerf.measure("panel.prepare") { self?.sizePopoverForShow() }
+        }
+    }
+
+    /// Give the popover its content's size before it is on screen. It used to open at the size it
+    /// last had and be corrected a turn later, which showed as a jump whenever the accounts, the
+    /// tab or a notice had changed since.
+    private func sizePopoverForShow() {
+        guard let size = popoverHost?.sizeThatFits(in: CGSize(width: 10_000, height: 10_000)),
+              size.width.isFinite, size.height.isFinite, size.width > 1, size.width < 5_000, size.height > 1,
+              ResizeAnchor.needsResize(from: popover.contentSize, to: size) else { return }
+        popover.contentSize = size
     }
 
     /// The global shortcut (GlobalHotKey): the same toggle a click on the item is.
@@ -208,7 +236,10 @@ final class StatusItemController: NSObject {
         // Delayed for the reason the status menu capture is: the button has no window at first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
             guard let anchorView = decoyAnchorViewForShow(button: button) else { return }
-            popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
+            UIPerf.measure("panel.show") {
+                sizePopoverForShow()
+                popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
+            }
         }
     }
 
@@ -305,6 +336,7 @@ final class StatusItemController: NSObject {
             // NSPopover animates contentSize changes with a springy bounce; for in-place content
             // changes (collapsing a provider's cards) the bounce reads as the popover "jumping".
             // Suppress the animation just for the resize - show/close keep theirs.
+            UIPerf.event(self.popover.isShown ? "panel.resize.shown" : "panel.resize.hidden")
             let animated = self.popover.animates
             self.popover.animates = false
             self.popover.contentSize = size

@@ -1,81 +1,178 @@
 import CoreGraphics
+import Foundation
 
-/// How the panel lays the accounts out: a list or cards, the card columns and
-/// whether providers get their own section. Chosen in the panel's view menu and in Settings >
-/// General; stored in UsageBar's own defaults (`BrimSettingsPrefs`). Pure, so tests/brimpanel pins
-/// the column rule and the widths.
-struct BrimPanelLayout: Equatable {
-    enum Arrangement: String, CaseIterable { case list, cards }
-    enum Columns: String, CaseIterable { case auto, one = "1", two = "2", three = "3", four = "4" }
-
-    var arrangement: Arrangement = .cards
-    var columns: Columns = .auto
-    var groupByProvider = true
-
-    enum Key {
-        static let arrangement = "brimPanelArrangement"
-        static let columns = "brimPanelColumns"
-        static let groupByProvider = "brimPanelGroupByProvider"
+/// Where the account cards go: how many columns the panel has, which card stands in which, and how
+/// far a short column is stretched so every column ends on the same line. Worked out from the
+/// accounts themselves, with nothing to choose: a fixed grid left half of a two-column panel empty
+/// under a provider with one account (one Claude, three Codex, one Gemini: four rows, three holes).
+/// Pure, so tests/brimpanel pins it.
+struct BrimCardPacking: Equatable {
+    struct Card: Equatable {
+        var provider: String
+        var height: CGFloat
     }
 
-    /// Reads the stored choices through `value` (a defaults lookup); anything missing or unknown
-    /// keeps its default.
-    static func load(_ value: (String) -> Any?) -> BrimPanelLayout {
-        var layout = BrimPanelLayout()
-        if let raw = value(Key.arrangement) as? String, let v = Arrangement(rawValue: raw) { layout.arrangement = v }
-        if let raw = value(Key.columns) as? String, let v = Columns(rawValue: raw) { layout.columns = v }
-        if let v = value(Key.groupByProvider) as? Bool { layout.groupByProvider = v }
-        return layout
-    }
+    /// Card indices, column by column, each read top to bottom.
+    var columns: [[Int]]
+    /// The tallest column.
+    var height: CGFloat
+    /// The most any one card grows to bring its column down to `height`.
+    var stretch: CGFloat
 
-    /// What `load` reads back.
-    var stored: [String: Any] {
-        [Key.arrangement: arrangement.rawValue, Key.columns: columns.rawValue,
-         Key.groupByProvider: groupByProvider]
-    }
+    static let empty = BrimCardPacking(columns: [], height: 0, stretch: 0)
 
-    // MARK: Columns and width
+    // MARK: Sizes
 
-    static let listWidth: CGFloat = 500
-    static let singleCardWidth: CGFloat = 400
+    static let singleColumnWidth: CGFloat = 400
     static let cardWidth: CGFloat = 300
-    static let cardGap: CGFloat = 12
+    static let gap: CGFloat = 12
     static let edge: CGFloat = 16
+    static let maxColumns = 4
+    /// A panel up to this tall is read at a glance; past it another column is worth the width.
+    static let comfortable: CGFloat = 560
 
-    /// Automatic: one column for one or two accounts, two up to six, three beyond.
-    static func autoColumns(accounts: Int) -> Int {
-        accounts <= 2 ? 1 : accounts <= 6 ? 2 : 3
+    /// The panel's width with this many card columns.
+    static func panelWidth(columns: Int) -> CGFloat {
+        columns <= 1 ? singleColumnWidth
+            : 2 * edge + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * gap
     }
 
-    /// The panel's width with `columns` card columns.
-    static func width(columns: Int) -> CGFloat {
-        columns <= 1 ? singleCardWidth : 2 * edge + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * cardGap
+    static func cardWidth(columns: Int) -> CGFloat {
+        columns <= 1 ? singleColumnWidth - 2 * edge : cardWidth
     }
 
-    /// The card columns actually drawn: the choice (or the automatic rule), cut down until the
-    /// panel fits `screenWidth` (nil leaves it). Always 1 in the list.
-    ///
-    /// `widestRow` is the most cards any one section holds (grouped by provider, a section is one
-    /// provider): more columns than that would only widen the panel around an empty slot, with
-    /// every section pushed off to one side.
-    func columnCount(accounts: Int, screenWidth: CGFloat?, widestRow: Int? = nil) -> Int {
-        guard arrangement == .cards else { return 1 }
-        var count: Int = switch columns {
-        case .auto: Self.autoColumns(accounts: accounts)
-        case .one: 1
-        case .two: 2
-        case .three: 3
-        case .four: 4
+    var panelWidth: CGFloat { Self.panelWidth(columns: columns.count) }
+
+    /// How far a card may be stretched on screen: all of what this arrangement counted on (five equal
+    /// accounts need over 100), with a little over it for a card a line taller than estimated. A card
+    /// that grew on its own (a reset being confirmed) does not pull its neighbours past it.
+    var stretchLimit: CGFloat { max(96, stretch + 24) }
+
+    // MARK: Choosing
+
+    /// The column count and the arrangement for these cards: the fewest columns that stay
+    /// comfortable to read, without stretching cards far and never wider than the screen.
+    /// `room` is the height the cards may take before they scroll.
+    static func best(_ cards: [Card], screenWidth: CGFloat? = nil, room: CGFloat = 900) -> BrimCardPacking {
+        guard !cards.isEmpty else { return .empty }
+        var best: (packing: BrimCardPacking, score: CGFloat)?
+        for count in 1...min(maxColumns, cards.count) {
+            if count > 1, let screenWidth, panelWidth(columns: count) > screenWidth - 24 { break }
+            let packing = pack(cards, columns: count)
+            let score = max(0, packing.height - min(comfortable, room)) + 3 * max(0, packing.height - room)
+                + 2 * packing.stretch + 40 * CGFloat(count - 1)
+            if best == nil || score < best!.score { best = (packing, score) }
         }
-        if let widestRow { count = min(count, max(1, widestRow)) }
-        if let screenWidth {
-            while count > 1, Self.width(columns: count) > screenWidth - 24 { count -= 1 }
-        }
-        return count
+        return best?.packing ?? .empty
     }
 
-    func panelWidth(accounts: Int, screenWidth: CGFloat?, widestRow: Int? = nil) -> CGFloat {
-        arrangement == .list ? Self.listWidth
-            : Self.width(columns: columnCount(accounts: accounts, screenWidth: screenWidth, widestRow: widestRow))
+    /// The best arrangement in exactly `count` columns: the lowest panel first, then the least
+    /// stretching, then a provider's accounts in one column. Cards keep their order inside a column
+    /// and columns stand in the order of their first card.
+    static func pack(_ cards: [Card], columns count: Int) -> BrimCardPacking {
+        let count = max(1, min(count, cards.count))
+        guard !cards.isEmpty else { return .empty }
+        guard count > 1 else { return measured([Array(cards.indices)], cards) }
+        return cards.count <= 9 ? exhaustive(cards, count) : greedy(cards, count)
+    }
+
+    private static func measured(_ columns: [[Int]], _ cards: [Card]) -> BrimCardPacking {
+        let heights = columns.map { column in
+            column.reduce(0) { $0 + cards[$1].height } + gap * CGFloat(max(0, column.count - 1))
+        }
+        let tallest = heights.max() ?? 0
+        let stretch = zip(columns, heights).map { ($0.isEmpty ? 0 : (tallest - $1) / CGFloat($0.count)) }.max() ?? 0
+        return BrimCardPacking(columns: columns, height: tallest, stretch: stretch)
+    }
+
+    private static func cost(_ packing: BrimCardPacking, _ cards: [Card]) -> CGFloat {
+        var seats: [String: Set<Int>] = [:]
+        for (column, members) in packing.columns.enumerated() {
+            for card in members { seats[cards[card].provider, default: []].insert(column) }
+        }
+        let splits = seats.values.reduce(0) { $0 + $1.count - 1 }
+        return packing.height + packing.stretch + 16 * CGFloat(splits)
+    }
+
+    /// Every way to split up to nine cards (at most 7,770), each split tried once.
+    private static func exhaustive(_ cards: [Card], _ count: Int) -> BrimCardPacking {
+        var seats = Array(repeating: 0, count: cards.count)
+        var best: (packing: BrimCardPacking, cost: CGFloat)?
+        func place(_ index: Int, used: Int) {
+            guard count - used <= cards.count - index else { return }  // every column gets a card
+            guard index < cards.count else {
+                var columns = Array(repeating: [Int](), count: count)
+                for (card, column) in seats.enumerated() { columns[column].append(card) }
+                let packing = measured(columns, cards)
+                let cost = cost(packing, cards)
+                if best == nil || cost < best!.cost - 0.01 { best = (packing, cost) }
+                return
+            }
+            for column in 0...min(used, count - 1) {
+                seats[index] = column
+                place(index + 1, used: max(used, column + 1))
+            }
+        }
+        place(0, used: 0)
+        return best!.packing
+    }
+
+    /// Past nine cards: each to the shortest column so far, then single moves and swaps while they help.
+    private static func greedy(_ cards: [Card], _ count: Int) -> BrimCardPacking {
+        var seats = [Int]()
+        var heights = Array(repeating: CGFloat(0), count: count)
+        for card in cards {
+            let column = heights.indices.min { heights[$0] < heights[$1] }!
+            seats.append(column)
+            heights[column] += card.height + gap
+        }
+        func packing(_ seats: [Int]) -> BrimCardPacking? {
+            var columns = Array(repeating: [Int](), count: count)
+            for (card, column) in seats.enumerated() { columns[column].append(card) }
+            guard columns.allSatisfy({ !$0.isEmpty }) else { return nil }
+            return measured(columns.sorted { $0[0] < $1[0] }, cards)
+        }
+        var current = packing(seats)!, currentCost = cost(current, cards)
+        for _ in 0..<cards.count {
+            var improved = false
+            func attempt(_ next: [Int]) {
+                guard let candidate = packing(next) else { return }
+                let candidateCost = cost(candidate, cards)
+                if candidateCost < currentCost - 0.01 {
+                    (seats, current, currentCost, improved) = (next, candidate, candidateCost, true)
+                }
+            }
+            for card in cards.indices {
+                for column in 0..<count where column != seats[card] {
+                    var next = seats; next[card] = column; attempt(next)
+                }
+                for other in cards.indices where other > card && seats[other] != seats[card] {
+                    var next = seats; next.swapAt(card, other); attempt(next)
+                }
+            }
+            if !improved { break }
+        }
+        return current
+    }
+}
+
+extension BrimCardPacking.Card {
+    /// How tall an account's card stands, from what the account holds: the rows it always shows.
+    /// What comes and goes on a card (a failed read, a reset being confirmed) is left out on
+    /// purpose, or opening one would send the cards to other columns under the pointer.
+    init(_ row: BrimPanelModel.Row) {
+        let line: CGFloat = 16, small: CGFloat = 14
+        var height: CGFloat = 28 + line  // the padding and the name
+        let titles = row.groups.count > 1 ? row.groups.count : 0
+        let limits = row.groups.isEmpty ? BrimPanelModel.windows(row).count
+            : row.groups.reduce(0) { $0 + $1.lines.count }
+        height += 10 + CGFloat(limits) * line + CGFloat(titles) * small + CGFloat(max(0, limits + titles - 1)) * 9
+        let credits = (row.provider == "claude" ? 2 : row.provider == "gemini" && row.credit == nil ? 0 : 1)
+            + row.promotions.count
+        if credits > 0 { height += 10 + CGFloat(credits) * line + CGFloat(credits - 1) * 9 }
+        if row.colabUnits != nil { height += 10 + line }
+        let resets = row.hasNoResetCredits ? 1 : row.resetCredits?.lines.count ?? 0
+        if resets > 0 { height += 12 + CGFloat(resets) * small + CGFloat(resets - 1) * 6 }
+        self.init(provider: row.provider, height: height)
     }
 }

@@ -125,6 +125,59 @@ check("A10 live accounts go first, the rest keep discovery order",
       ProbeCadence.ordered([account("a"), account("b"), account("c")], live: ["c"]).map(\.id)
           == ["c", "a", "b"])
 
+// MARK: - What a round is asked to read (RefreshScope)
+
+let since = now.addingTimeInterval(-30)
+let click = RefreshScope(unlessReadSince: since)
+check("S1 a click during a round leaves what that round just read alone, and reads the rest",
+      !click.reads("a", previous: row(readAgo: 10)) && click.reads("a", previous: row(readAgo: 60))
+          && click.reads("a", previous: nil))
+check("S2 …but a reading that did not land is asked for again", {
+    var failedNow = row(readAgo: 10); failedNow.lastRefreshFailed = true
+    var erroredNow = row(readAgo: 10); erroredNow.error = "x"
+    return click.reads("a", previous: failedNow) && click.reads("a", previous: erroredNow)
+}())
+let one = RefreshScope(accounts: ["a"]), other = RefreshScope(accounts: ["b"])
+check("S3 a scoped request reads its account only, even one read a second ago",
+      one.reads("a", previous: row(readAgo: 1)) && !one.reads("b", previous: nil))
+check("S4 two scoped requests merge to both accounts", one.merged(with: other).accounts == ["a", "b"])
+check("S5 anything merged with a full request is full",
+      one.merged(with: .all) == .all && click.merged(with: .all) == .all && RefreshScope.all.merged(with: one) == .all)
+check("S6 a click merged with a scoped request reads everything: neither limit covers the other",
+      click.merged(with: one) == .all)
+check("S7 two clicks keep the later moment",
+      click.merged(with: RefreshScope(unlessReadSince: now)).unlessReadSince == now)
+
+// MARK: - A provider that is down (ProviderOutage)
+
+check("O1 the wait doubles from one minute and stops at eight",
+      (0...6).map(ProviderOutage.wait(streak:)) == [0, 60, 120, 240, 480, 480, 480])
+check("O2 every account failing holds the provider, one good reading does not", {
+    var outage = ProviderOutage()
+    outage.note("codex", read: 3, failed: 2, now: now)
+    let partly = outage.holds("codex", now: now)
+    outage.note("codex", read: 3, failed: 3, now: now)
+    return !partly && outage.holds("codex", now: now.addingTimeInterval(30))
+        && !outage.holds("codex", now: now.addingTimeInterval(56)) && !outage.holds("claude", now: now)
+}())
+check("O3 the second failure in a row waits two minutes, a success ends it, an empty round changes nothing", {
+    var outage = ProviderOutage()
+    outage.note("codex", read: 1, failed: 1, now: now)
+    outage.note("codex", read: 1, failed: 1, now: now)
+    outage.note("codex", read: 0, failed: 0, now: now)
+    let held = outage.holds("codex", now: now.addingTimeInterval(110))
+    outage.note("codex", read: 1, failed: 0, now: now)
+    return held && !outage.holds("codex", now: now)
+}())
+do {
+    let source = try! String(contentsOfFile: "UsageBar/Stores/UsageStore.swift", encoding: .utf8)
+    check("O4 a clock's round needs an awake, online Mac and never lines up behind a running one",
+          source.contains("if trigger?.isClock == true {")
+              && source.contains("guard RefreshConditions.shared.allowsBackgroundReads || DemoUsage.isActive, !isRefreshing else { return }"))
+    check("O5 the network or the lid coming back forgets every outage",
+          source.contains("self?.outage = ProviderOutage()"))
+}
+
 // MARK: - One round
 
 /// Records which accounts were fetched and how many fetches were in flight at once.

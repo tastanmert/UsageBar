@@ -7,7 +7,7 @@ import Foundation
 ///
 /// So, the way CodexBar reads it (steipete/CodexBar docs/antigravity.md, "Read the official CLI
 /// status line offline"), the user may install `usagebar agy-statusline` as that command
-/// (Settings > Integrations, never on its own). It prints nothing, keeps Antigravity's own status
+/// (Settings > Advanced, never on its own). It prints nothing, keeps Antigravity's own status
 /// line (`stack_with_default`), and writes the plan and the address it belongs to under
 /// `~/.usagebar`, only when they change. The card shows the plan only while that address is the
 /// one `agy login --status` reports, so a switched account never wears the previous one's plan.

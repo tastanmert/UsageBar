@@ -87,7 +87,7 @@ expect(WelcomeCopy.stalledBody.contains("Terminal") && WelcomeCopy.stalledBody.c
 
 // MARK: success copy (G3)
 
-expect(["\(BrandPaths.cliName) claude", "\(BrandPaths.cliName) codex", "Settings > Integrations", "menu bar"].allSatisfy { WelcomeCopy.successBody.contains($0) },
+expect(["\(BrandPaths.cliName) claude", "\(BrandPaths.cliName) codex", "Settings > Advanced", "menu bar"].allSatisfy { WelcomeCopy.successBody.contains($0) },
        "the success page names the menu bar and how to start sessions with the command line tool")
 
 // MARK: failure copy (G8)

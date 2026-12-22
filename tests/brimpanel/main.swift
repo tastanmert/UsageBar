@@ -79,6 +79,15 @@ check(limited.groups.allSatisfy { group in group.rows.allSatisfy { !$0.isBest } 
 
 print("stale snapshot")
 let stale = model(BrimFixtures.normal(generatedMinutesAgo: 14))
+let offlineModel = BrimPanelModel.make(snapshot: BrimFixtures.normal(generatedMinutesAgo: 14), readFailed: false, loaded: true, now: now, offline: true)
+if case .offline(let last?) = offlineModel.banner {
+    check(!last.isEmpty && offlineModel.dimmed && offlineModel.groups.flatMap(\.rows).allSatisfy { !$0.refreshFailed },
+          "offline: one notice with the last reading's time, no failure on any card")
+} else { check(false, "offline: one notice with the last reading's time, no failure on any card") }
+check(BrimPanelModel.make(snapshot: nil, readFailed: false, loaded: false, now: now, offline: true).banner == .offline(last: nil),
+      "offline before the first reading says so without a time")
+check([1, 2, 5, 15].map { BrimPanelModel.staleAfter(refreshMinutes: $0) / 60 } == [10, 10, 11, 31],
+      "old data is two missed rounds of the chosen interval, never under ten minutes")
 check(stale.banner == .stale(minutes: 14) && stale.dimmed && stale.glyph.dashed && stale.glyph.text == "73%",
       "stale: banner with age, dimmed, dashed glyph keeps the last value")
 check(model(BrimFixtures.normal(generatedMinutesAgo: 9)).banner == nil, "nine minutes is still fresh")
@@ -236,41 +245,48 @@ check(!panelFields.contains("resetTotal") && !groupFields.contains { ["poolLeft"
 check(normal.groups.allSatisfy { $0.rows.filter(\.isBest).count <= 1 }, "at most one marked account per provider")
 
 print("layout")
-var layout = BrimPanelLayout()
-check(layout.arrangement == .cards && layout.columns == .auto && layout.groupByProvider,
-      "defaults: cards, automatic columns, grouped")
-check((1...2).allSatisfy { BrimPanelLayout.autoColumns(accounts: $0) == 1 }
-          && (3...6).allSatisfy { BrimPanelLayout.autoColumns(accounts: $0) == 2 }
-          && BrimPanelLayout.autoColumns(accounts: 7) == 3 && BrimPanelLayout.autoColumns(accounts: 12) == 3,
-      "automatic: 1 column up to 2 accounts, 2 up to 6, 3 beyond")
-check(layout.columnCount(accounts: 5, screenWidth: nil) == 2, "five accounts, automatic: 2 columns")
-check(layout.panelWidth(accounts: 1, screenWidth: nil) == 400, "one column is 400pt")
-check((640...700).contains(BrimPanelLayout.width(columns: 2)), "two columns 640-700pt (\(BrimPanelLayout.width(columns: 2)))")
-layout.columns = .four
-check(layout.columnCount(accounts: 2, screenWidth: nil) == 4, "a fixed choice ignores the account count")
-check(layout.columnCount(accounts: 9, screenWidth: 1280) == 3 && layout.columnCount(accounts: 9, screenWidth: 1000) == 3
-          && layout.columnCount(accounts: 9, screenWidth: 900) == 2,
-      "four columns drop until the panel fits the screen")
-check(BrimPanelLayout.width(columns: layout.columnCount(accounts: 9, screenWidth: 1440)) <= 1440 - 24, "never wider than the screen")
-check(layout.columnCount(accounts: 3, screenWidth: nil, widestRow: 2) == 2,
-      "grouped, a section of two caps four columns at two")
-check(layout.columnCount(accounts: 3, screenWidth: nil, widestRow: 1) == 1, "one card per section is one column")
-check(layout.panelWidth(accounts: 3, screenWidth: nil, widestRow: 2) == BrimPanelLayout.width(columns: 2),
-      "and the panel is as wide as those columns")
-layout.arrangement = .list
-check(layout.columnCount(accounts: 9, screenWidth: nil) == 1 && layout.panelWidth(accounts: 9, screenWidth: nil) == BrimPanelLayout.listWidth,
-      "the list is one column at the list width")
-let chosen = BrimPanelLayout(arrangement: .list, columns: .three, groupByProvider: false)
-let stored = chosen.stored
-check(BrimPanelLayout.load { stored[$0] } == chosen, "choices read back as stored")
-check(Set(stored.keys).allSatisfy { $0.hasPrefix("brimPanel") }, "stored under UsageBar's own brimPanel* keys")
-check(BrimPanelLayout.load { _ in nil } == BrimPanelLayout(), "nothing stored: defaults")
-check(BrimPanelLayout.load { ["brimPanelColumns": "7"][$0] } == BrimPanelLayout(), "junk: defaults")
-let flat = normal.sections(groupByProvider: false)
-check(flat.count == 1 && flat[0].id == "all" && flat[0].rows.count == 5 && !flat[0].weeklyOnly && flat[0].modelColumn == "Fable",
-      "grouping off: one section with every account")
-check(normal.sections(groupByProvider: true).map(\.id) == ["claude", "codex"], "grouping on: one section per provider")
-check(empty.sections(groupByProvider: false).isEmpty, "no accounts: no section")
+func cards(_ list: [(String, CGFloat)]) -> [BrimCardPacking.Card] { list.map { .init(provider: $0.0, height: $0.1) } }
+/// Heights the columns end at once each short one is stretched.
+func ends(_ p: BrimCardPacking, _ c: [BrimCardPacking.Card]) -> [CGFloat] {
+    p.columns.map { $0.reduce(0) { $0 + c[$1].height } + BrimCardPacking.gap * CGFloat($0.count - 1) }
+}
+let mine = cards([("claude", 168), ("codex", 148), ("codex", 168), ("codex", 148), ("gemini", 266)])
+let packed = BrimCardPacking.best(mine, screenWidth: 1800, room: 900)
+check(packed.columns == [[0, 4], [1, 2, 3]],
+      "one Claude, three Codex, one Gemini: Claude over Gemini, the Codex accounts beside them (\(packed.columns))")
+check(packed.height <= 560 && packed.stretch < 25, "and it is short and even (\(packed.height), stretch \(packed.stretch))")
+for count in 1...14 {
+    let list = cards((0..<count).map { ($0 < count / 3 ? "claude" : "codex", CGFloat([148, 168, 188, 266][$0 % 4])) })
+    for columns in 1...4 {
+        let p = BrimCardPacking.pack(list, columns: columns)
+        let wanted = min(columns, count)
+        check(p.columns.count == wanted && p.columns.allSatisfy { !$0.isEmpty }
+                  && p.columns.flatMap { $0 }.sorted() == Array(0..<count)
+                  && p.columns.allSatisfy { $0 == $0.sorted() }
+                  && p.columns.map { $0[0] } == p.columns.map { $0[0] }.sorted()
+                  && p.height == ends(p, list).max(),
+              "\(count) cards in \(wanted) columns: every card once, in order, no empty column")
+    }
+    let p = BrimCardPacking.best(list, screenWidth: 1280, room: 900)
+    check(p.panelWidth <= 1280 - 24, "\(count) cards: never wider than the screen")
+}
+check(BrimCardPacking.best(cards([("claude", 168)])).columns == [[0]]
+          && BrimCardPacking.best(cards([("claude", 168)])).panelWidth == 400, "one account: one card, 400pt")
+check(BrimCardPacking.best(cards([("claude", 168), ("codex", 148)])).columns.count == 1, "two accounts stay in one column")
+check(BrimCardPacking.best(cards(Array(repeating: ("codex", 148), count: 4))).columns == [[0, 1], [2, 3]],
+      "four equal accounts: two and two, read down then across")
+check(BrimCardPacking.best(cards(Array(repeating: ("codex", 148), count: 9)), screenWidth: 700, room: 900).columns.count == 2,
+      "a narrow screen caps the columns")
+for height in [121, 147, 171, 207, 243] as [CGFloat] {
+    let p = BrimCardPacking.best(cards(Array(repeating: ("codex", height), count: 5)), screenWidth: 1512, room: 815)
+    check(p.height <= 760, "five equal accounts of \(height): no one tall column (\(p.height))")
+    check(p.stretchLimit >= p.stretch, "and the short column is stretched all the way (\(p.stretch))")
+}
+check(BrimCardPacking.best([]) == .empty, "no accounts: nothing to place")
+let card = BrimCardPacking.Card(row(normal, "Backoffice")!)
+var confirming = row(normal, "Backoffice")!
+confirming.refreshFailed = true; confirming.resetUse = .working
+check(BrimCardPacking.Card(confirming) == card, "a failed read or a reset under way moves no card to another column")
 
 print("status menu figures")
 let menuWords = BrimPanelText(localize: { $0 })

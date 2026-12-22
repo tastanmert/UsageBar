@@ -70,7 +70,7 @@ store=UsageBar/Stores/UsageStore.swift
 
 echo "== M1: IO added to a View computed property"
 t=$(fresh m1)
-mutate "$t/$card" $'    private var width: CGFloat {\n' $'    private var width: CGFloat {\n        '"$probe"$'\n'
+mutate "$t/$card" $'    private var packing: BrimCardPacking {\n' $'    private var packing: BrimCardPacking {\n        '"$probe"$'\n'
 landed "$t/$card" "$probe"
 expect m1 red "$t" "$card"
 
@@ -82,7 +82,7 @@ expect m2 red "$t" "HostHealthMonitor.publish"
 
 echo "== M3: the same line as M1 inside Task.detached (control: must stay green)"
 t=$(fresh m3)
-mutate "$t/$card" $'    private var width: CGFloat {\n' $'    private var width: CGFloat {\n        Task.detached { '"$probe"$' }\n'
+mutate "$t/$card" $'    private var packing: BrimCardPacking {\n' $'    private var packing: BrimCardPacking {\n        Task.detached { '"$probe"$' }\n'
 landed "$t/$card" "$probe"
 expect m3 green "$t"
 

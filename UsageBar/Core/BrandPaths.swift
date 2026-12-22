@@ -27,7 +27,7 @@ enum BrandPaths {
     /// The command line tool's file name. The kernel names a process after its file, and the
     /// supervisor registry, reload and worktree teardown recognise supervisors by that name.
     static let cliName = "usagebar"
-    /// Where an installed CLI is linked (Settings > Integrations > command line tool).
+    /// Where an installed CLI is linked (Settings > Advanced > command line tool).
     static let cliLinkPath = "/usr/local/bin/" + cliName
 
     /// Prefix of every environment variable UsageBar sets or reads (`USAGEBAR_SUPERVISOR_PID`, ...).
@@ -83,7 +83,7 @@ enum BrimFeatures {
     /// the Keychain repair, the two binary updates and the Chrome step (BrimCLIGate.swift).
     static let cliWrites = true
     /// Shim, PATH block, Claude hooks, status line, MCP registration, Codex hooks, skill, prompt
-    /// command, completion and the CLI link, ON THE USER'S PRESS ONLY (Settings > Integrations or
+    /// command, completion and the CLI link, ON THE USER'S PRESS ONLY (Settings > Advanced or
     /// a CLI install verb). Each install writes into its own slot (status line, hooks, Codex hooks,
     /// MCP server, shell block) and backs the file up first
     /// (IntegrationsBackup). Nothing here runs at launch or on a timer: the self-heal, the

@@ -1,13 +1,15 @@
 # UsageBar
 
-UsageBar is a macOS menu bar app that shows the usage limits of your Claude and OpenAI Codex subscriptions. It lists every account on your Mac with its 5-hour, weekly and top-model windows, pools them into one budget per provider, and starts new Claude Code and Codex sessions on the account with the most quota left.
+UsageBar is a macOS menu bar app that shows the usage limits of your Claude and OpenAI Codex subscriptions, and of Google Gemini if you add it. It lists every account on your Mac with its 5-hour, weekly and top-model windows, pools them into one budget per provider, and starts new Claude Code and Codex sessions on the account with the most quota left.
 
-It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core for reading conversation transcripts). Usage is read through the official `claude` and `codex` command line tools, on your own paid subscriptions.
+It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core for reading conversation transcripts). Usage is read through the official `claude` and `codex` command line tools (Google's `agy` for Gemini), on your own paid subscriptions.
 
 ## What it does
 
-- **Every account side by side.** Each Claude and Codex login gets a card (or a list row) with its 5-hour, weekly and top-model windows, the time each one resets, and its credits.
+- **Every account side by side.** Each Claude and Codex login gets a card with its 5-hour, weekly and top-model windows, the time each one resets, and its credits. The panel picks its own columns, so the cards fill it whatever the number of accounts.
+- **Google Gemini.** Add it in Settings > Accounts to see each model group's 5-hour and weekly limits, your AI credits and, with Google's `colab` CLI signed in to the same account, your Colab compute units. It needs the Antigravity CLI (`agy`) 1.5.22 or later and covers the one Google account that CLI is signed in to.
 - **Menu bar mark.** An icon, the tightest limit, or the accounts and windows you pick, in Settings > General.
+- **Refresh.** Every 1, 2, 5 or 15 minutes. Reading stops while the Mac sleeps or is offline and picks up again by itself.
 - **Pools and an advisor.** `usagebar status` pools the accounts of one provider, estimates how long the pool lasts at your recent pace, and says whether that pace calls for another account.
 - **Smart launch.** `usagebar claude` and `usagebar codex` start a session on the account whose quota lasts best right now, weighing reset times as well as remaining percent. Each provider can be set to Smart, Manual (you pin an account) or Off.
 - **Handoff.** When an account hits its cap mid-conversation, the same conversation resumes on the next best account.
@@ -41,7 +43,7 @@ Requires macOS 14 or later, Apple Silicon or Intel.
 
 ### Updates
 
-UsageBar checks for new versions on its own and installs them in the background. You can turn that off, or check by hand, in Settings > About. You never need to download a DMG again after the first install.
+UsageBar checks for new versions on its own and installs them in the background. You can turn that off, or check by hand, in Settings > Advanced. You never need to download a DMG again after the first install.
 
 ## First run
 
@@ -54,7 +56,7 @@ Accounts come from two places:
 
 ## Integrations
 
-Settings > Integrations installs each piece with one click and removes it cleanly.
+Settings > Advanced installs each piece with one click and removes it cleanly.
 
 | Row | What it installs |
 | --- | --- |
@@ -112,7 +114,7 @@ To package a DMG, run `scripts/make-release.sh --unsigned` for a local test buil
 
 ## Privacy
 
-- Usage is read by running the official `claude` and `codex` CLIs. UsageBar does not proxy, share or resell access, and it does not log or send tokens.
+- Usage is read by running the official `claude` and `codex` CLIs, plus `agy` and `colab` if you added Gemini. UsageBar does not proxy, share or resell access, and it does not log or send tokens.
 - Reading a Claude login's expiry date means opening the local credential store briefly to extract the date. Only the date is kept.
 - After a sign-in that UsageBar drove, it marks Claude Code's first-run wizard as completed in that one config folder. It merges one key and never replaces the file.
 - The Usage tab reads the CLIs' local transcripts on your Mac. They never leave it.

@@ -8,6 +8,11 @@ import Foundation
 /// not name itself (the early-start nudge on wake and at the end of quiet hours, settings toggles).
 enum RefreshTrigger: String {
     case timer, retry, watcher, queued, user, other
+    /// The Mac woke or the network came back (RefreshConditions).
+    case resume
+
+    /// Started by a clock rather than by something that happened.
+    var isClock: Bool { self == .timer || self == .retry }
 }
 
 extension UsageStore {

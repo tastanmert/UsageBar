@@ -169,8 +169,11 @@ func runSettingsEditChecks(tmp: URL) throws {
 
     // MARK: Names an earlier build left in UserDefaults
 
-    let suiteName = "usagebar-legacy-\(UUID().uuidString)"
+    // One fixed name: an emptied domain keeps its file in ~/Library/Preferences, and a new name per
+    // run had left 46 of them on the machine by 2026-12-22.
+    let suiteName = "usagebar-legacy-test"
     let suite = UserDefaults(suiteName: suiteName)!
+    suite.removePersistentDomain(forName: suiteName)
     defer { suite.removePersistentDomain(forName: suiteName) }
     let pairs = LegacyIdentifierMigration.defaultsKeys.sorted { $0.key < $1.key }
     for (old, _) in pairs { suite.set("old:" + old, forKey: old) }

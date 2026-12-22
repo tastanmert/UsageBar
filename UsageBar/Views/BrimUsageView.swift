@@ -14,8 +14,6 @@ struct BrimUsageView: View {
     @AppStorage("brimUsageGroup") private var groupRaw = UsageBreakdown.Group.project.rawValue
     @AppStorage("brimUsageRange") private var rangeRaw = TokenStatsRange.sevenDays.rawValue
     @AppStorage("brimUsageMetric") private var metricRaw = Metric.cost.rawValue
-    @State private var hoveredDay: Int?
-    @State private var contentHeight: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
 
     enum Metric: String { case tokens, cost }
@@ -23,7 +21,6 @@ struct BrimUsageView: View {
     private var theme: BrimTheme { .of(scheme) }
     private var group: UsageBreakdown.Group { UsageBreakdown.Group(rawValue: groupRaw) ?? .project }
     private var range: TokenStatsRange { TokenStatsRange(rawValue: rangeRaw) ?? .sevenDays }
-    private var metric: Metric { Metric(rawValue: metricRaw) ?? .cost }
     private var locale: Locale { Locale(identifier: AppLocale.identifier) }
 
     var body: some View {
@@ -37,19 +34,17 @@ struct BrimUsageView: View {
             } else {
                 let content = VStack(alignment: .leading, spacing: 16) {
                     summary(usage)
-                    if usage.bars.count > 2 { chart(usage) }
+                    if usage.bars.count > 2 {
+                        BrimUsageChart(usage: usage, metricRaw: $metricRaw, theme: theme, locale: locale)
+                    }
                     rows(usage)
                     footnote(usage)
                 }
-                .background(GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { contentHeight = proxy.size.height }
-                        .onChange(of: proxy.size.height) { _, height in contentHeight = height }
-                })
-                if contentHeight > maxHeight {
-                    ScrollView(.vertical) { content }.frame(height: maxHeight).scrollIndicators(.never)
-                } else {
-                    content
+                BrimRoomCap(room: maxHeight) {
+                    ViewThatFits(in: .vertical) {
+                        content
+                        ScrollView(.vertical) { content }.scrollIndicators(.never)
+                    }
                 }
             }
         }
@@ -127,121 +122,6 @@ struct BrimUsageView: View {
         let digits = value > 0 && value < 0.1 ? 1 : 0
         let number = (value * 100).formatted(.number.precision(.fractionLength(digits)).locale(locale))
         return locale.language.languageCode?.identifier == "tr" ? "%" + number : number + "%"
-    }
-
-    // MARK: Chart
-
-    private func value(_ totals: UsageBreakdown.Totals) -> Double {
-        metric == .cost ? totals.cost : Double(totals.tokens)
-    }
-
-    private func label(_ totals: UsageBreakdown.Totals) -> String {
-        metric == .cost ? CostFormat.dollars(totals.cost) : TokenCount.short(totals.tokens, locale: locale)
-    }
-
-    /// A soft curve over the days: the shape of the range matters here more than any one bar, and
-    /// the exact value is one hover away.
-    private func chart(_ usage: UsageBreakdown) -> some View {
-        let hovered = usage.bars.first { $0.day == hoveredDay }
-        let peak = usage.bars.max { value($0.totals) < value($1.totals) }
-        let unit: Calendar.Component = usage.monthly ? .month : .day
-        let fill = LinearGradient(colors: [theme.accentFill.opacity(0.5), theme.accentFill.opacity(0.02)],
-                                  startPoint: .top, endPoint: .bottom)
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Group {
-                    if let hovered {
-                        Text(dayLabel(hovered.day, monthly: usage.monthly, long: true)).foregroundStyle(theme.text2)
-                            + Text(verbatim: "  ") + Text(label(hovered.totals)).foregroundStyle(theme.text)
-                    } else if let peak {
-                        Text(L("Busiest")).foregroundStyle(theme.text2)
-                            + Text(verbatim: "  \(dayLabel(peak.day, monthly: usage.monthly, long: true))  ").foregroundStyle(theme.text2)
-                            + Text(label(peak.totals)).foregroundStyle(theme.text)
-                    }
-                }
-                .font(.system(size: 11)).monospacedDigit().lineLimit(1)
-                Spacer(minLength: 8)
-                BrimQuietSegments(selection: $metricRaw, theme: theme, small: true, options: [
-                    (Metric.cost.rawValue, L("Cost")), (Metric.tokens.rawValue, L("Tokens")),
-                ])
-            }
-            Chart {
-                ForEach(usage.bars) { bar in
-                    AreaMark(x: .value("Day", Self.date(bar.day), unit: unit, calendar: Self.utc),
-                             y: .value("Value", value(bar.totals)))
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(fill)
-                    LineMark(x: .value("Day", Self.date(bar.day), unit: unit, calendar: Self.utc),
-                             y: .value("Value", value(bar.totals)))
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(theme.accentFill)
-                        .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                }
-                if let hovered {
-                    RuleMark(x: .value("Day", Self.date(hovered.day), unit: unit, calendar: Self.utc))
-                        .foregroundStyle(theme.text3.opacity(0.5))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                    PointMark(x: .value("Day", Self.date(hovered.day), unit: unit, calendar: Self.utc),
-                              y: .value("Value", value(hovered.totals)))
-                        .foregroundStyle(theme.accent)
-                        .symbolSize(36)
-                }
-            }
-            .chartYAxis(.hidden)
-            .chartYScale(domain: 0...(max(peak.map { value($0.totals) } ?? 1, 0.0001) * 1.08))
-            .chartXAxis {
-                AxisMarks(values: axisDays(usage).map(Self.date)) { mark in
-                    AxisValueLabel(centered: true) {
-                        if let date = mark.as(Date.self) {
-                            Text(dayLabel(Self.day(date), monthly: usage.monthly, long: false))
-                                .font(.system(size: 10)).foregroundStyle(theme.text3)
-                        }
-                    }
-                }
-            }
-            .chartOverlay { proxy in
-                Rectangle().fill(.clear).contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let point):
-                            let date: Date? = proxy.value(atX: point.x)
-                            hoveredDay = date.map(Self.day).flatMap { d in
-                                usage.monthly ? usage.bars.last { $0.day <= d }?.day
-                                    : usage.bars.min { abs($0.day - d) < abs($1.day - d) }?.day
-                            }
-                        case .ended:
-                            hoveredDay = nil
-                        }
-                    }
-            }
-            .frame(height: 92)
-        }
-    }
-
-    private static var utc: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }
-    /// A local day number as the UTC midnight that names it (the day numbers are already local).
-    static func date(_ day: Int) -> Date { Date(timeIntervalSince1970: TimeInterval(day) * 86_400) }
-    static func day(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / 86_400).rounded(.down)) }
-
-    /// At most about six labels, the last on today.
-    private func axisDays(_ usage: UsageBreakdown) -> [Int] {
-        let days = usage.bars.map(\.day)
-        let step = max(1, Int((Double(days.count) / 6).rounded(.up)))
-        return stride(from: days.count - 1, through: 0, by: -step).map { days[$0] }.reversed()
-    }
-
-    private func dayLabel(_ day: Int, monthly: Bool, long: Bool) -> String {
-        var style = Date.FormatStyle(locale: locale, timeZone: TimeZone(identifier: "UTC")!)
-        if monthly {
-            style = long ? style.month(.wide).year() : style.month(.abbreviated)
-        } else {
-            style = long ? style.day().month(.wide).weekday(.abbreviated) : style.day().month(.abbreviated)
-        }
-        return Self.date(day).formatted(style)
     }
 
     // MARK: Rows
@@ -376,6 +256,131 @@ struct BrimUsageView: View {
                 .font(.system(size: 11)).foregroundStyle(theme.text3)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// The curve over the days, with the day under the pointer. A view of its own so that following the
+/// pointer redraws the curve alone, not the figures and the table under it.
+private struct BrimUsageChart: View {
+    let usage: UsageBreakdown
+    @Binding var metricRaw: String
+    let theme: BrimTheme
+    let locale: Locale
+    @State private var hoveredDay: Int?
+
+    private var metric: BrimUsageView.Metric { .init(rawValue: metricRaw) ?? .cost }
+
+    private func value(_ totals: UsageBreakdown.Totals) -> Double {
+        metric == .cost ? totals.cost : Double(totals.tokens)
+    }
+
+    private func label(_ totals: UsageBreakdown.Totals) -> String {
+        metric == .cost ? CostFormat.dollars(totals.cost) : TokenCount.short(totals.tokens, locale: locale)
+    }
+
+    /// A soft curve over the days: the shape of the range matters here more than any one bar, and
+    /// the exact value is one hover away.
+    var body: some View {
+        let hovered = usage.bars.first { $0.day == hoveredDay }
+        let peak = usage.bars.max { value($0.totals) < value($1.totals) }
+        let unit: Calendar.Component = usage.monthly ? .month : .day
+        let fill = LinearGradient(colors: [theme.accentFill.opacity(0.5), theme.accentFill.opacity(0.02)],
+                                  startPoint: .top, endPoint: .bottom)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Group {
+                    if let hovered {
+                        Text(dayLabel(hovered.day, monthly: usage.monthly, long: true)).foregroundStyle(theme.text2)
+                            + Text(verbatim: "  ") + Text(label(hovered.totals)).foregroundStyle(theme.text)
+                    } else if let peak {
+                        Text(L("Busiest")).foregroundStyle(theme.text2)
+                            + Text(verbatim: "  \(dayLabel(peak.day, monthly: usage.monthly, long: true))  ").foregroundStyle(theme.text2)
+                            + Text(label(peak.totals)).foregroundStyle(theme.text)
+                    }
+                }
+                .font(.system(size: 11)).monospacedDigit().lineLimit(1)
+                Spacer(minLength: 8)
+                BrimQuietSegments(selection: $metricRaw, theme: theme, small: true, options: [
+                    (BrimUsageView.Metric.cost.rawValue, L("Cost")), (BrimUsageView.Metric.tokens.rawValue, L("Tokens")),
+                ])
+            }
+            Chart {
+                ForEach(usage.bars) { bar in
+                    AreaMark(x: .value("Day", Self.date(bar.day), unit: unit, calendar: Self.utc),
+                             y: .value("Value", value(bar.totals)))
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(fill)
+                    LineMark(x: .value("Day", Self.date(bar.day), unit: unit, calendar: Self.utc),
+                             y: .value("Value", value(bar.totals)))
+                        .interpolationMethod(.monotone)
+                        .foregroundStyle(theme.accentFill)
+                        .lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                }
+                if let hovered {
+                    RuleMark(x: .value("Day", Self.date(hovered.day), unit: unit, calendar: Self.utc))
+                        .foregroundStyle(theme.text3.opacity(0.5))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                    PointMark(x: .value("Day", Self.date(hovered.day), unit: unit, calendar: Self.utc),
+                              y: .value("Value", value(hovered.totals)))
+                        .foregroundStyle(theme.accent)
+                        .symbolSize(36)
+                }
+            }
+            .chartYAxis(.hidden)
+            .chartYScale(domain: 0...(max(peak.map { value($0.totals) } ?? 1, 0.0001) * 1.08))
+            .chartXAxis {
+                AxisMarks(values: axisDays(usage).map(Self.date)) { mark in
+                    AxisValueLabel(centered: true) {
+                        if let date = mark.as(Date.self) {
+                            Text(dayLabel(Self.day(date), monthly: usage.monthly, long: false))
+                                .font(.system(size: 10)).foregroundStyle(theme.text3)
+                        }
+                    }
+                }
+            }
+            .chartOverlay { proxy in
+                Rectangle().fill(.clear).contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let point):
+                            let date: Date? = proxy.value(atX: point.x)
+                            hoveredDay = date.map(Self.day).flatMap { d in
+                                usage.monthly ? usage.bars.last { $0.day <= d }?.day
+                                    : usage.bars.min { abs($0.day - d) < abs($1.day - d) }?.day
+                            }
+                        case .ended:
+                            hoveredDay = nil
+                        }
+                    }
+            }
+            .frame(height: 92)
+        }
+    }
+
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+    /// A local day number as the UTC midnight that names it (the day numbers are already local).
+    static func date(_ day: Int) -> Date { Date(timeIntervalSince1970: TimeInterval(day) * 86_400) }
+    static func day(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / 86_400).rounded(.down)) }
+
+    /// At most about six labels, the last on today.
+    private func axisDays(_ usage: UsageBreakdown) -> [Int] {
+        let days = usage.bars.map(\.day)
+        let step = max(1, Int((Double(days.count) / 6).rounded(.up)))
+        return stride(from: days.count - 1, through: 0, by: -step).map { days[$0] }.reversed()
+    }
+
+    private func dayLabel(_ day: Int, monthly: Bool, long: Bool) -> String {
+        var style = Date.FormatStyle(locale: locale, timeZone: TimeZone(identifier: "UTC")!)
+        if monthly {
+            style = long ? style.month(.wide).year() : style.month(.abbreviated)
+        } else {
+            style = long ? style.day().month(.wide).weekday(.abbreviated) : style.day().month(.abbreviated)
+        }
+        return Self.date(day).formatted(style)
     }
 }
 

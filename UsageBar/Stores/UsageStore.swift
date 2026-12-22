@@ -27,6 +27,9 @@ final class UsageStore {
     private(set) var hasDiscovered = false
     var arrivedThisLaunch: Set<String> = []  // B-1702, UsageStore+NewArrivals.swift
     private(set) var isRefreshing = false
+    /// A round the user asked for is running or waiting behind the current one: what the refresh
+    /// button spins for. The timer's own rounds do not turn it.
+    private(set) var isUserRefreshing = false
     private(set) var lastRefreshedAt: Date?
     /// Set only when a refresh produced at least one non-error account - drives the "updated …" header
     /// so it never reads fresh while everything actually failed.
@@ -70,7 +73,7 @@ final class UsageStore {
     /// The snapshot this store last published (`~/.usagebar/snapshot.json`), which the UsageBar
     /// panel, menu and settings draw from.
     private(set) var publishedSnapshot: UsageSnapshot?
-    /// Whether a snapshot has been published this launch.
+    /// Whether a snapshot has been published this launch, as opposed to shown from the last one.
     private(set) var publishedOnce = false
 
     private init() {
@@ -82,12 +85,20 @@ final class UsageStore {
         publishedOnce = true
     }
 
+    /// For the panel only, nothing published (UsageStore+PanelRows.swift).
+    func showInPanel(_ snapshot: UsageSnapshot) { publishedSnapshot = snapshot }
+
     func start() {
         // First launch counts as user-initiated: the app was just opened, so the one-time credential
         // prompt is expected here rather than on a later silent background tick.
+        Task { await showLastPublished() }
         Task { await refresh(userInitiated: true) }
         scheduleTimer()
         startAccountWatcher()
+        RefreshConditions.shared.start(onResume: { [weak self] in
+            self?.outage = ProviderOutage()
+            Task { await self?.refresh(userInitiated: false, trigger: .resume) }
+        })
     }
 
     /// Watches the provider config dirs so an account that finishes logging in shows up now rather
@@ -209,20 +220,46 @@ final class UsageStore {
         onChange?()
     }
 
-    /// Instantly restore the last-good rows of a just re-enabled provider, so Settings doesn't sit
-    /// on a blank group while the CLIs re-fetch (10-20s). The refresh right behind this call
-    /// overwrites them with live data.
-    func showCachedAccounts(providerID: String) {
-        let cached = lastGood.values.filter { usage in
-            usage.providerID == providerID
-                && SettingsStore.shared.isAccountEnabled(usage.id)
-                && !accounts.contains { $0.id == usage.id }
+    /// Settings > Accounts' Monitor switch: every surface follows at once, and only this account is
+    /// read. It used to wait for a full round, eight seconds and more with the switch standing the
+    /// other way.
+    func setMonitored(_ id: String, _ on: Bool) {
+        SettingsStore.shared.setAccountEnabled(id, on)
+        if !on {
+            withdraw(id)
+        } else if let cached = lastGood[id], !accounts.contains(where: { $0.id == id }) {
+            accounts = (accounts + [cached]).sorted {
+                ($0.providerID, $0.accountLabel) < ($1.providerID, $1.accountLabel)
+            }
+            lastPublishedAccounts.append(displayLabeled(cached))
+            republishSnapshot()
+            onChange?()
         }
-        guard !cached.isEmpty else { return }
-        accounts = (accounts + cached).sorted {
-            ($0.providerID, $0.accountLabel) < ($1.providerID, $1.accountLabel)
-        }
+        Task { await refresh(userInitiated: true, scope: RefreshScope(accounts: [id])) }
+    }
+
+    /// Take an account off every surface now, the published snapshot included.
+    func withdraw(_ id: String) {
+        lastPublishedAccounts.removeAll { $0.id == id }
+        lastLaunchHomes[id] = nil
+        hideAccounts { $0.id == id }
+        republishSnapshot()
+    }
+
+    /// The user renamed an account: nothing to read again, the published name changes.
+    func relabel(_ id: String) {
+        guard let index = lastPublishedAccounts.firstIndex(where: { $0.id == id }),
+              let fallback = accounts.first(where: { $0.id == id })?.accountLabel else { return }
+        lastPublishedAccounts[index].accountLabel =
+            SettingsStore.shared.displayLabel(accountID: id, fallback: fallback)
+        republishSnapshot()
         onChange?()
+    }
+
+    func displayLabeled(_ usage: AccountUsage) -> AccountUsage {
+        var copy = usage
+        copy.accountLabel = SettingsStore.shared.displayLabel(accountID: usage.id, fallback: usage.accountLabel)
+        return copy
     }
 
     /// A refresh requested while one is in flight runs right after it (coalesced to one). Without
@@ -235,6 +272,12 @@ final class UsageStore {
     /// makes the login probe skip its five-minute throttle; dropping the flag here left a
     /// just-renewed account wearing its red "Login expired" chip for the rest of that interval.
     private var queuedUserInitiated = false
+    /// …and reads what every one of them asked for (`RefreshScope.merged`).
+    private var queuedScope: RefreshScope?
+    /// When the running round began, so a click during it can skip what it has already read.
+    @ObservationIgnored private var roundStartedAt: Date?
+    /// Providers whose every account failed wait longer between tries (RefreshScope.swift).
+    @ObservationIgnored private var outage = ProviderOutage()
 
     /// When a click last forced a full read (`ProbeCadence.clickFloor`).
     @ObservationIgnored private var lastClickForcedAt: Date?
@@ -244,13 +287,22 @@ final class UsageStore {
     func refreshClicked(now: Date = Date()) async {
         let forced = ProbeCadence.clickForcesRead(lastForced: lastClickForcedAt, now: now)
         if forced { lastClickForcedAt = now }
-        await refresh(userInitiated: forced, trigger: .user)
+        isUserRefreshing = true
+        await refresh(userInitiated: forced, trigger: .user,
+                      scope: RefreshScope(unlessReadSince: isRefreshing ? roundStartedAt : nil))
     }
 
-    func refresh(userInitiated: Bool = false, trigger: RefreshTrigger? = nil) async {
+    func refresh(userInitiated: Bool = false, trigger: RefreshTrigger? = nil,
+                 scope: RefreshScope = .all) async {
+        // The clock's own rounds wait for the Mac to be awake and online, and do not line up behind
+        // a running one: it is reading the same accounts.
+        if trigger?.isClock == true {
+            guard RefreshConditions.shared.allowsBackgroundReads || DemoUsage.isActive, !isRefreshing else { return }
+        }
         guard !isRefreshing else {
             refreshQueued = true
             queuedUserInitiated = queuedUserInitiated || userInitiated
+            queuedScope = queuedScope?.merged(with: scope) ?? scope
             return
         }
         // Screenshot fixtures replace the whole poll: no CLI runs, no snapshot write (so a demo
@@ -274,11 +326,14 @@ final class UsageStore {
                                               displayMode: SettingsStore.shared.displayMode.rawValue))
             lastRefreshedAt = Date()
             lastSuccessfulRefreshAt = lastRefreshedAt
+            isUserRefreshing = false
             onChange?()
             return
         }
         isRefreshing = true
         let startedAt = Date()
+        roundStartedAt = startedAt
+        let previousRows = Dictionary(accounts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         landedRows = [:]
         // Everything below is captured BEFORE the awaits, so a removal landing mid-round has to be
         // filtered back out at the commit (AccountRemovals.swift).
@@ -309,6 +364,10 @@ final class UsageStore {
                 // signed-out account must not reach it even if it kept a home to be renewed at.
                 if let home = account.launchableHome { launchHomes[account.id] = home }
             }
+            // What this round was asked to read; the rest keep their rows (AccountRowCarry.swift).
+            // The launch homes above stay whole: the snapshot lists every account either way.
+            active = active.filter { scope.reads($0.id, previous: previousRows[$0.id]) }
+            if !userInitiated, trigger != .user, scope == .all, outage.holds(provider.id, now: startedAt) { active = [] }
             // Claude one probe at a time on its own cadence (a second beside a slow one), other
             // providers concurrently.
             rounds.append(.init(provider: provider, active: active,
@@ -319,6 +378,9 @@ final class UsageStore {
         // the next one starts beside it once it is slow (`ProbeCadence.lanes`).
         results = await ProbeCadence.fetchRounds(rounds, previous: accounts, userInitiated: userInitiated,
                                                  onResult: { [weak self] in await self?.landRow($0, round: round) })
+        for (provider, rows) in Dictionary(grouping: results, by: \.providerID) {
+            outage.note(provider, read: rows.count, failed: rows.filter { $0.error != nil }.count, now: Date())
+        }
         // An account the user removed while this round was out fetching: its home went to the Trash
         // after the discovery above read it, so everything this round holds about it is an echo.
         let removed = removals.removedIDs(inRound: round)
@@ -376,12 +438,7 @@ final class UsageStore {
         // Publish the non-secret snapshot the `usagebar` CLI reads to pick a launch account.
         // Publish DISPLAY labels (the user's nicknames, default names as fallback) so the CLI
         // side - status line, pick messages, usagebar status - speaks the same names as the panel.
-        let labeled = accounts.map { usage in
-            var copy = usage
-            copy.accountLabel = SettingsStore.shared.displayLabel(accountID: usage.id,
-                                                                  fallback: usage.accountLabel)
-            return copy
-        }
+        let labeled = accounts.map(displayLabeled)
         // A build nobody installed never publishes: one poller owns the shared ~/.usagebar files, and
         // it is the installed release app. The dev variant is the obvious case; a locally built
         // Release is the one that hurt, because it wears the release bundle id and so wrote a second,
@@ -440,7 +497,8 @@ final class UsageStore {
         // the login check: a slow Console must not hold the snapshot. It skips itself when the user
         // never connected, and throttles its own repeats (ConsoleCreditsStore.minimumInterval, per account).
         let claudeIDs = known.filter { $0.providerID == ClaudeAccounts.providerID }.map(\.id)
-        Task { await ConsoleCreditsStore.shared.refresh(accountIDs: claudeIDs, force: userInitiated) }
+        Task { await ConsoleCreditsStore.shared.refresh(accountIDs: claudeIDs,
+                                                        force: userInitiated && scope.accounts == nil) }
         // Plan renewals ride it too, throttled to a few reads a day per account (SubscriptionStore).
         let subscribed = known.filter { SettingsStore.shared.isAccountEnabled($0.id) }
         Task { await SubscriptionStore.shared.refresh(accounts: subscribed) }
@@ -455,8 +513,12 @@ final class UsageStore {
         if refreshQueued {
             refreshQueued = false
             let inherited = queuedUserInitiated
+            let queued = queuedScope ?? .all
             queuedUserInitiated = false
-            Task { await refresh(userInitiated: inherited, trigger: .queued) }
+            queuedScope = nil
+            Task { await refresh(userInitiated: inherited, trigger: .queued, scope: queued) }
+        } else {
+            isUserRefreshing = false
         }
     }
 
@@ -496,6 +558,19 @@ final class UsageStore {
     /// folding one again would count a single failure twice.
     private var landedRows: [String: AccountUsage] = [:]
 
+    /// The balances of `landBalances`, on the row, its last good reading and the next published one.
+    func updateBalances(accountID: String, credit: CodexCredit?, colabUnits: Double?) {
+        func update(_ usage: inout AccountUsage) {
+            usage.codexCredit = credit ?? usage.codexCredit
+            usage.colabComputeUnits = colabUnits ?? usage.colabComputeUnits
+        }
+        for index in accounts.indices where accounts[index].id == accountID { update(&accounts[index]) }
+        if var good = lastGood[accountID] { update(&good); lastGood[accountID] = good }
+        for index in lastPublishedAccounts.indices where lastPublishedAccounts[index].id == accountID {
+            update(&lastPublishedAccounts[index])
+        }
+    }
+
     /// One probe's row on screen the moment it returns (B-1745), every other row as it was. The
     /// snapshot the CLI reads still moves once a round, at the commit.
     private func landRow(_ usage: AccountUsage, round: Int) {
@@ -508,6 +583,7 @@ final class UsageStore {
         landedRows[usage.id] = row
         accounts = ProbeCadence.landing(row, into: accounts, fact: readLiveRateFact(accountID: row.id),
                                         now: Date())
+        if let landed = accounts.first(where: { $0.id == row.id }) { showLanded(landed) }
         onChange?()
     }
 

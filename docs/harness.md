@@ -5,7 +5,7 @@ and offline inbox. Your Claude instructions, scripts, skills, and review policy 
 the source data. No separate Python runtime or copy of the author's personal harness
 is needed to run these product features.
 
-In **Settings > Integrations > Harness**, click **Install** to add the
+In **Settings > Advanced > Harness**, click **Install** to add the
 `usagebar-harness` skill and inbox reminders to both providers. **Remove** removes that
 integration. Claude skills are installed in the detected account homes; Codex uses
 `~/.agents/skills`. Shared destinations are written once. Ask either assistant to

@@ -37,7 +37,7 @@ final class BrimClaudeResetStore {
     /// mode). The panel opening calls this too. `force` asks the accounts whose reading was just
     /// dropped (a claim, entering live mode); the cadence still holds for the rest.
     func tick(now: Date = Date(), force: Bool = false) {
-        guard BrimFeatures.claudeResetInventoryRead,
+        guard BrimFeatures.claudeResetInventoryRead, RefreshConditions.shared.allowsBackgroundReads,
               let snapshot = UsageStore.shared.publishedSnapshot else { return }
         let claude = snapshot.accounts.filter { $0.provider == "claude" }
         schedule.prune(keeping: Set(claude.map(\.id)))

@@ -237,6 +237,19 @@ struct UsageSnapshot: Codable {
     /// overwritten by an earlier one.
     private static let writeQueue = DispatchQueue(label: "\(BrandPaths.reverseDNS).snapshot-write", qos: .utility)
 
+    /// The document on disk, nil when there is none or this build cannot read it. Off the main
+    /// thread only.
+    static func saved(_ url: URL = fileURL) -> UsageSnapshot? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(UsageSnapshot.self, from: data)
+    }
+
+    /// When the newest reading in it was taken. `generatedAt` is when the document was written,
+    /// which a renamed account or a round that read nothing also does.
+    var newestReading: Date { accounts.compactMap(\.refreshedAt).max() ?? generatedAt }
+
     /// Atomic write; failures are silently ignored (the snapshot is a convenience export - it must
     /// never break the app's own refresh loop). Encoding and file IO run on a serial background
     /// queue because a mkdir on the main thread once stalled refresh for 2 seconds on a busy disk

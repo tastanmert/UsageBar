@@ -21,7 +21,9 @@ final class BrimSettingsPrefs {
     var displayMode: DisplayMode {
         didSet {
             UserDefaults.standard.set(displayMode.rawValue, forKey: "brimDisplayMode")
-            UsageStore.shared.onChange?()
+            // The status line and the widget read the choice from the snapshot, which is written
+            // from this one; it also repaints the menu bar.
+            SettingsStore.shared.displayMode = displayMode
         }
     }
 
@@ -40,14 +42,6 @@ final class BrimSettingsPrefs {
         }
     }
 
-    /// The panel's layout: list or cards, columns, density, grouping (view menu and General).
-    var panelLayout: BrimPanelLayout {
-        didSet {
-            guard panelLayout != oldValue else { return }
-            for (key, value) in panelLayout.stored { UserDefaults.standard.set(value, forKey: key) }
-        }
-    }
-
     private init() {
         let defaults = UserDefaults.standard
         menuSelection = BrimMenuSelection(
@@ -55,10 +49,12 @@ final class BrimSettingsPrefs {
             showLabels: defaults.bool(forKey: "brimMenuLabels"),
             showWindowTags: defaults.object(forKey: "brimMenuWindowTags") as? Bool ?? true)
         displayMode = DisplayMode(rawValue: defaults.string(forKey: "brimDisplayMode") ?? "") ?? .remaining
-        panelLayout = BrimPanelLayout.load { defaults.object(forKey: $0) }
         let savedMenuText = BrimMenuBarText(rawValue: defaults.string(forKey: BrimMenuBarText.defaultsKey) ?? "")
             ?? BrimMenuBarText.fallback
         menuBarText = savedMenuText == .countdown ? .percent : savedMenuText
+        // Choices of a panel that no longer has them: the layout works itself out from the accounts.
+        for key in ["brimPanelArrangement", "brimPanelColumns", "brimPanelGroupByProvider", "brimPanelDensity",
+                    "panelColumns", "panelDensity", "groupByProvider"] { defaults.removeObject(forKey: key) }
         appearance = BrimAppearance(rawValue: defaults.string(forKey: BrimAppearance.defaultsKey) ?? "")
             ?? .system
     }

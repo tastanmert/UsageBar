@@ -92,7 +92,7 @@ for filename in ["history.jsonl", "settings.json"] {
 
 // MARK: defaults
 
-let suite = "app.usagebar.brandmigration.test-\(UUID().uuidString)"
+let suite = "app.usagebar.brandmigration.test"
 let oldDomain = suite + ".old"
 let newDomain = suite + ".new"
 final class MemoryDefaults: UserDefaults {

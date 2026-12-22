@@ -59,6 +59,7 @@ final class ServiceStatusStore {
     }
 
     private func poll() async {
+        guard RefreshConditions.shared.allowsBackgroundReads else { return }
         let providers = Set(UsageStore.shared.discoveredAccounts.map(\.providerID))
         // At launch the accounts may not be discovered yet; look again shortly rather than in five minutes.
         guard !providers.isEmpty else {
