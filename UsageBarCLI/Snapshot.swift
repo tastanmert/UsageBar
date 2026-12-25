@@ -190,7 +190,7 @@ func routingSettings(url: URL = stateURL) -> RoutingSettings {
                            maxHandoffs: routing.maxHandoffs)
 }
 
-func launchPolicy(_ providerID: String) -> LaunchPolicy {
+func launchPolicy(_ providerID: String, url: URL = stateURL) -> LaunchPolicy {
     struct StateFile: Decodable {
         struct Policy: Decodable {
             var mode: String?
@@ -206,25 +206,11 @@ func launchPolicy(_ providerID: String) -> LaunchPolicy {
         }
         var launch: [String: Policy]?
     }
-    guard let data = try? Data(contentsOf: stateURL),
+    // Mirror of LaunchPolicyStore.policy (the app side): a provider nobody has configured injects
+    // nothing, so its own CLI decides permissions, model and start.
+    guard let data = try? Data(contentsOf: url),
           let file = try? JSONDecoder().decode(StateFile.self, from: data),
-          let policy = file.launch?[providerID] else {
-        // Mirror of LaunchPolicyStore.factoryDefault (the app side): a provider the user never
-        // configured launches with the power-user defaults, not with nothing.
-        var fresh = LaunchPolicy()
-        fresh.permissionMode = "bypass"
-        fresh.startMode = "continue"
-        if providerID == "claude" {
-            fresh.model = "fable"
-            fresh.effort = "high"
-            fresh.fallbackModel = "opus"
-            fresh.fallbackEffort = "ultracode"
-        } else {
-            fresh.model = "gpt-5.6-sol"
-            fresh.effort = "xhigh"
-        }
-        return fresh
-    }
+          let policy = file.launch?[providerID] else { return LaunchPolicy() }
     return LaunchPolicy(mode: policy.mode ?? "auto",
                         pinnedAccountID: policy.pinnedAccountID,
                         pinnedHome: policy.pinnedHome,

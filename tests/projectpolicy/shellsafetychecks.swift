@@ -196,7 +196,7 @@ func runShimArgvChecks() {
 
     // A SUBCOMMAND IS NOT A SESSION. These are the interactive session's own flags, and 25 of the
     // 33 names codex's parser matches as a subcommand exit 2 rather than ignore one, `review` and
-    // `login` among them - so with the factory default of bypass, installing the shim turned a new
+    // `login` among them - so with bypass as the default (up to 0.88.16), installing the shim turned a new
     // user's first `codex login` into a command that would not start. The effort still goes in:
     // `-c` is clap's global option and every subcommand takes it, including behind a nested one
     // (`codex mcp list -c …`). The rows carry an alias (`a` for apply) and a name that appears in

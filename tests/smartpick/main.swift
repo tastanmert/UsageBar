@@ -473,6 +473,38 @@ do {
     try? FileManager.default.removeItem(at: dir)
 }
 
+// A provider nobody configured injects nothing: the session opens with its own CLI's permissions,
+// model and start. An entry somebody saved still counts, field by field.
+do {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("launch-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let url = dir.appendingPathComponent("state.json")
+    func injected(_ providerID: String, _ args: [String]) -> [String] {
+        applyLaunchDefaults(args, policy: launchPolicy(providerID, url: url), providerID: providerID)
+    }
+    func opensAsTyped(_ when: String) {
+        for id in ["claude", "codex"] {
+            check("\(when): \(id) opens with no flag of ours", injected(id, []).isEmpty)
+            check("\(when): \(id) keeps what was typed and adds nothing",
+                  injected(id, ["--model", "opus", "fix it"]) == ["--model", "opus", "fix it"])
+            check("\(when): \(id) starts fresh", launchPolicy(id, url: url).startMode == nil)
+        }
+    }
+    opensAsTyped("no file")
+    try? Data(#"{"version":1,"launch":{}}"#.utf8).write(to: url)
+    opensAsTyped("nothing configured")
+    try? Data("not json".utf8).write(to: url)
+    opensAsTyped("unreadable file")
+    try? Data(#"{"launch":{"claude":{"mode":"manual","pinnedAccountID":"claude:a","pinnedHome":"/a"}}}"#.utf8).write(to: url)
+    let pinned = launchPolicy("claude", url: url)
+    check("a pin alone steers the account", pinned.mode == "manual" && pinned.pinnedHome == "/a")
+    opensAsTyped("only a pin")
+    try? Data(#"{"launch":{"claude":{"mode":"auto","permissionMode":"plan"}}}"#.utf8).write(to: url)
+    check("a saved permission mode still reaches the session",
+          injected("claude", []) == ["--permission-mode", "plan"])
+    try? FileManager.default.removeItem(at: dir)
+}
+
 runLaunchChecks()
 runCodexStartChecks()
 runReserveChecks()

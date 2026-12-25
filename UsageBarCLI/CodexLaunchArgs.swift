@@ -291,9 +291,9 @@ func codexTypedPermission(_ typed: [String]) -> Bool {
 ///
 /// AND ONLY WHERE THE PARSER TAKES THEM. These are the interactive session's flags; 25 of the 33
 /// names codex matches as a subcommand exit 2 rather than ignore one, so a launch that had one
-/// appended did not start. The factory default is bypass for a provider nobody has configured
-/// (`launchPolicy`), which is why this was not a corner: with the shim installed, a new user's
-/// first `codex login` was a command that refused to run.
+/// appended did not start. Bypass was the default for a provider nobody had configured (up to
+/// 0.88.16), which is why this was not a corner: with the shim installed, a new user's first
+/// `codex login` was a command that refused to run.
 ///
 /// The gate is per axis, not per launch. The sandbox flag is the session's own and stops at the
 /// table above; the model goes on past it in the option every subcommand takes, so that

@@ -79,7 +79,7 @@ func runExportedHomeChecks(launcher: String) {
     check("…as does its model", after("-m", in: codexArgs) == "fable")
 
     // The permission mode is ONE setting across providers, and for a while it was one setting that
-    // only one provider obeyed: Settings and the panel both read "bypass" for codex (it is the
+    // only one provider obeyed: Settings and the panel both read "bypass" for codex (then the
     // factory default for every provider) while the launcher injected nothing at all, so the
     // session came up asking for approval on its first command. Every row below is the same mode in
     // codex's own vocabulary, asserted as the flags codex actually reads.

@@ -71,6 +71,27 @@ final class LaunchPolicyStore {
         /// has degraded to the fallback: a weaker model can deserve a different depth and flags.
         var fallbackEffort: String?
         var fallbackArgs: String?
+
+        /// This entry without the launch defaults UsageBar shipped up to 0.88.16: no permission
+        /// prompts, continue the last conversation, and a fixed model and effort. Pinning an account
+        /// wrote them into the file beside the pin, so they would outlive the default itself. Only the
+        /// exact set is taken out; an entry that differs anywhere was edited by someone and stays.
+        func withoutRetiredDefaults(_ providerID: String) -> ProviderPolicy {
+            var retired = self
+            retired.permissionMode = .bypass
+            retired.startMode = "continue"
+            retired.model = providerID == "claude" ? "fable" : "gpt-5.6-sol"
+            retired.effort = providerID == "claude" ? "high" : "xhigh"
+            retired.fallbackModel = providerID == "claude" ? "opus" : nil
+            retired.fallbackEffort = providerID == "claude" ? "ultracode" : nil
+            retired.fallbackArgs = nil
+            guard self == retired else { return self }
+            var kept = ProviderPolicy()
+            kept.mode = mode
+            kept.pinnedAccountID = pinnedAccountID
+            kept.pinnedHome = pinnedHome
+            return kept
+        }
     }
 
     static let shared = LaunchPolicyStore()
@@ -128,14 +149,18 @@ final class LaunchPolicyStore {
     private init() {
         if let data = try? Data(contentsOf: Self.fileURL),
            let file = try? JSONDecoder().decode(StateFile.self, from: data) {
-            policies = file.launch
+            let launch = Dictionary(uniqueKeysWithValues: file.launch.map {
+                ($0.key, $0.value.withoutRetiredDefaults($0.key))
+            })
+            policies = launch
             retiredArtifactAccount = file.artifactAccount
             accountSettings = file.accounts ?? [:]
             chromeAccount = file.chromeAccount
             routing = file.routing ?? Routing()
             // Up to 0.88.14 two more knobs lived here (a weekly floor and the handoff fuse). They are
             // out of Settings, so a value left in the file would steer launches with no way to see it.
-            if ["\"skipWeeklyBelow\"", "\"maxHandoffs\""].contains(where: { data.range(of: Data($0.utf8)) != nil }) {
+            if launch != file.launch
+                || ["\"skipWeeklyBelow\"", "\"maxHandoffs\""].contains(where: { data.range(of: Data($0.utf8)) != nil }) {
                 persist()
             }
         } else {
@@ -144,30 +169,11 @@ final class LaunchPolicyStore {
         }
     }
 
-    /// Factory defaults for a provider the user has never configured (Albert's call, 2026-07-20):
-    /// the target user runs several paid accounts hard, so bare launches continue the last
-    /// conversation without permission prompts, on the flagship tier with a deep-reasoning
-    /// fallback pairing. "fable" / "opus" are stable aliases (tier 1 / tier 2); "ultracode" is
-    /// accepted by `claude --effort` even though its help enum omits it (parse-verified on
-    /// 2.1.215). The first user edit persists an entry and wins forever after.
-    static func factoryDefault(_ providerID: String) -> ProviderPolicy {
-        var policy = ProviderPolicy()
-        policy.permissionMode = .bypass
-        policy.startMode = "continue"
-        if providerID == "claude" {
-            policy.model = "fable"
-            policy.effort = "high"
-            policy.fallbackModel = "opus"
-            policy.fallbackEffort = "ultracode"
-        } else {
-            policy.model = "gpt-5.6-sol"   // tier 1, same rationale as fable above
-            policy.effort = "xhigh"
-        }
-        return policy
-    }
-
+    /// A provider nobody has configured injects nothing: the session opens the way its own CLI
+    /// would, with that CLI's permissions, model and start (Mert's call, 2026-12-25). There is no
+    /// screen for these values, so a stronger default would be one nobody could see or change.
     func policy(_ providerID: String) -> ProviderPolicy {
-        policies[providerID] ?? Self.factoryDefault(providerID)
+        policies[providerID] ?? ProviderPolicy()
     }
 
     func mode(_ providerID: String) -> Mode { policy(providerID).mode }

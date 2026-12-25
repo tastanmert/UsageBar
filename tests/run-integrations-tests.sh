@@ -28,7 +28,7 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)/run
 swiftc UsageBar/Core/BrandPaths.swift UsageBar/Core/LegacyIdentifierMigration.swift -o "$out" tests/integrations/main.swift tests/integrations/usagebarcommandchecks.swift \
   tests/integrations/statuslinechecks.swift tests/integrations/settingseditchecks.swift \
-  tests/integrations/agenthookchecks.swift tests/integrations/knockhookchecks.swift tests/integrations/artifacthookchecks.swift tests/integrations/autofollowchecks.swift tests/integrations/notificationhookchecks.swift tests/integrations/switchgroupchecks.swift tests/integrations/selfhealchecks.swift \
+  tests/integrations/agenthookchecks.swift tests/integrations/knockhookchecks.swift tests/integrations/artifacthookchecks.swift tests/integrations/launchdefaultchecks.swift tests/integrations/autofollowchecks.swift tests/integrations/notificationhookchecks.swift tests/integrations/switchgroupchecks.swift tests/integrations/selfhealchecks.swift \
   tests/integrations/localizationchecks.swift tests/integrations/skillfolderchecks.swift \
   tests/integrations/nativepickerchecks.swift tests/integrations/skillversionchecks.swift \
   tests/integrations/shimscriptchecks.swift tests/integrations/sharedharnesschecks.swift \
