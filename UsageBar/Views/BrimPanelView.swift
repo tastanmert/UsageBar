@@ -45,9 +45,17 @@ struct BrimPanelView: View {
     var incidents: [BrimServiceIncident] = []
     /// A picture for the clipboard: no header buttons.
     var snapshotMode = false
+    /// How limits are drawn.
+    var gauge: BrimGaugeStyle = .notch
+    /// The user set the order of the accounts: the cards stand in it (`BrimCardPacking.best`).
+    var inOrder = false
+    /// What Customize changes. nil: no such button.
+    var customize: BrimPanelCustomize? = nil
 
     enum Tab: String { case accounts, usage }
     @AppStorage("brimPanelTab") private var tabRaw = Tab.accounts.rawValue
+    /// Customize is open: the choices under the header, and move and hide buttons on the cards.
+    @State private var editing = false
     private var tab: Tab { usageContent == nil ? .accounts : Tab(rawValue: tabRaw) ?? .accounts }
 
     @Environment(\.colorScheme) private var scheme
@@ -62,13 +70,14 @@ struct BrimPanelView: View {
     /// The header with no notice under it, until the first layout reports the real height.
     @State private var chromeTop: CGFloat = 44
 
-    private var theme: BrimTheme { .of(scheme) }
+    /// A picture has no glass behind it.
+    private var theme: BrimTheme { snapshotMode ? .of(scheme) : .glass(scheme) }
     private var words: BrimPanelText { BrimPanelText(localize: L) }
     private var rows: [BrimPanelModel.Row] { model.groups.flatMap(\.rows) }
     /// The height the accounts may take before they scroll.
     private var room: CGFloat { max(160, maxHeight - chromeTop) }
     private var packing: BrimCardPacking {
-        .best(rows.map(BrimCardPacking.Card.init), screenWidth: screenWidth, room: room)
+        .best(rows.map(BrimCardPacking.Card.init), screenWidth: screenWidth, room: room, inOrder: inOrder)
     }
     private func width(_ packing: BrimCardPacking) -> CGFloat {
         let accounts = model.body == .accounts ? packing.panelWidth : BrimCardPacking.singleColumnWidth
@@ -82,21 +91,27 @@ struct BrimPanelView: View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 header
+                if editing, tab == .accounts, let customize {
+                    BrimCustomizeBar(customize: customize, theme: theme)
+                        .padding(EdgeInsets(top: 1, leading: 16, bottom: 10, trailing: 12))
+                }
                 banner
             }
             .background(measure { chromeTop = $0 })
             if tab == .usage, let usageContent {
-                usageContent(width, max(200, maxHeight - chromeTop - 140))
+                usageContent(width, max(200, maxHeight - chromeTop - 164))
             } else {
                 accountsArea(packing)
             }
         }
         .frame(width: width)
         .fixedSize(horizontal: false, vertical: true)
-        .background(theme.surface)
+        .background(snapshotMode ? theme.surface : theme.veil)
         .foregroundStyle(theme.text)
         .font(.system(size: 13))
         .monospacedDigit()
+        // The popover keeps this view between openings; it opens on the numbers, not mid-edit.
+        .onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in editing = false }
         .background(GeometryReader { proxy in
             Color.clear
                 .onAppear { onContentSize?(proxy.size) }
@@ -117,19 +132,35 @@ struct BrimPanelView: View {
     private var header: some View {
         HStack(spacing: 6) {
             BrimCupMark(fill: model.glyph.fiveHourFill, weeklyFill: model.glyph.weeklyFill,
-                        ink: theme.text, liquid: theme.accentFill, dimmed: model.glyph.dashed)
-                .frame(width: 18, height: 18)
-            // The name and the tab words never wrap: on the one-column panel (400pt) a squeezed
-            // header broke them a letter per line. What gives way is the update time below.
-            Text(verbatim: "UsageBar").font(.system(size: 15, weight: .semibold)).padding(.leading, 2)
-                .lineLimit(1).fixedSize()
+                        ink: theme.text, dimmed: model.glyph.dashed)
+            // The name and the tab words never wrap: on the one-column panel a squeezed header
+            // broke them a letter per line. What gives way is the name beside its own mark, and
+            // the update time below.
+            ViewThatFits(in: .horizontal) {
+                headerWords(name: true)
+                headerWords(name: false)
+            }
+            if !snapshotMode {
+                HStack(spacing: 2) { headerButtons }.padding(.horizontal, 3).brimGlassBar(theme)
+            }
+        }
+        .frame(height: 26)
+        .padding(EdgeInsets(top: 8, leading: 16, bottom: 6, trailing: snapshotMode ? 16 : 8))
+    }
+
+    private func headerWords(name: Bool) -> some View {
+        HStack(spacing: 6) {
+            if name {
+                Text(verbatim: "UsageBar").font(.system(size: 13, weight: .semibold)).padding(.leading, 2)
+                    .lineLimit(1).fixedSize()
+            }
             if usageContent != nil {
-                tabSwitch.padding(.leading, 6).fixedSize()
+                tabSwitch.padding(.leading, name ? 4 : 0).fixedSize()
             } else {
                 Text(L(used ? "Used" : "Remaining")).font(.system(size: 11)).foregroundStyle(theme.text2)
                     .lineLimit(1).fixedSize()
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
             if tab == .accounts, let updated = model.updated {
                 // "Updated 18:48" where it fits, the time alone where it does not, nothing on a
                 // header too narrow even for that.
@@ -141,14 +172,13 @@ struct BrimPanelView: View {
                 .font(.system(size: 11)).foregroundStyle(theme.text2)
                 .help(String(format: L("Updated %@"), updated))
             }
-            if !snapshotMode {
-                headerButtons
-            }
         }
-        .padding(EdgeInsets(top: 10, leading: 16, bottom: 8, trailing: snapshotMode ? 16 : 8))
     }
 
     @ViewBuilder private var headerButtons: some View {
+            if tab == .accounts, customize != nil, model.body == .accounts {
+                iconButton("slider.horizontal.3", label: L("Customize"), on: editing) { editing.toggle() }
+            }
             if tab == .accounts, let copyImage = actions.copyImage {
                 CopyImageButton(theme: theme, action: copyImage)
             }
@@ -164,13 +194,15 @@ struct BrimPanelView: View {
                 Button { tabRaw = item.0.rawValue } label: {
                     Text(item.1).font(.system(size: 11, weight: tab == item.0 ? .medium : .regular))
                         .foregroundStyle(tab == item.0 ? theme.text : theme.text2)
-                        .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(tab == item.0 ? theme.mutedFill.opacity(0.6) : .clear, in: Capsule())
+                        .padding(.horizontal, 8).frame(height: 20)
+                        .background(tab == item.0 ? theme.text.opacity(0.14) : .clear, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
+        .padding(3)
+        .brimGlassBar(theme)
     }
 
     /// Spins while a clicked round runs, never for the timer's own, and shows a check for a moment
@@ -221,17 +253,20 @@ struct BrimPanelView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { refreshDone = false }
     }
 
-    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func iconButton(_ symbol: String, label: String, on: Bool = false, size: CGFloat = 26,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(theme.text2)
-                .frame(width: 26, height: 26)
+                .font(.system(size: size / 2, weight: .regular))
+                .foregroundStyle(on ? theme.text : theme.text2)
+                .frame(width: size, height: size)
+                .background(on ? theme.text.opacity(0.10) : .clear, in: Circle())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     // MARK: Banner
@@ -273,7 +308,7 @@ struct BrimPanelView: View {
             let content = BrimCardColumns(packing: packing, cardWidth: cardWidth) {
                 ForEach(rows) { row in card(row) }
             }
-            .padding(EdgeInsets(top: 2, leading: BrimCardPacking.edge, bottom: BrimCardPacking.edge,
+            .padding(EdgeInsets(top: 0, leading: BrimCardPacking.edge, bottom: BrimCardPacking.edge,
                                 trailing: BrimCardPacking.edge))
             BrimRoomCap(room: room) {
                 ViewThatFits(in: .vertical) {
@@ -291,6 +326,7 @@ struct BrimPanelView: View {
                 // A fresh install that closed the welcome window still has a way in.
                 Button(L("Add account"), action: actions.addAccount)
                     .controlSize(.small)
+                    .buttonBorderShape(.capsule)
                     .padding(.bottom, 20)
             }
         }
@@ -338,16 +374,16 @@ struct BrimPanelView: View {
 
     private func limits(_ row: BrimPanelModel.Row) -> some View {
         ForEach(Array(limitLines(row).enumerated()), id: \.offset) { index, line in
-            if index > 0 { Spacer(minLength: 9) }
+            if index > 0 { Spacer(minLength: BrimCardPacking.rowGap) }
             switch line {
             case .title(let name):
                 Text(verbatim: name)
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text3)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.text2)
                     .lineLimit(1).truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: BrimCardPacking.small, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             case .window(let window, let cell, let reset, let spend):
-                windowRow(window, cell, reset, spend: spend)
+                windowRow(window, cell, reset, spend: spend, fresh: !model.dimmed && !row.heldOver)
             }
         }
     }
@@ -358,25 +394,22 @@ struct BrimPanelView: View {
 
     // MARK: Cards
 
-    /// One flat stack with a flexible gap between every two lines: when the card is stretched to
-    /// its column's end (BrimCardColumns) the room is shared by all of them, none left at the bottom.
+    /// One flat stack with a flexible gap between every two lines. When the card is stretched to its
+    /// column's end (BrimCardColumns), the room goes first under the name and to the card's end, whose
+    /// spacers start from nothing, and only then between the rows. Shared by the rows alone, it left a
+    /// card of three rows far looser than the fuller cards beside it.
     private func card(_ row: BrimPanelModel.Row) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                BrimProviderMark(provider: row.provider)
-                nameText(row)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                statusMark(row)
-            }
-            Spacer(minLength: 10)
+            cardHead(row)
+            Spacer(minLength: 9)
+            Spacer(minLength: 0)
             limits(row)
             extras(row)
+            Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(EdgeInsets(top: BrimCardPacking.cardPadding, leading: 12, bottom: BrimCardPacking.cardPadding, trailing: 12))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(theme.surface2, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.hairline, lineWidth: 0.5))
+        .brimCard(theme)
         .opacity(dimmed(row))
         .help(row.name)
     }
@@ -384,21 +417,23 @@ struct BrimPanelView: View {
     /// Under the limits: money, a failed read, resets. Each part brings its own gap, so a part
     /// with nothing to say leaves none behind.
     @ViewBuilder private func extras(_ row: BrimPanelModel.Row) -> some View {
-        // Gemini shows the balance when the CLI reports it.
-        if row.provider != "gemini" || row.credit != nil {
-            Spacer(minLength: 10)
-            creditRow(row)
+        let money = money(row)
+        if !money.isEmpty {
+            Spacer(minLength: 8)
+            BrimFlow { ForEach(Array(money.enumerated()), id: \.offset) { _, item in moneyItem(item) } }
         }
-        if let units = row.colabUnits {
-            Spacer(minLength: 10)
-            colabRow(units)
+        if row.provider == "claude", console(row).mismatch {
+            Spacer(minLength: 5)
+            Text(L("Different Console account"))
+                .font(.system(size: 11)).foregroundStyle(theme.warn)
+                .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
         if row.needsSignIn || row.refreshFailed {
-            Spacer(minLength: 10)
+            Spacer(minLength: 8)
             refreshFailure(row)
         }
         if hasResetArea(row) {
-            Spacer(minLength: 12)
+            Spacer(minLength: 8)
             resetArea(row)
         }
     }
@@ -406,7 +441,7 @@ struct BrimPanelView: View {
     /// Whether `resetArea` draws anything for this account.
     private func hasResetArea(_ row: BrimPanelModel.Row) -> Bool {
         prompt?.accountID == row.id || row.resetUse != nil || row.resetUnknown == .loginExpiring
-            || row.hasNoResetCredits || row.resetCredits?.note == .loginExpiring
+            || row.resetCredits?.note == .loginExpiring
             || row.resetCredits?.lines.isEmpty == false
     }
 
@@ -415,58 +450,64 @@ struct BrimPanelView: View {
         let facts = [row.plan, row.home].compactMap { $0 }.joined(separator: " · ")
         let name = Text(verbatim: row.label).font(.system(size: 13, weight: .semibold))
         guard !facts.isEmpty else { return name }
-        return name + Text(verbatim: "  " + facts).font(.system(size: 12)).foregroundColor(theme.text2)
+        return name + Text(verbatim: "  " + facts).font(.system(size: 11)).foregroundColor(theme.text2)
     }
 
-    /// A small dot: orange-red at or near a limit, amber when low, teal on the account with the
-    /// most left. Nothing otherwise.
-    @ViewBuilder private func statusMark(_ row: BrimPanelModel.Row) -> some View {
-        let levels = windows(row).compactMap(\.1.level)
-        if row.refreshFailed {
-            dot(theme.warnFill, label: row.serverHoldUntil != nil ? row.refreshFailureTitle : failureHelp(row))
-        } else if levels.contains(where: { $0 == .limit || $0 == .critical }) {
-            dot(theme.criticalFill, label: L("Near the limit"))
-        } else if levels.contains(.low) {
-            dot(theme.warnFill, label: L("Running low"))
-        }
-    }
-
-    private func dot(_ color: Color, label: String) -> some View {
-        Circle().fill(color).frame(width: 7, height: 7)
-            .help(label)
-            .accessibilityLabel(label)
-    }
-
-    private func windowLabel(_ window: BrimPanelModel.Window) -> some View {
-        Text(words.window(window))
-            .font(.system(size: 12)).foregroundStyle(theme.text2)
-            .lineLimit(1).fixedSize()
-            .frame(minWidth: 56, alignment: .leading)
-    }
-
-    private func meter(_ cell: BrimPanelModel.Cell, height: CGFloat) -> some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(theme.mutedFill)
-                Capsule().fill(theme.barFill(cell.level))
-                    .frame(width: max(cell.displayed(used: used).fill > 0 ? height : 0, proxy.size.width * cell.displayed(used: used).fill))
+    /// The account's name; while Customize is open, with the buttons that move and hide the card.
+    @ViewBuilder private func cardHead(_ row: BrimPanelModel.Row) -> some View {
+        if editing, let customize {
+            HStack(spacing: 4) {
+                headLine(row)
+                cardButton("chevron.up", label: L("Move up"), enabled: customize.canMoveUp(row.id)) { customize.moveUp(row.id) }
+                cardButton("minus", label: L("Hide from the panel"), enabled: customize.canHide) { customize.hide(row.id) }
             }
+            // The buttons stand taller than the name; the card keeps its height while editing.
+            .frame(height: 16)
+        } else {
+            headLine(row)
         }
-        .frame(height: height)
-        .opacity(cell.remaining == nil ? 0.5 : 1)
     }
 
-    private func percentText(_ cell: BrimPanelModel.Cell, size: CGFloat) -> some View {
-        Text(percent(cell))
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(cell.remaining == nil ? theme.text3 : theme.ink(cell.level))
-            .lineLimit(1).fixedSize()
-            .frame(minWidth: 38, alignment: .trailing)
+    private func cardButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(theme.text2)
+                .frame(width: 20, height: 20)
+                .background(theme.text.opacity(0.09), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    private func headLine(_ row: BrimPanelModel.Row) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            BrimProviderMark(provider: row.provider, size: 12)
+            nameText(row)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The limit's line. The notch compares what is left with the time left, so it is coloured only
+    /// for a reading that is current.
+    private func meter(_ window: BrimPanelModel.Window, _ cell: BrimPanelModel.Cell,
+                       _ reset: BrimPanelModel.ResetTime?, fresh: Bool) -> some View {
+        var line = BrimGauge(remaining: cell.remaining, timeLeft: reset?.minutes.map { TimeInterval($0 * 60) },
+                             length: window.length, used: used)
+        line.behind = line.behind && fresh
+        return BrimGaugeView(gauge: line, style: gauge, parts: window.parts, track: theme.mutedFill,
+                             fill: theme.barFill(cell.level), ink: theme.text, accent: theme.accent)
+            .opacity(cell.remaining == nil ? 0.5 : 1)
     }
 
     private func windowHelp(_ window: BrimPanelModel.Window, _ reset: BrimPanelModel.ResetTime?) -> String {
         guard let reset else { return words.window(window) }
         return words.window(window) + " · " + String(format: L("resets %@"), reset.clock)
+            + (gauge == .notch && reset.minutes != nil ? "\n" + L("The notch marks the time left. It is colored when the limit is going faster.") : "")
     }
 
     private func spend(_ row: BrimPanelModel.Row, _ window: BrimPanelModel.Window) -> BrimPanelModel.WindowSpend? {
@@ -483,41 +524,37 @@ struct BrimPanelView: View {
         BrimPanelModel.Format(locale: Locale(identifier: AppLocale.identifier))
     }
 
-    /// Fixed widths keep every account's meter aligned, independent of its credit text.
+    /// Fixed widths keep every account's lines aligned.
     private enum UsageColumn {
-        /// Wide enough for the longest label in every language ("Extra usage", "Org kredisi").
-        static let label: CGFloat = 74
-        /// Fits "%100" and a credit amount such as "$100,00" in the same weight, so the money rows
-        /// line up with the percentages above them.
-        static let percent: CGFloat = 60
-        static let countdown: CGFloat = 70
+        /// Fits "Haftalık" and "5 hours"; a longer model name is cut and stands whole in the tooltip.
+        static let label: CGFloat = 58
+        /// Fits "%100".
+        static let percent: CGFloat = 38
+        /// Fits "23 sa 59 dk".
+        static let countdown: CGFloat = 64
         static let gap: CGFloat = 6
-        static let credit = percent + gap + countdown
     }
-
-    private func usageLabel(_ label: String) -> some View {
-        Text(label).font(.system(size: 12)).foregroundStyle(theme.text2)
-            .lineLimit(1)
-            .frame(width: UsageColumn.label, alignment: .leading)
-    }
-
 
     private func windowRow(_ window: BrimPanelModel.Window, _ cell: BrimPanelModel.Cell,
-                               _ reset: BrimPanelModel.ResetTime?, spend: BrimPanelModel.WindowSpend? = nil) -> some View {
-        VStack(alignment: .trailing, spacing: 3) {
+                           _ reset: BrimPanelModel.ResetTime?, spend: BrimPanelModel.WindowSpend? = nil,
+                           fresh: Bool) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
             HStack(spacing: UsageColumn.gap) {
-                usageLabel(words.window(window))
-                meter(cell, height: 4).frame(maxWidth: .infinity)
+                Text(words.window(window)).font(.system(size: 12)).foregroundStyle(theme.text2)
+                    .lineLimit(1)
+                    .frame(width: UsageColumn.label, alignment: .leading)
+                meter(window, cell, reset, fresh: fresh).frame(maxWidth: .infinity)
                 Text(percent(cell))
-                    .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                    .font(.system(size: 12, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(cell.remaining == nil ? theme.text3 : theme.ink(cell.level))
                     .lineLimit(1)
                     .frame(width: UsageColumn.percent, alignment: .trailing)
                 Text(reset.map(words.resetShort) ?? "")
                     .font(.system(size: 11)).monospacedDigit().foregroundStyle(theme.text2)
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.85)
                     .frame(width: UsageColumn.countdown, alignment: .trailing)
             }
+            .frame(height: BrimCardPacking.line)
             if let spend {
                 Text(spend.text(used: used, format: creditFormat))
                     .font(.system(size: 11)).monospacedDigit().foregroundStyle(theme.text2)
@@ -529,105 +566,95 @@ struct BrimPanelView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// A money row in the same columns as a window row: the amount where the percentage is, in its
-    /// font and weight, and what follows it ("11 Dec", "Off") where the reset time is. `value` is
-    /// split at its first " · ", which is how every credit text joins its amount to the rest.
-    private func creditGrid<Bar: View>(label: String, value: String, warning: Bool = false,
-                                       @ViewBuilder bar: () -> Bar) -> some View {
-        let parts = value.components(separatedBy: " · ")
-        let amount = parts.first ?? value
-        let detail = parts.dropFirst().joined(separator: " · ")
-        return HStack(spacing: UsageColumn.gap) {
-            usageLabel(label)
-            bar().frame(maxWidth: .infinity)
-            Text(amount)
-                .font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                .foregroundStyle(warning ? theme.warn : amount == "–" ? theme.text3 : theme.text)
-                .lineLimit(1).fixedSize()
-                .frame(minWidth: UsageColumn.percent, alignment: .trailing)
-            Text(detail)
-                .font(.system(size: 11)).monospacedDigit()
-                .foregroundStyle(warning ? theme.warn : theme.text2)
-                .lineLimit(1).truncationMode(.tail)
-                // Usually a date or "Off", which fit; a longer state ("Credit limit reached")
-                // takes room from the bar rather than being cut.
-                .frame(minWidth: UsageColumn.countdown, alignment: .trailing)
-                .layoutPriority(1)
-        }
-        .accessibilityElement(children: .combine)
+    // MARK: Money
+
+    /// One credit on the line under the limits: what it is, how much there is, and what follows
+    /// ("11 Dec", "Off"), or the button that connects it.
+    private struct Money {
+        var label: String
+        var amount: String
+        var detail = ""
+        var warning = false
+        var faded = false
+        var help = ""
+        var action: (title: String, run: () -> Void)? = nil
     }
 
-    private func creditRow(_ row: BrimPanelModel.Row) -> some View {
-        let label = row.provider == "gemini" ? L("AI credits") : (row.credit?.codex != nil ? L("Credit") : L("Extra usage"))
-        // The label names the unit, so a credit balance is its number alone, like the Colab units.
-        let balance = row.credit?.codex.flatMap { $0.unlimited ? nil : $0.balance }.map(creditFormat.number)
-        return VStack(alignment: .leading, spacing: 9) {
-            if row.provider == "claude" { consoleRows(row) }
-            creditGrid(label: label,
-                       value: balance ?? row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–",
-                       warning: row.credit?.spendLimitReached == true) {
-                // A disabled or unmetered credit still gets its track, empty, so every row lines up.
-                meter(BrimPanelModel.cell(row.credit?.remainingPercent(), format: creditFormat), height: 4)
-            }
-            .opacity(row.creditHeldOver && !row.heldOver ? 0.48
-                     : row.credit?.enabled == false && row.credit?.spendLimitReached != true ? 0.65 : 1)
-            ForEach(Array(row.promotions.enumerated()), id: \.offset) { _, promo in
-                let amount = promo.text(format: creditFormat, localize: L)
-                creditGrid(label: L("Promotion"),
-                           value: [amount, promo.expiresIn].compactMap { $0 }.joined(separator: " · ")) {
-                    Color.clear.frame(height: 4)
-                }
-                .help([amount, promo.expiresIn.map { String(format: L("expires in %@"), $0) }]
-                    .compactMap { $0 }.joined(separator: " · "))
-            }
-        }
-    }
-
-    private func colabRow(_ units: Double) -> some View {
-        // The label names the unit; the number alone fits the column.
-        creditGrid(label: L("Colab units"), value: creditFormat.number(units)) {
-            meter(BrimPanelModel.cell(nil, format: creditFormat), height: 4)
-        }
-    }
-
-    /// This account's Console organization credits, above its Extra usage row: the prepaid balance
-    /// (with the soonest expiry) and a bar of this month's tier limit left, or a "Connect" /
-    /// "Reconnect" link that opens that account's own Console sign-in. A failed refresh leaves the
-    /// last reading dimmed. Reads ConsoleCreditsStore, which keeps one state per account.
-    @ViewBuilder private func consoleRows(_ row: BrimPanelModel.Row) -> some View {
+    private func console(_ row: BrimPanelModel.Row) -> ConsoleAccounts.Display {
         let store = ConsoleCreditsStore.shared
-        let display = ConsoleAccounts.display(
+        return ConsoleAccounts.display(
             state: store.state(for: row.id), mismatch: store.isDifferentAccount(row.id),
             locale: Locale(identifier: AppLocale.identifier),
             money: { creditFormat.money($0, currency: $1) })
-        VStack(alignment: .leading, spacing: 9) {
-            if display.action != .none {
-                HStack(spacing: UsageColumn.gap) {
-                    usageLabel(L("Org credits"))
-                    // An empty track, so a card waiting on sign-in lines up with one that has read.
-                    meter(BrimPanelModel.cell(nil), height: 4).frame(maxWidth: .infinity)
-                    Button(display.action == .connect ? L("Connect") : L("Reconnect")) {
-                        ConsoleSignInWindowController.shared.show(accountID: row.id)
-                    }
-                    .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(theme.text2).underline()
-                    .lineLimit(1)
-                    .frame(width: UsageColumn.credit, alignment: .trailing)
-                }
-            }
+    }
+
+    /// The account's credits in reading order. Claude: the Console organization's prepaid balance,
+    /// or the link that opens that account's own Console sign-in, then Extra usage and promotions.
+    /// Gemini shows its balance when the CLI reports it.
+    private func money(_ row: BrimPanelModel.Row) -> [Money] {
+        var items: [Money] = []
+        if row.provider == "claude" {
+            let display = console(row)
+            var item = Money(label: L("Org credits"), amount: "")
             if let balance = display.balance {
-                // The bar is what is left of this month's tier limit; the spend itself is in the tooltip.
-                creditGrid(label: L("Org credits"), value: balance) {
-                    meter(BrimPanelModel.cell(display.remainingPercent, format: creditFormat), height: 4)
-                }
-                .opacity(display.stale ? 0.48 : 1)
-                .help(display.help ?? "")
+                item = Self.split(label: item.label, value: balance)
+                item.faded = display.stale
+                item.help = display.help ?? ""
             }
-            if display.mismatch {
-                Text(L("Different Console account"))
-                    .font(.system(size: 11)).foregroundStyle(theme.warn)
-                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if display.action != .none {
+                item.action = (display.action == .connect ? L("Connect") : L("Reconnect"),
+                               { ConsoleSignInWindowController.shared.show(accountID: row.id) })
+            }
+            if display.balance != nil || item.action != nil { items.append(item) }
+        }
+        if row.provider != "gemini" || row.credit != nil {
+            let label = row.provider == "gemini" ? L("AI credits") : row.provider == "claude" ? L("Extra usage") : L("Credit")
+            // The label names the unit, so a credit balance is its number alone, like the Colab units.
+            let balance = row.credit?.codex.flatMap { $0.unlimited ? nil : $0.balance }.map(creditFormat.number)
+            var item = Self.split(label: label, value: balance
+                ?? row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–")
+            item.warning = row.credit?.spendLimitReached == true
+            item.faded = row.creditHeldOver && !row.heldOver && item.amount != "–"
+            items.append(item)
+        }
+        for promo in row.promotions {
+            var item = Money(label: L("Promotion"), amount: promo.text(format: creditFormat, localize: L))
+            item.detail = promo.expiresIn ?? ""
+            item.help = promo.expiresIn.map { String(format: L("expires in %@"), $0) } ?? ""
+            items.append(item)
+        }
+        if let units = row.colabUnits {
+            items.append(Money(label: L("Colab units"), amount: creditFormat.number(units)))
+        }
+        return items
+    }
+
+    /// Every credit text joins its amount to the rest with its first " · ".
+    private static func split(label: String, value: String) -> Money {
+        let parts = value.components(separatedBy: " · ")
+        return Money(label: label, amount: parts.first ?? value, detail: parts.dropFirst().joined(separator: " · "))
+    }
+
+    private func moneyItem(_ item: Money) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(item.label).foregroundStyle(theme.text2)
+            if !item.amount.isEmpty {
+                Text(item.amount).fontWeight(.semibold)
+                    .foregroundStyle(item.warning ? theme.warn : item.amount == "–" ? theme.text3 : theme.text)
+            }
+            if !item.detail.isEmpty {
+                Text(item.detail).foregroundStyle(item.warning ? theme.warn : theme.text2).truncationMode(.tail)
+            }
+            if let action = item.action {
+                Button(action: action.run) { Text(action.title).underline().foregroundStyle(theme.text) }
+                    .buttonStyle(.plain)
             }
         }
+        .font(.system(size: 11)).monospacedDigit().lineLimit(1)
+        .frame(minHeight: BrimCardPacking.small)
+        .opacity(item.faded ? 0.48 : 1)
+        .help(item.help)
+        .accessibilityElement(children: item.action == nil ? .combine : .contain)
     }
 
     @ViewBuilder private func refreshFailure(_ row: BrimPanelModel.Row) -> some View {
@@ -642,6 +669,7 @@ struct BrimPanelView: View {
                 if let signIn = actions.signIn {
                     Button(row.signingIn ? L("Signing in…") : L("Sign in again")) { signIn(row.id) }
                         .controlSize(.small)
+                        .buttonBorderShape(.capsule)
                         .disabled(row.signingIn)
                 }
             }
@@ -697,10 +725,8 @@ struct BrimPanelView: View {
             resetStatus(use, row: row)
         } else if row.resetUnknown == .loginExpiring || row.resetCredits?.note == .loginExpiring {
             resetLine(L("Session needs renewing"), heldOver: false, active: false)
-        } else if row.hasNoResetCredits {
-            Text(L("No reset credits")).font(.system(size: 11)).foregroundStyle(theme.text3)
         } else if let credits = row.resetCredits {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(credits.lines.enumerated()), id: \.offset) { _, line in
                     if let open = actions.openReset, line.action != .none {
                         Button { open(row.id, line.kind, line.grantID) } label: {
@@ -714,16 +740,19 @@ struct BrimPanelView: View {
         }
     }
 
+    /// The accent is on the arrows alone: three resets in a row, all of them blue, drew the eye
+    /// before the limits did.
     private func resetLine(_ text: String, heldOver: Bool, active: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Image(systemName: "arrow.counterclockwise").font(.system(size: 10, weight: .medium))
-            Text(text).font(.system(size: 11))
+                .foregroundStyle(active ? theme.accent : theme.text2)
+            Text(text).font(.system(size: 11)).foregroundStyle(active ? theme.text : theme.text2)
                 .fixedSize(horizontal: false, vertical: true)
             if active {
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(theme.accent)
             }
         }
-        .foregroundStyle(active ? theme.accent : theme.text2)
         .opacity(heldOver ? 0.6 : 1)
         .contentShape(Rectangle())
     }

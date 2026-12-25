@@ -6,7 +6,7 @@ extension NSScreen {
     /// up wrong by a caller reading them from two different scans.
     /// The display the pointer is on, which is where a summoned surface goes. One statement of it:
     /// the placement below reads it, and so does anything that has to know a summon's destination
-    /// BEFORE the surface is moved there (the settings window's height cap).
+    /// BEFORE the surface is moved there (the settings window's size).
     @MainActor static var pointerScreen: NSScreen? {
         let mouse = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
@@ -48,12 +48,15 @@ extension NSWindow {
         guard isVisible else { return true }
         guard !isKeyWindow else { return false }
         guard let pointer = NSScreen.pointerScreen else { return false }
-        // By the window's centre, the same rule everything else here uses to say which display a
-        // surface is standing on (`StatusAnchor.screenFrame`), so a window straddling a boundary is
-        // not summoned back and forth by which half the pointer is over.
-        let standing = StatusAnchor.screenFrame(containing: frame,
-                                                among: NSScreen.screens.map(\.frame))
-        return standing != pointer.frame
+        return !stands(on: pointer)
+    }
+
+    /// Whether this is the display the window stands on, open or not. By the window's centre, the same
+    /// rule everything else here uses to say which display a surface is standing on
+    /// (`StatusAnchor.screenFrame`), so a window straddling a boundary is not summoned back and forth
+    /// by which half the pointer is over.
+    @MainActor func stands(on screen: NSScreen) -> Bool {
+        StatusAnchor.screenFrame(containing: frame, among: NSScreen.screens.map(\.frame)) == screen.frame
     }
 
     /// Nudge the window back onto a visible screen, origin only - the size belongs to the content

@@ -28,6 +28,7 @@ extension UsageStore {
         let snapshot = UsageSnapshot.make(accounts: lastPublishedAccounts, launchHomes: lastLaunchHomes,
                            statuslineFullQuota: SettingsStore.shared.statuslineFullQuota,
                            displayMode: SettingsStore.shared.displayMode.rawValue,
+                           accent: BrimLook.shared.accent.rawValue,
                            fleet: fleet, fleetPools: fleetPools,
                            fleetWeighted: weighted.isEmpty ? nil : weighted,
                            // What the PANEL shows, for the surfaces that mirror it. The accounts

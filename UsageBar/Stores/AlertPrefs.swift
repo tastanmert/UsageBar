@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The settings of the Notifications tab and the two App rows that sit beside them (the global
-/// shortcut and keeping the Mac awake). UsageBar's own defaults domain only.
+/// The settings of the Notifications tab, the global shortcut and keeping the Mac awake.
+/// UsageBar's own defaults domain only.
 @MainActor
 @Observable
 final class AlertPrefs {
@@ -18,8 +18,20 @@ final class AlertPrefs {
         didSet { UserDefaults.standard.set(unusedWeekly, forKey: Keys.unusedWeekly) }
     }
 
+    /// What happens when a provider's status page reports an incident.
+    enum ServiceAlerts: Hashable { case off, panel, notify }
+
+    /// One choice over the two stored switches (reading the pages, and notifying).
+    var serviceAlerts: ServiceAlerts {
+        get { !serviceStatus ? .off : serviceStatusNotify ? .notify : .panel }
+        set {
+            serviceStatusNotify = newValue == .notify
+            serviceStatus = newValue != .off
+        }
+    }
+
     /// Read status.claude.com and status.openai.com and show an incident in the panel.
-    var serviceStatus: Bool {
+    private(set) var serviceStatus: Bool {
         didSet {
             UserDefaults.standard.set(serviceStatus, forKey: Keys.serviceStatus)
             ServiceStatusStore.shared.settingChanged()
@@ -27,16 +39,29 @@ final class AlertPrefs {
     }
 
     /// And post a notification when one starts.
-    var serviceStatusNotify: Bool {
+    private(set) var serviceStatusNotify: Bool {
         didSet { UserDefaults.standard.set(serviceStatusNotify, forKey: Keys.serviceStatusNotify) }
     }
 
-    var hotKey: GlobalHotKey.Choice {
-        didSet {
-            UserDefaults.standard.set(hotKey.rawValue, forKey: Keys.hotKey)
+    /// The shortcut that opens the panel from anywhere; nil has none.
+    private(set) var hotKey: KeyShortcut?
+    /// Why the last recorded combination, or the saved one at launch, is not in force.
+    private(set) var hotKeyRefusal: KeyShortcut.Refusal?
+
+    /// Takes a recorded combination when it can be registered; otherwise the one before it stays.
+    func setHotKey(_ shortcut: KeyShortcut?) {
+        if let refusal = GlobalHotKey.shared.apply(shortcut) {
             GlobalHotKey.shared.apply(hotKey)
+            hotKeyRefusal = refusal
+            return
         }
+        hotKeyRefusal = nil
+        hotKey = shortcut
+        UserDefaults.standard.set(shortcut?.stored, forKey: Keys.hotKey)
     }
+
+    /// At launch, and after recording let go of it.
+    func applyHotKey() { hotKeyRefusal = GlobalHotKey.shared.apply(hotKey) }
 
     /// Hold off idle sleep while a supervised session is working.
     var keepAwake: Bool {
@@ -66,7 +91,7 @@ final class AlertPrefs {
         unusedWeekly = defaults.object(forKey: Keys.unusedWeekly) as? Bool ?? true
         serviceStatus = defaults.object(forKey: Keys.serviceStatus) as? Bool ?? true
         serviceStatusNotify = defaults.object(forKey: Keys.serviceStatusNotify) as? Bool ?? true
-        hotKey = GlobalHotKey.Choice(rawValue: defaults.string(forKey: Keys.hotKey) ?? "") ?? .off
+        hotKey = defaults.string(forKey: Keys.hotKey).flatMap(KeyShortcut.init(stored:))
         keepAwake = defaults.bool(forKey: Keys.keepAwake)
     }
 }

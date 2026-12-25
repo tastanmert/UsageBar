@@ -1,36 +1,26 @@
 import AppKit
 import SwiftUI
 
-/// Two quota windows on an 18-point canvas. Geometry: task-i-icon/glyph-spec.md.
-/// The existing internal names are retained for callers.
+/// The mark as the menu bar draws it (BrimMark has the geometry). The existing internal names are
+/// retained for callers.
 enum BrimCup {
-    static let bars = [CGRect(x: 1, y: 3.5, width: 16, height: 6),
-                       CGRect(x: 1, y: 11.5, width: 16, height: 3)]
-
-    static func capsule(_ rect: CGRect) -> CGPath {
-        CGPath(roundedRect: rect, cornerWidth: rect.height / 2,
-               cornerHeight: rect.height / 2, transform: nil)
-    }
-
-    /// Unknown windows have only a track. Stale readings retain their lengths at half opacity.
-    static func templateImage(_ glyph: BrimPanelModel.Glyph, size: CGFloat = 18) -> NSImage {
-        let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
+    /// One mark, or one per account side by side. A tick that is spent stays, at a third of the
+    /// ink; stale readings keep their ticks at half.
+    static func templateImage(_ glyphs: [BrimPanelModel.Glyph], height: CGFloat = 18) -> NSImage {
+        let scale = height / BrimMark.size.height
+        let advance = BrimMark.size.width + 7
+        let width = CGFloat(max(glyphs.count, 1)) * advance - 7
+        // Flipped, as SwiftUI's canvas is: the five hours stand over the seven days.
+        let image = NSImage(size: NSSize(width: width * scale, height: height), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.scaleBy(x: rect.width / 18, y: rect.height / 18)
-            for (bar, value) in zip(bars, [glyph.fiveHourFill, glyph.weeklyFill]) {
-                let path = capsule(bar)
-                context.addPath(path)
-                context.setFillColor(gray: 0, alpha: glyph.dashed ? 0.15 : 0.30)
-                context.fillPath()
-                guard let value, value.isFinite, value > 0 else { continue }
-                context.saveGState()
-                context.addPath(path)
-                context.clip()
-                context.clip(to: CGRect(x: bar.minX, y: bar.minY,
-                    width: max(bar.width * CGFloat(min(value, 1)), bar.height), height: bar.height))
-                context.setFillColor(gray: 0, alpha: glyph.dashed ? 0.5 : 1)
-                context.fill(bar)
-                context.restoreGState()
+            context.scaleBy(x: scale, y: scale)
+            for glyph in glyphs {
+                for tick in BrimMark.ticks(fiveHour: glyph.fiveHourFill, weekly: glyph.weeklyFill) {
+                    context.addPath(path(tick))
+                    context.setFillColor(gray: 0, alpha: opacity(tick, dimmed: glyph.dashed))
+                    context.fillPath()
+                }
+                context.translateBy(x: advance, y: 0)
             }
             return true
         }
@@ -38,60 +28,126 @@ enum BrimCup {
         image.accessibilityDescription = "UsageBar"
         return image
     }
+
+    static func templateImage(_ glyph: BrimPanelModel.Glyph, height: CGFloat = 18) -> NSImage {
+        templateImage([glyph], height: height)
+    }
+
+    static func path(_ tick: BrimMark.Tick) -> CGPath {
+        CGPath(roundedRect: tick.rect, cornerWidth: BrimMark.tick / 2, cornerHeight: BrimMark.tick / 2, transform: nil)
+    }
+
+    static func opacity(_ tick: BrimMark.Tick, dimmed: Bool) -> CGFloat {
+        tick.on ? (dimmed ? 0.5 : 1) : (dimmed ? 0.18 : 0.32)
+    }
 }
 
-/// The same two windows in panel headers and the fixed mark in Settings.
+/// The same mark in the panel's header.
 struct BrimCupMark: View {
     var fill: Double?
-    var weeklyFill: Double? = 0.40
+    var weeklyFill: Double?
     var ink: Color
-    var liquid: Color
     var dimmed = false
 
     var body: some View {
         Canvas { context, size in
-            context.scaleBy(x: size.width / 18, y: size.height / 18)
-            for (bar, value) in zip(BrimCup.bars, [fill, weeklyFill]) {
-                let path = Path(BrimCup.capsule(bar))
-                context.fill(path, with: .color(ink.opacity(dimmed ? 0.15 : 0.30)))
-                guard let value, value.isFinite, value > 0 else { continue }
-                var clipped = context
-                clipped.clip(to: path)
-                clipped.clip(to: Path(CGRect(x: bar.minX, y: bar.minY,
-                    width: max(bar.width * CGFloat(min(value, 1)), bar.height), height: bar.height)))
-                clipped.fill(path, with: .color(liquid.opacity(dimmed ? 0.5 : 1)))
+            context.scaleBy(x: size.width / BrimMark.size.width, y: size.height / BrimMark.size.height)
+            for tick in BrimMark.ticks(fiveHour: fill, weekly: weeklyFill) {
+                context.fill(Path(BrimCup.path(tick)), with: .color(ink.opacity(BrimCup.opacity(tick, dimmed: dimmed))))
             }
         }
+        .frame(width: BrimMark.size.width, height: BrimMark.size.height)
         .accessibilityHidden(true)
     }
 }
 
-/// The spec's "calm instrument" palette, light and dark. Picked by the view's colour scheme so
-/// the panel follows the system appearance (and so an offscreen render can pin either).
+/// What the user picked for the look: the accent colour and how limits are drawn. Every view reads
+/// it through `BrimTheme.of`, so a change repaints all of them.
+@MainActor
+@Observable
+final class BrimLook {
+    static let shared = BrimLook()
+
+    var accent: BrimAccent {
+        didSet { UserDefaults.standard.set(accent.rawValue, forKey: BrimAccent.defaultsKey) }
+    }
+    var gauge: BrimGaugeStyle {
+        didSet { UserDefaults.standard.set(gauge.rawValue, forKey: BrimGaugeStyle.defaultsKey) }
+    }
+
+    private init() {
+        let defaults = UserDefaults.standard
+        accent = BrimAccent(rawValue: defaults.string(forKey: BrimAccent.defaultsKey) ?? "") ?? .blue
+        gauge = BrimGaugeStyle(rawValue: defaults.string(forKey: BrimGaugeStyle.defaultsKey) ?? "") ?? .notch
+    }
+}
+
+/// The app's palette, light and dark: cool greys, one accent of the user's choice, orange and red
+/// for a limit running low. Picked by the view's colour scheme so the panel follows the system
+/// appearance (and so an offscreen render can pin either).
 struct BrimTheme {
-    let ground, surface, surface2, text, text2, text3, hairline: Color
-    let accent, accentFill, accentSoft, warn, warnFill, warnSoft, critical, criticalFill, criticalSoft: Color
-    let mutedFill: Color
+    let ground, surface, surface2, text: Color
+    var text2, text3, hairline: Color
+    /// A card on the panel, and the line around it.
+    var card, edge: Color
+    /// Laid over the system's glass so words stay readable on any desktop. Clear off the glass.
+    var veil = Color.clear
+    var accent, accentFill: Color
+    var warn, critical: Color
+    let warnFill, criticalFill: Color
+    /// What is left of a limit with plenty in it, and the line under it.
+    let fill: Color
+    var mutedFill: Color
 
-    static func of(_ scheme: ColorScheme) -> BrimTheme { scheme == .dark ? dark : light }
+    @MainActor static func of(_ scheme: ColorScheme) -> BrimTheme { of(scheme, accent: BrimLook.shared.accent) }
 
-    static let light = BrimTheme(
-        ground: Color(hex: 0xF4F4F3), surface: Color(hex: 0xFFFFFF), surface2: Color(hex: 0xFAFAF9),
-        text: Color(hex: 0x1C1C1E), text2: Color(hex: 0x57575E), text3: Color(hex: 0x6E6E76),
-        hairline: Color(hex: 0xE3E3E6),
-        accent: Color(hex: 0x426B73), accentFill: Color(hex: 0x69878C), accentSoft: Color(hex: 0xEBF0F0),
-        warn: Color(hex: 0xB45309), warnFill: Color(hex: 0xF2A33A), warnSoft: Color(hex: 0xFDF1E2),
-        critical: Color(hex: 0xC2410C), criticalFill: Color(hex: 0xE8602C), criticalSoft: Color(hex: 0xFCE9E1),
-        mutedFill: Color(hex: 0xD5D5D9))
+    static func of(_ scheme: ColorScheme, accent: BrimAccent) -> BrimTheme {
+        var theme = scheme == .dark ? dark : light
+        theme.accent = Color(hex: scheme == .dark ? accent.dark : accent.light)
+        theme.accentFill = theme.accent
+        return theme
+    }
 
-    static let dark = BrimTheme(
-        ground: Color(hex: 0x161618), surface: Color(hex: 0x1F1F22), surface2: Color(hex: 0x26262A),
-        text: Color(hex: 0xF2F2F3), text2: Color(hex: 0xB4B4BB), text3: Color(hex: 0x9A9AA2),
-        hairline: Color(hex: 0x333338),
-        accent: Color(hex: 0x92B3BA), accentFill: Color(hex: 0x92B3BA), accentSoft: Color(hex: 0x92B3BA).opacity(0.16),
-        warn: Color(hex: 0xF2A33A), warnFill: Color(hex: 0xF2A33A), warnSoft: Color(hex: 0xF2A33A).opacity(0.14),
-        critical: Color(hex: 0xF07A4A), criticalFill: Color(hex: 0xF07A4A), criticalSoft: Color(hex: 0xF07A4A).opacity(0.16),
-        mutedFill: Color(hex: 0x3A3A40))
+    /// The colours over Liquid Glass, where what is behind the panel shows through: greys that
+    /// follow the glass instead of fixed ones, stronger warnings, and cards that settle the glass
+    /// under the numbers. The glass itself is the popover's own, so it follows the system's
+    /// Liquid Glass setting and Reduce Transparency.
+    @MainActor static func glass(_ scheme: ColorScheme) -> BrimTheme {
+        var theme = of(scheme)
+        if scheme == .dark {
+            (theme.text2, theme.text3) = (.white.opacity(0.80), .white.opacity(0.70))
+            (theme.veil, theme.card) = (.black.opacity(0.20), .black.opacity(0.28))
+            (theme.edge, theme.hairline) = (.white.opacity(0.12), .white.opacity(0.16))
+            (theme.warn, theme.critical) = (Color(hex: 0xFFC581), Color(hex: 0xFFAE98))
+            theme.mutedFill = .white.opacity(0.24)
+        } else {
+            (theme.text2, theme.text3) = (theme.text.opacity(0.80), theme.text.opacity(0.72))
+            (theme.veil, theme.card) = (.white.opacity(0.24), .white.opacity(0.48))
+            (theme.edge, theme.hairline) = (.white.opacity(0.55), theme.text.opacity(0.14))
+            (theme.warn, theme.critical) = (Color(hex: 0x7C3D00), Color(hex: 0x98260A))
+        }
+        return theme
+    }
+
+    private static let light = BrimTheme(
+        ground: Color(hex: 0xF1F3F6), surface: Color(hex: 0xF7F9FB), surface2: Color(hex: 0xFFFFFF),
+        text: Color(hex: 0x1B1E24), text2: Color(hex: 0x596070), text3: Color(hex: 0x6C7382),
+        hairline: Color(hex: 0xDFE3E9),
+        card: .white.opacity(0.74), edge: Color(hex: 0x141E32).opacity(0.09),
+        accent: .clear, accentFill: .clear,
+        warn: Color(hex: 0x9A4C00), critical: Color(hex: 0xB5320F),
+        warnFill: Color(hex: 0xE8982F), criticalFill: Color(hex: 0xE0633C),
+        fill: Color(hex: 0x4C5360), mutedFill: Color(hex: 0x141E32).opacity(0.16))
+
+    private static let dark = BrimTheme(
+        ground: Color(hex: 0x15181D), surface: Color(hex: 0x1B1F26), surface2: Color(hex: 0x252A32),
+        text: Color(hex: 0xF2F3F5), text2: Color(hex: 0xA9AEB8), text3: Color(hex: 0x8F95A1),
+        hairline: Color(hex: 0x323842),
+        card: .white.opacity(0.06), edge: .white.opacity(0.09),
+        accent: .clear, accentFill: .clear,
+        warn: Color(hex: 0xFFB65E), critical: Color(hex: 0xFF8B6B),
+        warnFill: Color(hex: 0xFFB65E), criticalFill: Color(hex: 0xFF8B6B),
+        fill: Color(hex: 0xD5D9E0), mutedFill: .white.opacity(0.20))
 
     /// Number colour for a window: plain text while there is plenty, the level's colour below.
     func ink(_ level: BrimPanelModel.Level?) -> Color {
@@ -106,8 +162,25 @@ struct BrimTheme {
         switch level {
         case .low: warnFill
         case .critical, .limit: criticalFill
-        default: text2.opacity(0.55)
+        default: fill
         }
+    }
+}
+
+extension View {
+    /// A group of controls in a capsule of Liquid Glass; a soft fill before macOS 26.
+    @ViewBuilder func brimGlassBar(_ theme: BrimTheme) -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            background(theme.text.opacity(0.07), in: Capsule())
+        }
+    }
+
+    /// A card on the panel.
+    func brimCard(_ theme: BrimTheme) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return background(theme.card, in: shape).overlay(shape.strokeBorder(theme.edge, lineWidth: 0.5))
     }
 }
 
@@ -122,17 +195,20 @@ extension Color {
 struct BrimProviderMark: View {
     let provider: String
     var monochrome = false
+    var size: CGFloat = 14
+    /// For a mark without a colour of its own. `.primary` fades on a window of glass.
+    var ink: Color = .primary
     var body: some View {
         if let path = ProviderMarks.path(for: provider) {
             ProviderIconShape(pathData: path)
-                .fill(monochrome ? Color.primary : ProviderBrand.markHex(for: provider).map { Color(hex: $0) } ?? .primary)
-                .frame(width: 14, height: 14)
+                .fill(monochrome ? ink : ProviderBrand.markHex(for: provider).map { Color(hex: $0) } ?? ink)
+                .frame(width: size, height: size)
                 .accessibilityLabel(provider == "claude" ? "Claude" : provider == "gemini" ? "Gemini" : "OpenAI")
         }
     }
 
-    @MainActor static func image(_ provider: String) -> NSImage? {
-        let renderer = ImageRenderer(content: BrimProviderMark(provider: provider, monochrome: true))
+    @MainActor static func image(_ provider: String, size: CGFloat = 14) -> NSImage? {
+        let renderer = ImageRenderer(content: BrimProviderMark(provider: provider, monochrome: true, size: size))
         renderer.scale = 2
         let image = renderer.nsImage
         image?.isTemplate = true

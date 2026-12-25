@@ -61,9 +61,19 @@ struct WidgetSnapshot: Decodable {
         var sessionResetsAt: Date?
         var weeklyRemaining: Double?
         var weeklyResetsAt: Date?
+
+        /// The window that holds the account back: the one with less left.
+        var tightest: (remaining: Double, resetsAt: Date?, weekly: Bool)? {
+            let session = sessionRemaining.map { (remaining: $0, resetsAt: sessionResetsAt, weekly: false) }
+            let week = weeklyRemaining.map { (remaining: $0, resetsAt: weeklyResetsAt, weekly: true) }
+            guard let session, let week else { return session ?? week }
+            return week.remaining < session.remaining ? week : session
+        }
     }
     var generatedAt: Date?
     var displayMode: String?
+    /// The accent colour picked in the panel (`BrimAccent`).
+    var accent: String?
     var accounts: [Account]
     var accountOrder: [String]?
 
@@ -74,6 +84,12 @@ struct WidgetSnapshot: Decodable {
         guard let order = accountOrder else { return accounts }
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         return accounts.sorted { (rank[$0.id] ?? .max) < (rank[$1.id] ?? .max) }
+    }
+
+    /// The account with the most to spend now, the one the menu bar's mark shows; the first one when
+    /// nothing is known of any.
+    var roomiest: Account? {
+        ordered.filter { $0.tightest != nil }.max { $0.tightest!.remaining < $1.tightest!.remaining } ?? ordered.first
     }
 
     static func read() -> WidgetSnapshot? {
@@ -87,14 +103,17 @@ struct WidgetSnapshot: Decodable {
     }
 
     static let sample = WidgetSnapshot(
-        generatedAt: Date(), displayMode: "remaining",
+        generatedAt: Date(), displayMode: "remaining", accent: nil,
         accounts: [
             Account(id: "a", label: "Claude", provider: "claude", sessionRemaining: 72,
-                    sessionResetsAt: Date().addingTimeInterval(5_400), weeklyRemaining: 64, weeklyResetsAt: nil),
+                    sessionResetsAt: Date().addingTimeInterval(5_400), weeklyRemaining: 64,
+                    weeklyResetsAt: Date().addingTimeInterval(320_000)),
             Account(id: "b", label: "Claude 2", provider: "claude", sessionRemaining: 18,
-                    sessionResetsAt: Date().addingTimeInterval(2_400), weeklyRemaining: 41, weeklyResetsAt: nil),
+                    sessionResetsAt: Date().addingTimeInterval(2_400), weeklyRemaining: 41,
+                    weeklyResetsAt: Date().addingTimeInterval(200_000)),
             Account(id: "c", label: "Codex", provider: "codex", sessionRemaining: 95,
-                    sessionResetsAt: nil, weeklyRemaining: 88, weeklyResetsAt: nil),
+                    sessionResetsAt: nil, weeklyRemaining: 88,
+                    weeklyResetsAt: Date().addingTimeInterval(410_000)),
         ],
         accountOrder: nil)
 }

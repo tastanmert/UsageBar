@@ -5,18 +5,17 @@ and offline inbox. Your Claude instructions, scripts, skills, and review policy 
 the source data. No separate Python runtime or copy of the author's personal harness
 is needed to run these product features.
 
-In **Settings > Advanced > Harness**, click **Install** to add the
-`usagebar-harness` skill and inbox reminders to both providers. **Remove** removes that
-integration. Claude skills are installed in the detected account homes; Codex uses
-`~/.agents/skills`. Shared destinations are written once. Ask either assistant to
-adapt your Claude harness to Codex: it selects the relevant project or user scope from your current
-directory and request. The skill's installation folder does not select that scope.
+Run `usagebar harness tools install` to add the `usagebar-harness` skill and inbox
+reminders to both providers. `usagebar harness tools remove` removes that integration.
+The Claude skill goes to `~/.claude`; Codex uses `~/.agents/skills`. Shared destinations
+are written once. Ask either assistant to adapt your Claude harness to Codex: it selects
+the relevant project or user scope from your current directory and request. The skill's installation folder does not select that scope.
 Installing the integration does not automatically adapt policy in your projects.
 
 For an explicit pair of homes, the CLI provides `usagebar harness tools install|remove|status`
 with `--source-home` and `--target-home`. `tools status` without home options inspects
-the recorded installation, including homes installed together by the app. Likewise,
-`tools remove` without home or skills options removes the recorded installation.
+the recorded installation. Likewise, `tools remove` without home or skills options
+removes the recorded installation.
 With explicit options, the resolved homes and skills root must match the receipt;
 a mismatch is rejected before any installation files are changed.
 

@@ -14,6 +14,11 @@ struct BrimPanelModel: Equatable {
     enum Window: Equatable {
         case fiveHour, weekly
         case model(String)
+
+        /// How long the window runs, for the notch on its line.
+        var length: TimeInterval { self == .fiveHour ? BrimGauge.fiveHours : BrimGauge.week }
+        /// The pieces its line is cut into: hours, or days.
+        var parts: Int { self == .fiveHour ? 5 : 7 }
     }
 
     struct Cell: Equatable {
@@ -42,6 +47,8 @@ struct BrimPanelModel: Equatable {
         var withinDay: Bool
         /// "16:28", or "Thu 09:00" ("Per 09:00") beyond a day.
         var clock: String
+        /// Whole minutes left, as `relative` counts them; nil once the time has passed.
+        var minutes: Int? = nil
     }
 
     struct ModelLine: Equatable {
@@ -421,7 +428,8 @@ struct BrimPanelModel: Equatable {
         let names = displayNames(snapshot.accounts)
         let ordered = ordered(snapshot)
         var rows = ordered.map {
-            row(for: $0, name: names[$0.id] ?? $0.label, now: now, claudeResets: claudeResets[$0.id], format: format)
+            row(for: $0, name: names[$0.id] ?? $0.label, now: now, claudeResets: claudeResets[$0.id],
+                format: format)
         }
         for index in rows.indices {
             if offline { rows[index].refreshFailed = false }
@@ -654,6 +662,16 @@ struct BrimPanelModel: Equatable {
         return best
     }
 
+    /// When an account at a wall can be used again: the LAST of its exhausted windows to reset. nil
+    /// when it is not at one, or a reset time is missing or past.
+    static func opens(_ account: UsageSnapshot.Account, now: Date) -> Date? {
+        let walls: [(Double?, Date?)] = [(account.sessionRemaining, account.sessionResetsAt),
+                                         (account.weeklyRemaining, account.weeklyResetsAt)]
+        let dates = walls.filter { ($0.0 ?? 1) <= 0 }.map(\.1)
+        guard !dates.isEmpty, dates.allSatisfy({ $0 != nil }) else { return nil }
+        return dates.compactMap { $0 }.max().flatMap { $0 > now ? $0 : nil }
+    }
+
     static func makeGlyph(_ accounts: [UsageSnapshot.Account], dashed: Bool, now: Date,
                       format: Format) -> Glyph {
         var glyph = makeHeadroomGlyph(accounts, dashed: dashed, now: now, format: format)
@@ -672,17 +690,9 @@ struct BrimPanelModel: Equatable {
             return Glyph(kind: .empty, fill: 0, dashed: dashed, text: nil)
         }
         if best <= 0 {
-            // Every account is at a wall: count down to the first one that opens again. An
-            // account opens when the LAST of its exhausted windows resets.
-            let opens = known.compactMap { account, _ -> Date? in
-                let walls: [(Double?, Date?)] = [(account.sessionRemaining, account.sessionResetsAt),
-                                                 (account.weeklyRemaining, account.weeklyResetsAt)]
-                let dates = walls.filter { ($0.0 ?? 1) <= 0 }.map(\.1)
-                guard !dates.isEmpty, dates.allSatisfy({ $0 != nil }) else { return nil }
-                return dates.compactMap { $0 }.max()
-            }.filter { $0 > now }
+            // Every account is at a wall: count down to the first one that opens again.
             return Glyph(kind: .allLimited, fill: 0, dashed: dashed,
-                         text: opens.min().map { format.countdown($0, now: now) })
+                         text: known.compactMap { opens($0.0, now: now) }.min().map { format.countdown($0, now: now) })
         }
         let value = min(best, 100)
         let kind: Glyph.Kind = switch level(value) {
@@ -691,6 +701,33 @@ struct BrimPanelModel: Equatable {
         case .critical, .limit: .critical
         }
         return Glyph(kind: kind, fill: value / 100, dashed: dashed, text: format.percent(value))
+    }
+
+    // MARK: - Hidden and moved accounts
+
+    /// Every account's id in panel order with `id` one place up among the shown accounts of its
+    /// provider; nil when it already leads them. Providers keep their own order.
+    func movingUp(_ id: String, hidden: Set<String> = []) -> [String]? {
+        guard let peers = groups.first(where: { $0.rows.contains { $0.id == id } })?.rows.map(\.id)
+            .filter({ !hidden.contains($0) || $0 == id }),
+              let place = peers.firstIndex(of: id), place > 0 else { return nil }
+        var all = groups.flatMap(\.rows).map(\.id).filter { $0 != id }
+        guard let target = all.firstIndex(of: peers[place - 1]) else { return nil }
+        all.insert(id, at: target)
+        return all
+    }
+
+    /// The panel without the accounts hidden from it (Customize). Hiding every account hides none:
+    /// an empty panel would leave no way to tell why.
+    func hiding(_ ids: Set<String>) -> BrimPanelModel {
+        let all = groups.flatMap(\.rows).map(\.id)
+        guard !ids.isEmpty, all.contains(where: { !ids.contains($0) }) else { return self }
+        var result = self
+        result.groups = groups.compactMap { group in
+            let rows = group.rows.filter { !ids.contains($0.id) }
+            return rows.isEmpty ? nil : Group(id: group.id, rows: rows)
+        }
+        return result
     }
 
     // MARK: - Spending a reset
@@ -737,18 +774,6 @@ struct BrimPanelModel: Equatable {
         if row.fiveHour.remaining != nil { list.append((.fiveHour, row.fiveHour, row.fiveHourReset)) }
         list.append((.weekly, row.weekly, row.weeklyReset))
         return list
-    }
-
-    /// The row's window with the least left, for the status menu's one line per account. On a
-    /// tie the later window in `windows` order wins (weekly over 5 hours): it stays shut longer.
-    static func tightestWindow(_ row: Row) -> (window: Window, cell: Cell, reset: ResetTime?)? {
-        var best: (window: Window, cell: Cell, reset: ResetTime?)?
-        for entry in windows(row) {
-            guard let value = entry.cell.remaining else { continue }
-            if let current = best?.cell.remaining, value > current { continue }
-            best = entry
-        }
-        return best
     }
 
     // MARK: - Formatting
@@ -810,9 +835,12 @@ struct BrimPanelModel: Equatable {
 
         /// "2h 14m", "47m", "1d 23h" ("2 sa 14 dk", "47 dk", "1 g 23 sa"); nil once the time has passed.
         func duration(until date: Date, now: Date) -> String? {
+            minutes(until: date, now: now).map(span(minutes:))
+        }
+
+        private func minutes(until date: Date, now: Date) -> Int? {
             let seconds = date.timeIntervalSince(now)
-            guard seconds > 0 else { return nil }
-            return span(minutes: Int((seconds / 60).rounded(.up)))
+            return seconds > 0 ? Int((seconds / 60).rounded(.up)) : nil
         }
 
         private func span(minutes: Int) -> String {
@@ -838,7 +866,7 @@ struct BrimPanelModel: Equatable {
 
         func resetTime(_ date: Date, now: Date) -> ResetTime {
             ResetTime(relative: duration(until: date, now: now), withinDay: date.timeIntervalSince(now) < 24 * 3600,
-                      clock: clock(date, now: now))
+                      clock: clock(date, now: now), minutes: minutes(until: date, now: now))
         }
 
         /// Menu bar countdown: "1:32", or "2d 4h" ("2 g 4 sa") beyond a day.
@@ -913,34 +941,9 @@ struct BrimPanelText {
         }
     }
 
-    /// A window's name where room is short (the status menu): "Fable", "5h" ("5 sa"), "Weekly".
-    func shortWindow(_ window: BrimPanelModel.Window) -> String {
-        switch window {
-        case .fiveHour: L("5h")
-        case .weekly: L("Weekly")
-        case .model(let name): name == "Model" ? L("Model") : name
-        }
-    }
-
     /// A percentage, or "Limit" for a window with nothing left: every surface says it this way.
     func left(_ cell: BrimPanelModel.Cell) -> String {
         cell.level == .limit ? L("Limit") : cell.percentText
-    }
-
-    /// The status menu's figure for an account, its tightest window: "Fable 28% · 2d 19h",
-    /// "5h Limit · 1h 32m"; nil when the account reports no window at all.
-    func menuFigure(_ row: BrimPanelModel.Row, used: Bool = false, format: BrimPanelModel.Format = .init()) -> String? {
-        guard let (window, cell, reset) = BrimPanelModel.tightestWindow(row) else { return nil }
-        let head = shortWindow(window) + " " + cell.displayed(used: used, format: format).percentText
-        guard let reset else { return head }
-        return head + " · " + resetShort(reset)
-    }
-
-    /// "Tightest: Work 9% · 0:47"; "Limit" for a window with nothing left, never "0%".
-    func tightest(_ t: BrimPanelModel.Tightest, format: BrimPanelModel.Format) -> String {
-        var parts = [t.accountName + " " + (t.level == .limit ? L("Limit") : format.percent(t.remaining))]
-        if let reset = t.reset { parts.append(reset.clock) }
-        return L("Tightest:") + " " + parts.joined(separator: " · ")
     }
 
     /// Under a window in the detailed layout: "resets in 3h 47m", "reset due" once it passed.
@@ -1021,18 +1024,6 @@ struct BrimPanelText {
         case .session: L("5h reset")
         case .weekly: L("Weekly reset")
         case .other(let name): String(format: L("%@ reset"), name)
-        }
-    }
-
-    /// The kind in a menu entry after the account's name: "Fable", "Full", "Reset credit".
-    func shortKindName(_ kind: BrimPanelModel.ResetKind) -> String {
-        switch kind {
-        case .codex: L("Reset credit")
-        case .full: L("Full")
-        case .fable: "Fable"
-        case .session: L("5h")
-        case .weekly: L("Weekly")
-        case .other(let name): name
         }
     }
 

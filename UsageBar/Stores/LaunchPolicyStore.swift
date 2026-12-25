@@ -94,22 +94,17 @@ final class LaunchPolicyStore {
         var accounts: [String: AccountRoleSetting]?
         /// The account id Claude in Chrome is signed in to (UsageBarCLI/ChromeReach.swift routes by it).
         var chromeAccount: String?
-        /// The Routing pane's knobs (`RoutingSettings` in UsageBarCLI/Snapshot.swift reads them).
-        /// Omitted while every one is at its default, same rule as `accounts`.
+        /// Where a running session moves on (`RoutingSettings` in UsageBarCLI/Snapshot.swift reads it).
+        /// Omitted while it is at its default, same rule as `accounts`.
         var routing: Routing?
     }
 
-    /// What the Routing pane sets. Each field is written only when it differs from the CLI's
-    /// built-in behaviour, so an untouched pane publishes nothing.
+    /// Settings > Advanced. Written only when it differs from the CLI's built-in behaviour.
     struct Routing: Codable, Equatable {
         static let defaultSwitchBelow = 5
-        static let defaultSkipWeeklyBelow = 0
-        static let defaultMaxHandoffs = 3
         var switchBelow: Int?
-        var skipWeeklyBelow: Int?
-        var maxHandoffs: Int?
 
-        var isEmpty: Bool { switchBelow == nil && skipWeeklyBelow == nil && maxHandoffs == nil }
+        var isEmpty: Bool { switchBelow == nil }
     }
 
     private(set) var routing = Routing()
@@ -138,6 +133,11 @@ final class LaunchPolicyStore {
             accountSettings = file.accounts ?? [:]
             chromeAccount = file.chromeAccount
             routing = file.routing ?? Routing()
+            // Up to 0.88.14 two more knobs lived here (a weekly floor and the handoff fuse). They are
+            // out of Settings, so a value left in the file would steer launches with no way to see it.
+            if ["\"skipWeeklyBelow\"", "\"maxHandoffs\""].contains(where: { data.range(of: Data($0.utf8)) != nil }) {
+                persist()
+            }
         } else {
             policies = [:]
             accountSettings = [:]
@@ -180,21 +180,9 @@ final class LaunchPolicyStore {
     }
 
     var switchBelow: Int { routing.switchBelow ?? Routing.defaultSwitchBelow }
-    var skipWeeklyBelow: Int { routing.skipWeeklyBelow ?? Routing.defaultSkipWeeklyBelow }
-    var maxHandoffs: Int { routing.maxHandoffs ?? Routing.defaultMaxHandoffs }
 
     func setSwitchBelow(_ value: Int) {
         routing.switchBelow = value == Routing.defaultSwitchBelow ? nil : value
-        persist()
-    }
-
-    func setSkipWeeklyBelow(_ value: Int) {
-        routing.skipWeeklyBelow = value == Routing.defaultSkipWeeklyBelow ? nil : value
-        persist()
-    }
-
-    func setMaxHandoffs(_ value: Int) {
-        routing.maxHandoffs = value == Routing.defaultMaxHandoffs ? nil : value
         persist()
     }
 

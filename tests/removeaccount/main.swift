@@ -135,12 +135,15 @@ let traces = AccountSettingsTraces(
     labels: ["claude:.claude2": "Work", "claude:.claude3": "Spare"],
     order: ["claude:.claude", "claude:.claude2", "claude:.claude3"],
     menuBarHidden: ["claude:.claude2", "claude:.claude3"],
-    disabled: ["claude:.claude2"])
+    disabled: ["claude:.claude2"],
+    panelHidden: ["claude:.claude2", "claude:.claude3"])
 let left = traces.forgetting("claude:.claude2")
 check("the removed account's nickname, position, menu-bar state and on/off state all go",
       left.labels["claude:.claude2"] == nil && !left.order.contains("claude:.claude2")
           && !left.menuBarHidden.contains("claude:.claude2")
           && !left.disabled.contains("claude:.claude2"))
+check("…and so does having been hidden from the panel, or its card would come back unseen",
+      left.panelHidden == ["claude:.claude3"])
 check("…and its siblings' settings are left exactly as they were",
       left.labels == ["claude:.claude3": "Spare"]
           && left.order == ["claude:.claude", "claude:.claude3"]

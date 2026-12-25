@@ -55,6 +55,20 @@ func runResumePromptChecks() {
     check("and merging it a second time changes nothing",
           resumePromptSuppression(environment).isEmpty)
 
+    // MARK: - The account question, after a move UsageBar made
+
+    check("a moved conversation is let through Claude Code's account question",
+          accountDialogSuppression(["PATH": "/usr/bin"]) == [accountDialogEnvKey: "1"])
+    check("…and a value somebody exported stays theirs",
+          accountDialogSuppression([accountDialogEnvKey: "0"]).isEmpty)
+    check("a launch the user typed keeps the question",
+          resumePromptSuppression([:])[accountDialogEnvKey] == nil)
+    let supervisor = (try? String(contentsOfFile: "UsageBarCLI/Supervisor.swift", encoding: .utf8)) ?? ""
+    check("only a conversation carried to a different account sets it",
+          supervisor.contains("if carrying != nil, !sameAccount {\n                for (key, value) in accountDialogSuppression("))
+    check("…and nothing else does",
+          supervisor.components(separatedBy: "accountDialogSuppression(").count == 2)
+
     // MARK: - The launches with no supervisor in front of them
 
     // `usagebar claude --account X --continue`, `--no-handoff`, the bare fallbacks and every codex

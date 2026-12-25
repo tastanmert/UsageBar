@@ -11,6 +11,9 @@
 #                            Developer ID Application identity in the login keychain.
 #   USAGEBAR_NOTARY_PROFILE  notarytool keychain profile name. Default: usagebar-notary.
 #
+# Notarization uses that profile when it exists, and otherwise the Apple account Xcode is signed in
+# to (Settings > Accounts), which needs no app-specific password.
+#
 # Output goes to build/release/: UsageBar-<version>.dmg (or UsageBar-<version>-unsigned.dmg).
 # One-time setup is in docs/releasing.md.
 set -Eeuo pipefail
@@ -25,7 +28,7 @@ while [ $# -gt 0 ]; do
     --unsigned) MODE=unsigned; NOTARIZE=0 ;;
     --skip-notarize) NOTARIZE=0 ;;
     --allow-dirty) ALLOW_DIRTY=1 ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
@@ -58,6 +61,7 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
 done
 
 SIGN_IDENTITY=""
+NOTARY=""
 if [ "$MODE" = signed ]; then
   SIGN_IDENTITY="${USAGEBAR_SIGN_IDENTITY:-}"
   if [ -z "$SIGN_IDENTITY" ]; then
@@ -71,11 +75,19 @@ $found" ;;
     esac
   fi
   echo "    signing identity: $SIGN_IDENTITY"
+  TEAM_ID=$(printf '%s' "$SIGN_IDENTITY" | sed -n 's/^.*(\([A-Z0-9]*\))$/\1/p')
   if [ "$NOTARIZE" = 1 ]; then
-    xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" > /dev/null 2>&1 \
-      || die "notarytool keychain profile '$NOTARY_PROFILE' is missing or not working. Create it once with:
-  xcrun notarytool store-credentials $NOTARY_PROFILE --apple-id <apple-id> --team-id <team-id>
+    if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" > /dev/null 2>&1; then
+      NOTARY=profile
+    elif [ -n "$TEAM_ID" ] && defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2> /dev/null \
+        | grep -c "teamID = $TEAM_ID;" > /dev/null; then
+      NOTARY=xcode
+    else
+      die "no way to notarize. Either sign in to team $TEAM_ID in Xcode (Settings > Accounts), or store a profile once with:
+  xcrun notarytool store-credentials $NOTARY_PROFILE --apple-id <apple-id> --team-id $TEAM_ID
 (it asks for an app-specific password from appleid.apple.com). To skip notarization: --skip-notarize."
+    fi
+    echo "    notarization: $NOTARY"
   fi
 fi
 
@@ -158,8 +170,8 @@ sign_all() {  # sign_all <identity> [extra codesign flags...]: inside-out, deepe
   local widget="$APP/Contents/PlugIns/UsageBarWidget.appex"
   [ -d "$widget" ] || die "the widget extension is missing from the app"
   codesign --force "$@" --entitlements UsageBarWidget/UsageBarWidget.entitlements --sign "$id" "$widget"
-  # 3. the app itself
-  codesign --force "$@" --sign "$id" "$APP"
+  # 3. the app itself, with its entitlements for the same reason
+  codesign --force "$@" --entitlements UsageBar/Resources/UsageBar.entitlements --sign "$id" "$APP"
 }
 
 smoke() {
@@ -201,7 +213,65 @@ notarize() {  # notarize <file>
     || die "notarization was not accepted. Fetch the log with: xcrun notarytool log <submission-id> --keychain-profile $NOTARY_PROFILE"
 }
 
-if [ "$NOTARIZE" = 1 ]; then
+# Notarizes $APP through the Apple account Xcode is signed in to: an archive holding only the signed
+# app is uploaded, and the notarized copy Xcode hands back, stapled, takes the app's place. Xcode
+# notarizes apps only, so the DMG around it stays unsigned: macOS checks the app inside, while a
+# signed DMG without a ticket of its own is what Gatekeeper objects to.
+notarize_app_with_xcode() {
+  local archive="$OUT/notary.xcarchive" options="$OUT/notary-options.plist" done_dir="$OUT/notarized" tries=0 refused=0
+  local info="$archive/Info.plist"
+  rm -rf "$archive" "$done_dir" "$options"
+  mkdir -p "$archive/Products/Applications"
+  ditto "$APP" "$archive/Products/Applications/UsageBar.app"
+  plutil -create xml1 "$info"
+  plutil -insert ArchiveVersion -integer 2 "$info"
+  plutil -insert CreationDate -date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$info"
+  plutil -insert Name -string UsageBar "$info"
+  plutil -insert SchemeName -string UsageBar "$info"
+  plutil -insert ApplicationProperties -json '{"Architectures": ["arm64", "x86_64"]}' "$info"
+  plutil -insert ApplicationProperties.ApplicationPath -string Applications/UsageBar.app "$info"
+  plutil -insert ApplicationProperties.SigningIdentity -string "$SIGN_IDENTITY" "$info"
+  plutil -insert ApplicationProperties.Team -string "$TEAM_ID" "$info"
+  for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion; do
+    plutil -insert "ApplicationProperties.$key" -string "$(plutil -extract "$key" raw "$APP/Contents/Info.plist")" "$info"
+  done
+  plutil -create xml1 "$options"
+  plutil -insert method -string developer-id "$options"
+  plutil -insert destination -string upload "$options"
+  plutil -insert signingStyle -string manual "$options"
+  plutil -insert signingCertificate -string "Developer ID Application" "$options"
+  plutil -insert teamID -string "$TEAM_ID" "$options"
+  xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" \
+    -exportPath "$OUT/notary-upload" > "$OUT/notary.log" 2>&1 \
+    || { grep -i error "$OUT/notary.log" | tail -n 5 >&2; die "the upload to Apple failed (see $OUT/notary.log). If Xcode was signed out, sign in again under Settings > Accounts."; }
+  echo "    uploaded, waiting for Apple"
+  # Usually under a minute; Apple's own guidance allows for much longer.
+  until xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$done_dir" > "$OUT/notary-result.log" 2>&1; do
+    # "is processing and not ready for distribution" is the wait; anything else twice over is an answer.
+    if grep -c 'is processing' "$OUT/notary-result.log" > /dev/null; then
+      refused=0
+    else
+      refused=$((refused + 1))
+      if [ "$refused" -ge 2 ]; then
+        grep -i error "$OUT/notary-result.log" | tail -n 5 >&2
+        die "Apple did not accept the app (see $OUT/notary-result.log)"
+      fi
+    fi
+    tries=$((tries + 1))
+    [ "$tries" -lt 120 ] || die "no answer from Apple after 30 minutes (see $OUT/notary-result.log)"
+    rm -rf "$done_dir"
+    sleep 15
+  done
+  rm -rf "$APP"
+  ditto "$done_dir/UsageBar.app" "$APP"
+  rm -rf "$archive" "$done_dir" "$options" "$OUT/notary-upload"
+  smoke
+}
+
+if [ "$NOTARY" = xcode ]; then
+  step "notarize the app (Xcode account)"
+  notarize_app_with_xcode
+elif [ "$NOTARY" = profile ]; then
   # The app is notarized and stapled first so the copy inside the DMG carries its own ticket and
   # still opens when it is dragged out and launched offline.
   step "notarize the app"
@@ -214,10 +284,15 @@ fi
 DMG="$OUT/UsageBar-$VERSION.dmg"
 step "dmg"
 scripts/dmg/make-dmg.sh "$APP" "$DMG"
-codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+[ "$NOTARY" = xcode ] || codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
 dmg_check "$DMG"
 
-if [ "$NOTARIZE" = 1 ]; then
+if [ "$NOTARY" = xcode ]; then
+  step "verify"
+  xcrun stapler validate "$APP"
+  spctl -a -vv -t exec "$APP"
+  echo "==> done: $DMG (app signed, notarized, stapled)"
+elif [ "$NOTARY" = profile ]; then
   step "notarize the dmg"
   notarize "$DMG"
   xcrun stapler staple "$DMG"

@@ -442,8 +442,10 @@ expect(prioritised?.exitCode == 0 && prioritised?.stdout == "ok\n", "a run with 
 let terminated = await CLIRunner.run("/bin/sh", arguments: ["-c", "kill -TERM $$; echo survived"], timeout: 5)
 expect(terminated?.exitCode == SIGTERM && terminated?.timedOut == false && terminated?.stdout == "",
        "a child handles SIGTERM without waiting for the watchdog's SIGKILL")
-let busy = await CLIRunner.run("/bin/sh", arguments: ["-c", "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo done"],
-                               timeout: 30)
+// The child outlives its answer, as the CLI behind the /usage read does: one that exits with its last
+// line can be gone before that line is handled, and a process that is gone has no CPU time to read.
+let busy = await CLIRunner.run("/bin/sh", arguments: ["-c", "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo done; exec sleep 20"],
+                               timeout: 30, answerComplete: { $0 == "done\n" })
 expect(busy?.cpuSeconds.map { $0 > 0 && $0 < 30 } == true, "a child's CPU time is reported (\(String(describing: busy?.cpuSeconds)))")
 expect(abs(CLIRunner.seconds(ticks: 7_210_935, timebaseNumer: 125, timebaseDenom: 3) - 0.3005) < 0.0005
        && CLIRunner.seconds(ticks: 1_500_000_000, timebaseNumer: 1, timebaseDenom: 1) == 1.5

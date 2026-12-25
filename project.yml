@@ -218,7 +218,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar.cli
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
-        # UsageBar has no signing team yet: ad-hoc signing, so any machine can build it.
+        # Ad-hoc signed, so any machine can build it; scripts/make-release.sh signs a release.
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
@@ -234,14 +234,17 @@ targets:
       Release: Config/Overlay.xcconfig
     sources:
       - UsageBarWidget
+      # The limit's line and its notch, drawn as the panel draws them.
+      - path: UsageBar/Core/BrimGauge.swift
+      - path: UsageBar/Views/BrimGaugeView.swift
     settings:
       base:
         PRODUCT_NAME: UsageBarWidget
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar.widget
         INFOPLIST_FILE: UsageBarWidget/Info.plist
         CODE_SIGN_ENTITLEMENTS: UsageBarWidget/UsageBarWidget.entitlements
-        MARKETING_VERSION: "0.88.14"
-        CURRENT_PROJECT_VERSION: "1695"
+        MARKETING_VERSION: "0.88.15"
+        CURRENT_PROJECT_VERSION: "1696"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_IDENTITY: "-"
@@ -351,11 +354,11 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_ENTITLEMENTS: UsageBar/Resources/UsageBar.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: app.usagebar.UsageBar
-        MARKETING_VERSION: "0.88.14"
-        CURRENT_PROJECT_VERSION: "1695"
+        MARKETING_VERSION: "0.88.15"
+        CURRENT_PROJECT_VERSION: "1696"
         SWIFT_VERSION: "6.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
-        # UsageBar has no signing team yet: ad-hoc signing, so any machine can build it.
+        # Ad-hoc signed, so any machine can build it; scripts/make-release.sh signs a release.
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""

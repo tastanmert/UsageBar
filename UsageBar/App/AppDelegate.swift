@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ProcessFootprintStore.shared.install()
         // The status pages, the global shortcut and the keep-awake switch, each as Settings has it.
         ServiceStatusStore.shared.install()
-        GlobalHotKey.shared.apply(AlertPrefs.shared.hotKey)
+        AlertPrefs.shared.applyHotKey()
         KeepAwake.shared.reevaluate()
         OverlayApp.didFinishLaunching()   // private build hook (OverlayApp.swift)
         // Updater before the window restores: a restored Settings window renders update rows,

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- app-icon.svg drawn on whole pixels for 32 px: menus and lists on a Retina screen. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343A44"/>
+      <stop offset="1" stop-color="#1C2026"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="26" height="26" rx="5.8" fill="url(#ground)"/>
+  <rect x="6" y="9" width="2" height="8" fill="#F5F6F8"/>
+  <rect x="10" y="9" width="2" height="8" fill="#F5F6F8"/>
+  <rect x="15" y="9" width="2" height="8" fill="#F5F6F8"/>
+  <rect x="20" y="9" width="2" height="8" fill="#F5F6F8"/>
+  <rect x="24" y="9" width="2" height="8" fill="#666D79"/>
+  <rect x="6" y="19" width="2" height="4" fill="#F5F6F8"/>
+  <rect x="9" y="19" width="2" height="4" fill="#F5F6F8"/>
+  <rect x="12" y="19" width="2" height="4" fill="#F5F6F8"/>
+  <rect x="15" y="19" width="2" height="4" fill="#F5F6F8"/>
+  <rect x="18" y="19" width="2" height="4" fill="#5AA9FF"/>
+  <rect x="21" y="19" width="2" height="4" fill="#666D79"/>
+  <rect x="24" y="19" width="2" height="4" fill="#666D79"/>
+</svg>

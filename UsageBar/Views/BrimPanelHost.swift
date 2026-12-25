@@ -12,7 +12,8 @@ struct BrimPanelHost: View {
     var body: some View {
         // Countdowns move on their own between snapshot reads.
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            let model = UIPerf.measure("panel.model") { Self.model(store: store, now: context.date) }
+            let whole = UIPerf.measure("panel.model") { Self.model(store: store, now: context.date) }
+            let model = whole.hiding(SettingsStore.shared.panelHiddenAccounts)
             BrimPanelView(model: model,
                           used: BrimSettingsPrefs.shared.displayMode == .used,
                           actions: Self.actions(copying: model, screenWidth: hostScreen()?.visibleFrame.width),
@@ -24,13 +25,66 @@ struct BrimPanelHost: View {
                           usageContent: { width, height in
                               AnyView(BrimUsageView(store: .shared, width: width, maxHeight: height))
                           },
-                          incidents: ServiceStatusStore.shared.incidents(now: context.date))
+                          incidents: ServiceStatusStore.shared.incidents(now: context.date),
+                          gauge: BrimLook.shared.gauge,
+                          inOrder: !SettingsStore.shared.accountOrder.isEmpty,
+                          customize: Self.customize(whole))
         }
+    }
+
+    /// Customize's choices over the app's stores. `whole` has the hidden accounts too.
+    @MainActor
+    static func customize(_ whole: BrimPanelModel) -> BrimPanelCustomize {
+        let settings = SettingsStore.shared
+        let hiddenIDs = settings.panelHiddenAccounts
+        let rows = whole.groups.flatMap(\.rows)
+        let shown = whole.hiding(hiddenIDs).groups.flatMap(\.rows).map(\.id)
+        return BrimPanelCustomize(
+            accent: Binding(get: { BrimLook.shared.accent }, set: {
+                BrimLook.shared.accent = $0
+                // The widget reads the colour from the snapshot.
+                UsageStore.shared.republishSnapshot()
+            }),
+            gauge: Binding(get: { BrimLook.shared.gauge }, set: { BrimLook.shared.gauge = $0 }),
+            menuBar: Binding(get: { BrimSettingsPrefs.shared.menuBarText },
+                             set: { BrimSettingsPrefs.shared.menuBarText = $0 }),
+            hidden: rows.filter { !shown.contains($0.id) }.map { ($0.id, $0.name) },
+            canHide: shown.count > 1,
+            canMoveUp: { whole.movingUp($0, hidden: hiddenIDs) != nil },
+            moveUp: { id in
+                guard let order = whole.movingUp(id, hidden: hiddenIDs) else { return }
+                // Back in the order the accounts come in: nothing to keep, and the panel arranges
+                // the cards itself again.
+                let natural = (UsageStore.shared.publishedSnapshot?.accounts ?? []).map(\.id)
+                let untouched = whole.groups.flatMap { group in
+                    natural.filter { id in group.rows.contains { $0.id == id } }
+                }
+                settings.accountOrder = order == untouched ? [] : order
+                UsageStore.shared.republishSnapshot()
+            },
+            hide: { id in
+                // The last card stays. From what is hidden on screen, not from the saved set: with
+                // every account in that set the panel shows them all, and one must still go.
+                guard shown.contains(where: { $0 != id }) else { return }
+                let known = Set(rows.map(\.id))
+                settings.panelHiddenAccounts = hiddenIDs.subtracting(known)
+                    .union(known.subtracting(shown)).union([id])
+                UsageStore.shared.onChange?()
+            },
+            show: { id in
+                settings.panelHiddenAccounts.remove(id)
+                UsageStore.shared.onChange?()
+            })
     }
 
     @MainActor
     static func model(store: UsageStore = .shared, now: Date = Date()) -> BrimPanelModel {
-        var model = BrimPanelModel.make(snapshot: store.publishedSnapshot, readFailed: false,
+        // The order as it is set now: the published snapshot carries it only from its next write.
+        var snapshot = store.publishedSnapshot
+        if !SettingsStore.shared.accountOrder.isEmpty, let ids = snapshot?.accounts.map(\.id) {
+            snapshot?.accountOrder = SettingsStore.shared.orderedAccountIDs(ids)
+        }
+        var model = BrimPanelModel.make(snapshot: snapshot, readFailed: false,
                                         loaded: store.publishedOnce, now: now,
                                         claudeResets: BrimClaudeResetStore.shared.panelInput(for: store.publishedSnapshot),
                                         resetUses: BrimResetUseStore.shared.uses, format: format,

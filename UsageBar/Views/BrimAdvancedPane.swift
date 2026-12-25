@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Settings > Advanced: how often usage is read, when a running session moves to another account,
-/// UsageBar's own updates, and the pieces it installs into the command line tools.
+/// Settings > Advanced: UsageBar's own updates, the sessions it starts, and the pieces it installs
+/// into the command line tools.
 struct BrimAdvancedPane: View {
     let data: BrimSettingsData
-    let bindings: BrimSettingsBindings
     var actions = BrimSettingsActions()
     private var policy: LaunchPolicyStore { .shared }
 
@@ -14,45 +13,36 @@ struct BrimAdvancedPane: View {
             if !BuildVariant.ownsSharedChoices {
                 BrimLiveModeNote(text: L("This build does not save these settings; the installed app does."))
             }
-            HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 20) {
-                    BrimSettingsGroup(L("Data")) {
-                        BrimSettingsRow(title: L("Refresh frequency")) {
-                            BrimSegmented(options: [(1, L("1 min")), (2, L("2 min")),
-                                                    (5, L("5 min")), (15, L("15 min"))],
-                                          selection: bindings.refreshIntervalMinutes)
-                        }
-                        BrimSettingsDivider()
-                        BrimSettingsRow(title: L("Last refresh"), subtitle: L("Reading pauses while the Mac sleeps or is offline.")) {
-                            Text(data.panel.updated ?? L("Not yet")).font(.system(size: 12)).monospacedDigit()
-                            Button(L("Refresh now"), action: actions.refresh).buttonStyle(BrimSettingsButtonStyle())
-                        }
-                    }
-                    BrimUpdatesGroup(version: data.version)
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                BrimSettingsGroup(L("Running sessions")) {
-                    BrimPercentSlider(title: L("Move a session when left drops below"),
-                                      subtitle: L("When the account runs this low, the Claude session continues on another account."),
-                                      format: data.format, range: LaunchPolicyStore.Routing.defaultSwitchBelow...50,
-                                      value: policy.switchBelow) { policy.setSwitchBelow($0) }
+            BrimUpdatesGroup(version: data.version)
+            BrimSettingsGroup(L("Sessions started through UsageBar")) {
+                BrimKeepAwakeRow()
+                // Only a second Claude account gives a session somewhere to go.
+                if (data.panel.groups.first { $0.id == "claude" }?.rows.count ?? 0) > 1 {
                     BrimSettingsDivider()
-                    BrimPercentSlider(title: L("Skip accounts with weekly left under"),
-                                      subtitle: L("New sessions do not start on an account whose weekly quota is nearly used up. Off skips none."),
-                                      format: data.format, range: 0...50,
-                                      value: policy.skipWeeklyBelow) { policy.setSkipWeeklyBelow($0) }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: String(format: L("At most %d handoffs per %d min"), policy.maxHandoffs, 10),
-                                    subtitle: L("Keeps a Claude session from jumping between accounts again and again.")) {
-                        Stepper("", value: Binding(get: { policy.maxHandoffs }, set: { policy.setMaxHandoffs($0) }),
-                                in: 1...9).labelsHidden()
+                    BrimSettingsRow(title: L("Switch accounts when little is left"),
+                                    subtitle: L("At this much left, the Claude session continues on the account with the most.")) {
+                        BrimSegmented(options: switchPoints.map { ($0, data.format.percent(Double($0))) },
+                                      selection: Binding(get: { policy.switchBelow }, set: { policy.setSwitchBelow($0) }))
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            BrimIntegrationsGroup(report: data.integrations)
+            BrimIntegrationsGroup(report: data.integrations, onChange: actions.integrationsChanged)
         }
-        .brimSettingsPage()
+    }
+
+    /// The offered points, and one chosen on an earlier version's slider.
+    private var switchPoints: [Int] { Set([5, 10, 20, policy.switchBelow]).sorted() }
+}
+
+/// Hold off idle sleep while a session works.
+private struct BrimKeepAwakeRow: View {
+    @Bindable var prefs = AlertPrefs.shared
+
+    var body: some View {
+        BrimSettingsRow(title: L("Keep the Mac awake while a session works"),
+                        subtitle: L("The display can still sleep.")) {
+            BrimSwitch(isOn: $prefs.keepAwake)
+        }
     }
 }
 
@@ -66,15 +56,14 @@ private struct BrimUpdatesGroup: View {
     var body: some View {
         BrimSettingsGroup(L("Updates")) {
             BrimSettingsRow(title: L("Install updates automatically"),
-                            subtitle: L("Installed while you are not using UsageBar.")) {
-                BrimSwitch(isOn: Binding(get: { automatic }, set: { set($0) }))
-                    .disabled(!availability.updaterActive)
-            }
-            BrimSettingsDivider()
-            BrimSettingsRow(title: String(format: L("Version %@"), version), subtitle: status) {
-                Button(L("Check Now")) { UpdaterController.shared.checkForUpdates() }
-                    .buttonStyle(BrimSettingsButtonStyle())
-                    .disabled(!availability.updaterActive || availability.busy != nil)
+                            subtitle: String(format: L("Version %@"), version) + " · " + status) {
+                HStack(spacing: 12) {
+                    Button(L("Check Now")) { UpdaterController.shared.checkForUpdates() }
+                        .buttonStyle(BrimSettingsButtonStyle())
+                        .disabled(!availability.updaterActive || availability.busy != nil)
+                    BrimSwitch(isOn: Binding(get: { automatic }, set: { set($0) }))
+                        .disabled(!availability.updaterActive)
+                }
             }
         }
         .onAppear { read() }

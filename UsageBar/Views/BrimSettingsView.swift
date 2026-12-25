@@ -1,18 +1,16 @@
 import AppKit
 import SwiftUI
 
-/// The UsageBar settings window's root: toolbar tabs over one pane, the window title naming the tab.
-/// The Settings window's content in SettingsWindowController. Sizing follows the old window's contract: every pane is measured while
-/// collapsed, so a tab switch hands the window its new height in the same turn as the click.
+/// The page of the UsageBar settings window: the tab in front, laid out in whatever width the window
+/// has. The window is SettingsWindowController's, and the tabs stand in its title row.
 struct BrimSettingsView: View {
     let store: UsageStore
     @Bindable var settings: SettingsStore
     @Bindable var prefs: BrimSettingsPrefs
-    var onContentHeight: (CGFloat) -> Void = { _ in }
-    var onPaneSwitch: (_ height: CGFloat, _ title: String) -> Void = { _, _ in }
+    var navigation = BrimSettingsNavigation.shared
+    /// The name of the tab in front, now and on every change.
+    var onTitle: (String) -> Void = { _ in }
 
-    @State private var tab: BrimSettingsTab = SettingsCaptureLaunch.openingTab ?? .general
-    @State private var paneHeights: [BrimSettingsTab: CGFloat] = [:]
     @State private var folders: [URL] = []
     @State private var integrations: BrimIntegrationsReport?
     /// Settings > Accounts' "Add account…" sheet .
@@ -21,42 +19,30 @@ struct BrimSettingsView: View {
 
     var body: some View {
         let data = UIPerf.measure("settings.data") { makeData(now: Date()) }
-        VStack(spacing: 0) {
-            BrimSettingsTabBar(selection: $tab) { select($0) }
-            // The window stops growing at the display's height (SettingsWindowController), so a pane
-            // past it scrolls: a long account list used to be cut off at the window's edge.
+        let tab = navigation.tab
+        GeometryReader { window in
+            let layout = BrimSettingsLayout(window: window.size.width, splits: tab.splits)
             ScrollView(.vertical) {
-                ZStack(alignment: .top) {
-                    ForEach(BrimSettingsTab.allCases) { item in
-                        BrimSettingsPane(tab: item, data: data, bindings: bindings, actions: actions)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .background(heightProbe { paneHeights[item] = $0 })
-                            .opacity(tab == item ? 1 : 0)
-                            .allowsHitTesting(tab == item)
-                            .accessibilityHidden(tab != item)
-                            .frame(height: tab == item ? nil : 0, alignment: .top)
-                            .clipped()
-                    }
-                }
+                BrimSettingsPane(tab: tab, data: data, bindings: bindings, actions: actions)
+                    .environment(\.brimSettingsColumns, layout.columns)
+                    .frame(width: layout.width, alignment: .topLeading)
+                    .padding(.top, 8).padding(.bottom, BrimSettingsLayout.inset)
+                    .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            // A legacy scroller takes width from the page and pushes it off centre.
+            // A legacy scroller takes width from the page and pushes it off centre; the fade at the
+            // bottom edge says there is more.
             .scrollIndicators(.never)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .mask { BrimSettingsEdge() }
+            // Each tab starts at its top.
+            .id(tab)
+            .modifier(BrimSettingsWindowDrag())
         }
-        .frame(width: BrimSettingsMetrics.windowWidth)
-        // The tab bar's colour runs up behind the transparent titlebar, the page's below it.
-        .background {
-            VStack(spacing: 0) {
-                BrimTheme.of(scheme).surface2.frame(height: BrimSettingsMetrics.tabBarHeight)
-                BrimTheme.of(scheme).ground
-            }
-            .ignoresSafeArea()
-        }
+        .background { BrimTheme.glass(scheme).veil.ignoresSafeArea() }
+        .onChange(of: tab.title, initial: true) { _, title in onTitle(title) }
         // A language switch rebuilds the tree so every label re-localizes (see SettingsView).
         .id(settings.languageOverride ?? "system")
         .task {
-            select(tab)
             consumeAddAccountRequest()
             await rescan()
         }
@@ -97,7 +83,7 @@ struct BrimSettingsView: View {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
             },
             rescan: { Task { await rescan() } },
-            refresh: BrimPanelHost.refreshNow,
+            integrationsChanged: { integrations = $0 },
             addAccount: addAccount,
             rename: { Self.rename($0, store: store) },
             signIn: { RenewLoginStore.shared.renew(accountID: $0) },
@@ -133,8 +119,7 @@ struct BrimSettingsView: View {
     private func consumeAddAccountRequest() {
         guard SettingsWindowController.pendingAddAccount else { return }
         SettingsWindowController.pendingAddAccount = false
-        tab = .accounts
-        select(.accounts)
+        navigation.tab = .accounts
         addAccount()
     }
 
@@ -280,21 +265,27 @@ struct BrimSettingsView: View {
         let build = info?["CFBundleVersion"] as? String
         return build.map { "\(short) (\($0))" } ?? short
     }
+}
 
-    private func heightProbe(_ take: @escaping (CGFloat) -> Void) -> some View {
-        GeometryReader { proxy in
-            Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in
-                take(height)
-                if let reported = reportedHeight(for: tab) { onContentHeight(reported) }
-            }
+/// Any empty spot of the page moves the window. The scroll view takes the mouse, so the window's own
+/// background dragging never sees it. On macOS 14 the title row moves the window.
+private struct BrimSettingsWindowDrag: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.contentShape(.rect).gesture(WindowDragGesture())
+        } else {
+            content
         }
     }
+}
 
-    private func reportedHeight(for item: BrimSettingsTab) -> CGFloat? {
-        paneHeights[item].map { $0 + BrimSettingsMetrics.tabBarHeight }
-    }
-
-    private func select(_ item: BrimSettingsTab) {
-        onPaneSwitch(reportedHeight(for: item) ?? 0, item.title)
+/// What scrolls past the page's edges fades instead of being cut.
+private struct BrimSettingsEdge: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 20)
+        }
     }
 }

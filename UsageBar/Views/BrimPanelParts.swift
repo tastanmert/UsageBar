@@ -46,7 +46,7 @@ struct BrimResetConfirmView: View {
             HStack(spacing: 6) {
                 Spacer()
                 Button(L("Reset now")) { onUse?() }
-                    .buttonStyle(BrimOutlineButtonStyle(theme: theme, ink: theme.critical))
+                    .buttonStyle(BrimSoftButtonStyle(theme: theme, ink: theme.critical))
                     .disabled(onUse == nil)
                 Button(L("Cancel"), action: onCancel)
                     .buttonStyle(BrimFilledButtonStyle(theme: theme))
@@ -56,8 +56,9 @@ struct BrimResetConfirmView: View {
             .padding(.top, 10)
         }
         .padding(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.hairline))
+        // A second layer of the card's own tint, so the question stands out and the glass stays.
+        .background(theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.hairline))
         .onAppear { cancelFocused = true }
     }
 
@@ -81,7 +82,7 @@ struct BrimLinkButtonStyle: ButtonStyle {
     }
 }
 
-struct BrimOutlineButtonStyle: ButtonStyle {
+struct BrimSoftButtonStyle: ButtonStyle {
     let theme: BrimTheme
     let ink: Color
     @Environment(\.isEnabled) private var enabled
@@ -89,9 +90,8 @@ struct BrimOutlineButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(enabled ? ink : theme.text3)
-            .padding(.horizontal, 9).padding(.vertical, 2)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(enabled ? ink : theme.hairline))
+            .padding(.horizontal, 11).padding(.vertical, 3)
+            .background(theme.text.opacity(enabled ? 0.10 : 0.05), in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -102,8 +102,8 @@ struct BrimFilledButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(theme.surface)
-            .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(theme.accent, in: RoundedRectangle(cornerRadius: 6))
+            .padding(.horizontal, 11).padding(.vertical, 3)
+            .background(theme.accent, in: Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -117,7 +117,7 @@ struct BrimSegmented<Value: Hashable>: View {
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
-        let theme = BrimTheme.of(scheme)
+        let theme = BrimTheme.glass(scheme)
         HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { index in
                 let (value, title) = options[index]
@@ -130,7 +130,7 @@ struct BrimSegmented<Value: Hashable>: View {
                         .padding(.horizontal, 10).frame(height: 22)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius: 5).fill(scheme == .dark ? theme.mutedFill : theme.surface)
+                                Capsule().fill(scheme == .dark ? theme.mutedFill : theme.surface)
                                     .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.12), radius: 0.5, y: 0.5)
                             }
                         }
@@ -141,7 +141,6 @@ struct BrimSegmented<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background(theme.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.hairline))
+        .background(theme.text.opacity(0.07), in: Capsule())
     }
 }

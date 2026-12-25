@@ -5,33 +5,22 @@ import SwiftUI
 /// SwiftUI `Settings` scene. The scene's `showSettingsWindow:` action is unreliable for an LSUIElement
 /// accessory app (and the selector name is OS-version-sensitive), which made the gear appear to hang.
 ///
-/// Sizing: the view measures the pane in front of it (non-lazy layout, so the measurement is the
-/// truth) and reports it here; the window follows, exactly content-fit, holding its top edge and
-/// changing at once, never animated (Albert, 2026-10-10: the growing window read as the pane
-/// "unrolling"; a click lands the new pane and its height together). Same proven pattern as the pinned panel
-/// (`onContentSize`): `sizingOptions = []` keeps this the ONLY size authority - two authorities
-/// recursed the layout engine into a stack overflow once (see PinnedPanelController).
-/// Fixed-size window (macOS HIG for settings): with an exact fit there is nothing to resize.
+/// Sizing: the user's. The window opens at `BrimSettingsMetrics.openingSize`, is dragged to any size
+/// down to `minimumSize`, and comes back the size and in the place it was left. The page lays itself
+/// out in whatever width there is and scrolls. `sizingOptions = []` keeps the view from being a
+/// second size authority: two of them recursed the layout engine into a stack overflow once (see
+/// PinnedPanelController).
 @MainActor
 final class SettingsWindowController {
-    /// The tallest the window grows before a pane scrolls inside it (B-3747).
-    static let maxWindowHeight: CGFloat = 700
-
     static let shared = SettingsWindowController()
     static let openAddAccountNotification = Notification.Name("usageBarOpenAddAccount")
     static var pendingAddAccount = false
 
     private(set) var window: NSWindow?
-    /// THE HEIGHT THE VIEW LAST REPORTED, kept rather than applied and forgotten.
-    ///
-    /// The number is a CONTENT height and says nothing about a display; what it becomes depends on
-    /// the display the window is on (`ResizeAnchor.fittedWindowHeight`). So it is kept, because the
-    /// window can move to a display with a different answer while the content stays exactly as it
-    /// was - and the report that would recompute it never comes, precisely because nothing changed.
-    /// Also the echo guard: a report of the height already reported is not a resize.
-    private var reportedHeight: CGFloat = 0
-    /// The tab in front, kept because the view can name it before the window exists to be titled.
-    private var paneTitle: String?
+    private let toolbar = SettingsToolbar()
+    private static let frameName = "BrimSettingsWindow.v2"
+    /// Whether the window has a place of its own: one saved earlier, or the one it was opened in.
+    private var hasPlace = false
 
     /// Restore-on-launch flag, mirroring MainWindowController: an update relaunch is quit +
     /// launch, and Settings is the LIKELIEST open window then (the update button lives in it).
@@ -103,16 +92,11 @@ final class SettingsWindowController {
             // UsageBar's tabbed window; UsageBar's sidebar SettingsView stays in the tree, unreached.
             let hosting = NSHostingController(rootView: BrimSettingsView(
                 store: .shared, settings: .shared, prefs: .shared,
-                onContentHeight: { [weak self] height in self?.applyContentHeight(height) },
-                onPaneSwitch: { [weak self] height, title in
-                    self?.paneTitle = title
-                    self?.window?.title = title
-                    self?.applyPaneSwitch(height)
-                }))
+                onTitle: { [weak self] in self?.window?.title = $0 }))
             hosting.sizingOptions = []   // manual sizing only - never a second authority
             let window = Self.makeWindow(hosting)
-            // The title names the tab in front, as the design's toolbar window does.
-            window.title = paneTitle ?? BrimSettingsTab.general.title
+            // Not drawn (the tabs stand in the title row); the Window menu and Cmd-Tab show it.
+            window.title = BrimSettingsNavigation.shared.tab.title
             // Dev flavour says so in the title bar strip, top right over the pane, visible from
             // every pane and not just About: the panel header's own tag, as a titlebar accessory.
             if BuildVariant.isDev || OverlayApp.menuBarEditionText != nil {
@@ -126,23 +110,24 @@ final class SettingsWindowController {
                 accessory.layoutAttribute = .trailing
                 window.addTitlebarAccessoryViewController(accessory)
             }
-            // No title bar of its own (B-1355, System Settings' shape): the content runs to the top
-            // edge, the sidebar colour carries up behind the traffic lights, and the pane names the
-            // section, so the window title stays only for the Window menu and Cmd-Tab. The strip
-            // stays draggable: it is still the titlebar, only transparent.
-            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            // The glass runs under the title row, where the tabs stand beside the window's buttons.
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
-            window.titleVisibility = .visible
+            window.titleVisibility = .hidden
+            window.titlebarSeparatorStyle = .none
+            window.toolbar = toolbar.toolbar
+            window.toolbarStyle = .unified
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            // Any empty spot moves the window, not only the title row.
+            window.isMovableByWindowBackground = true
+            window.collectionBehavior.insert(.fullScreenNone)
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: BrimSettingsMetrics.windowWidth, height: 560))   // placeholder until the first report
-            // Autosave carries the POSITION across launches, for the restore path that does not
-            // re-derive one (a launch-time restore keeps where the user left the window); every
-            // ordinary summon re-derives it below (pointer's screen), so a stale saved origin never
-            // wins there. The height it saves along with it is never read as the truth - the first
-            // content report re-fits it - but v5's saved frames are heights of the TALLEST pane,
-            // from before this window fitted the pane in front of it, so the name moves on rather
-            // than opening the window too tall for the turn it takes to be corrected.
-            window.setFrameAutosaveName("BrimSettingsWindow.v1")
+            window.contentMinSize = BrimSettingsMetrics.minimumSize
+            window.setContentSize(BrimSettingsMetrics.openingSize)
+            hasPlace = window.setFrameUsingName(Self.frameName)
+            // A capture launch leaves the user's window where they put it (`recordRestore`).
+            if CaptureLaunch.launchMayRecordWindowState { window.setFrameAutosaveName(Self.frameName) }
             ActivationPolicy.track(window)
             NotificationCenter.default.addObserver(
                 forName: NSWindow.willCloseNotification, object: window, queue: .main
@@ -155,22 +140,7 @@ final class SettingsWindowController {
             }
             self.window = window
         }
-        // Summoned windows follow the user (`NSWindow.summonShouldFollowPointer` states the whole
-        // rule): to the pointer's screen when it is not up, and also when it is up but sitting
-        // unfocused on a display the user is not on - on several displays, leaving it there is the
-        // gear reading as a dead button. A window that is key is one they are working in, and that
-        // one is never moved.
-        if !restoring, window?.summonShouldFollowPointer == true {
-            // FITTED TO THE DISPLAY IT IS GOING TO, BEFORE IT IS PLACED THERE. A window that grew to
-            // a tall display's cap keeps that height when it is summoned to a short one - the
-            // content is the same, so no report arrives to recompute it - and a clamp alone can only
-            // save the title bar while the buttons stay off the bottom of the screen (found by
-            // review of 8cdafad). Fitting first is what lets the placement below be made around the
-            // height the window will actually have.
-            fitHeight(on: NSScreen.pointerScreen)
-            window?.centerOnPointerScreen()
-            window?.clampOnScreen()
-        }
+        place(restoring: restoring)
         Self.recordRestore(true)
         ActivationPolicy.promote()   // a visible Settings window earns a Dock / Cmd-Tab presence
         // The promotion above is unconditional on purpose: Cmd-Tab presence is how a window is
@@ -200,63 +170,22 @@ final class SettingsWindowController {
         window?.makeFirstResponder(nil)
     }
 
-    /// Follow the view's reported content height (an Integrations page, an account added) IN THE
-    /// SAME COMMIT as the content that changed it. Deferring a runloop turn, as this once did, left
-    /// one frame of the new page cut by the old height on every taller page (measured 2026-10-10:
-    /// 1 to 2 clipped frames per page switch with the deferral, 0 without).
-    ///
-    /// Why the pinned panel's "defer the resize" lesson does not apply here: that crash was TWO size
-    /// authorities feeding each other. `sizingOptions = []` leaves this frame write the only one, so
-    /// the re-layout it causes reports the same height and stops at the dead band below: one extra
-    /// layout, never a loop. Continuous but self-quieting: the ±1pt dead band stops echo.
-    private func applyContentHeight(_ height: CGFloat) {
-        guard height.isFinite, height > 1, abs(height - reportedHeight) > 1 else { return }
-        reportedHeight = height
-        fitHeight(on: window?.screen)
-    }
-
-    /// A pane switch: the window takes the new pane's height IN THE SAME TURN as the click that
-    /// changed the pane, so the frame and the pane reach the screen in one commit and no frame shows
-    /// either of them without the other. Not deferred like a report: this is called from a button
-    /// action (`SettingsView.select`), not from inside a SwiftUI update, so there is no layout pass
-    /// to resize out of. The report that follows is the same height and stops at the echo guard.
-    private func applyPaneSwitch(_ height: CGFloat) {
-        guard height.isFinite, height > 1 else { return }
-        reportedHeight = height
-        fitHeight(on: window?.screen)
-    }
-
-    /// Apply the last reported height against `screen`, which is the ONE place this window's size is
-    /// written and the only reason `reportedHeight` is kept.
-    ///
-    /// The display is passed in rather than read off the window because the two callers know
-    /// different things: a report knows only that the window is wherever it is, and a summon knows
-    /// where the window is ABOUT to be - and a summon that fitted against the display the window is
-    /// leaving would compute the height it already has.
-    ///
-    /// Reported height = the pane in front, or the sidebar when that is the taller of the two
-    /// (`SettingsView.heightProbe`). Fit it whole - a pane must never need a scrollbar for want of
-    /// window - and let only the display overrule that, which is what makes a pane taller than the
-    /// screen the one case that scrolls. The cap's arithmetic is `ResizeAnchor.fittedWindowHeight`.
-    ///
-    /// Never animated: an animated height is a pane visibly unrolling (Albert, 2026-10-10).
-    private func fitHeight(on screen: NSScreen?) {
-        guard let window, reportedHeight > 1 else { return }
-        // The titlebar strip, measured: with a full-size content view the content view spans the
-        // whole frame, and the layout rect is the part below the strip the view lays out in.
-        let chrome = window.frame.height - window.contentLayoutRect.height
-        let visible = (screen ?? window.screen ?? NSScreen.main)?.visibleFrame.height ?? 900
-        // The display overrules the fit first, then the design cap: a tall pane scrolls inside the
-        // window rather than stretching the window to hold it (B-3747).
-        let target = min(ResizeAnchor.fittedWindowHeight(reported: reportedHeight, chrome: chrome,
-                                                         visibleHeight: visible),
-                         Self.maxWindowHeight)
-        guard abs(target - window.frame.height) > 1 else { return }
-        var frame = window.frame
-        let top = frame.maxY
-        frame.size.height = target
-        frame.origin.y = top - target   // keep the title bar where the user sees it
-        window.setFrame(frame, display: true)
+    /// Summoned windows follow the user (`NSWindow.summonShouldFollowPointer` states the whole rule),
+    /// and this one also keeps the place the user gave it: it comes back there while that is on the
+    /// display they are at, and in the middle of their display otherwise. A window that is key is one
+    /// they are working in, and is never moved.
+    private func place(restoring: Bool) {
+        guard let window, restoring || window.summonShouldFollowPointer else { return }
+        let pointer = restoring ? nil : NSScreen.pointerScreen
+        let moves = !hasPlace || pointer.map { !window.stands(on: $0) } ?? false
+        // Fitted before it is placed: a window sized on a large display may be going to a small one.
+        if let visible = ((moves ? pointer : nil) ?? window.screen ?? NSScreen.main)?.visibleFrame.size {
+            let size = NSSize(width: min(window.frame.width, visible.width), height: min(window.frame.height, visible.height))
+            if size != window.frame.size { window.setFrame(NSRect(origin: window.frame.origin, size: size), display: false) }
+        }
+        if moves { window.centerOnPointerScreen() }
+        window.clampOnScreen()
+        hasPlace = true
     }
 }
 
@@ -266,9 +195,9 @@ extension SettingsWindowController {
     /// that reports itself key and main so the controls draw as they do in front of the user.
     fileprivate static func makeWindow(_ hosting: NSViewController) -> NSWindow {
         #if DEBUG
-        if SettingsCaptureLaunch.isActive { return CaptureKeyWindow(contentViewController: hosting) }
+        if SettingsCaptureLaunch.isActive { return CaptureKeyWindow(contentViewController: SettingsGlassController(content: hosting)) }
         #endif
-        return NSWindow(contentViewController: hosting)
+        return NSWindow(contentViewController: SettingsGlassController(content: hosting))
     }
 }
 

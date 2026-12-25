@@ -5,8 +5,8 @@
 #
 # 1. Sets MARKETING_VERSION to the given version and raises CURRENT_PROJECT_VERSION by one
 #    (Sparkle ranks releases by the build number), commits and tags v<version>.
-# 2. Builds the DMG with scripts/make-release.sh: signed and notarized when a Developer ID
-#    identity and the notary profile exist on this Mac, ad-hoc signed otherwise.
+# 2. Builds the DMG with scripts/make-release.sh: signed and notarized when this Mac has a
+#    Developer ID identity, ad-hoc signed otherwise.
 # 3. Writes appcast.xml for that DMG, signed with the Sparkle EdDSA key in the login keychain
 #    (account "usagebar", created once with Sparkle's generate_keys).
 # 4. Copies the committed tree to the public repository as one commit, without internal files.
@@ -45,14 +45,17 @@ echo "    build $BUILD"
 
 # ---------------------------------------------------------------- build
 MODE_FLAG=(--unsigned)
-if security find-identity -v -p codesigning | grep -q '"Developer ID Application' \
-   && xcrun notarytool history --keychain-profile "${USAGEBAR_NOTARY_PROFILE:-usagebar-notary}" > /dev/null 2>&1; then
+FIRST_LAUNCH=" If macOS blocks the first launch, open System Settings > Privacy & Security and choose Open Anyway."
+# Once released signed, never quietly back to ad-hoc: macOS would treat the update as another app and
+# ask for every permission again. Without a way to notarize, make-release.sh stops and says why.
+if [ "$(security find-identity -v -p codesigning | grep -c '"Developer ID Application')" != 0 ]; then
   MODE_FLAG=()
+  FIRST_LAUNCH=""
 else
-  echo "    no Developer ID identity or notary profile: building ad-hoc signed (first launch needs Open Anyway)"
+  echo "    no Developer ID identity: building ad-hoc signed (first launch needs Open Anyway)"
 fi
 step "build the DMG"
-scripts/make-release.sh "${MODE_FLAG[@]}"
+scripts/make-release.sh ${MODE_FLAG[@]+"${MODE_FLAG[@]}"}
 
 BUILT=$(ls build/release/UsageBar-"$VERSION"*.dmg | head -n 1)
 [ -f "$BUILT" ] || die "no DMG for $VERSION in build/release"
@@ -107,7 +110,7 @@ BODY="${NOTES:+$NOTES
 
 }Universal (Apple Silicon + Intel), macOS 14 or later.
 
-Installed copies update themselves. New install: open the DMG and drag UsageBar into Applications. If macOS blocks the first launch, open System Settings > Privacy & Security and choose Open Anyway."
+Installed copies update themselves. New install: open the DMG and drag UsageBar into Applications.$FIRST_LAUNCH"
 gh release create "v$VERSION" "$DMG" "$PUB/appcast.xml" --repo "$REPO" --target main \
   --title "UsageBar $VERSION" --notes "$BODY"
 echo "==> published: https://github.com/$REPO/releases/tag/v$VERSION"
@@ -121,6 +124,8 @@ TAP_REMOTE="https://github.com/tastanmert/homebrew-tap.git"
 SHA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
 if git clone --quiet --depth 1 "$TAP_REMOTE" "$WORK/tap"; then
   sed -i '' -E "s/^( *version )\"[^\"]*\"/\1\"$VERSION\"/; s/^( *sha256 )\"[0-9a-f]*\"/\1\"$SHA\"/" "$WORK/tap/Casks/usagebar.rb"
+  # The first-launch warning belongs to an ad-hoc signed DMG only.
+  [ -n "$FIRST_LAUNCH" ] || perl -0pi -e 's/\n\n  caveats <<~EOS.*?\n  EOS\n/\n/s' "$WORK/tap/Casks/usagebar.rb"
   if git -C "$WORK/tap" diff --quiet; then
     echo "    cask already current"
   else

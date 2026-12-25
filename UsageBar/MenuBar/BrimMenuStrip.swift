@@ -16,18 +16,53 @@ enum BrimMenuStrip {
 
     static var currentMonochrome: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
 
-    static func image(_ segments: [BrimMenuSelection.Segment], style: Style) -> NSImage {
+    /// The sizes the strip is drawn at. The window tags are set in the figures' own type, so the two
+    /// read as one word, in bold: coloured figures read thinner than the clock's black ones. The first
+    /// size makes the marks as tall as the menu bar's other icons and still fits a MacBook's menu bar
+    /// with three accounts, three of their figures at 100. The rest are for a menu bar without the
+    /// room (`MenuStripFit`): a little smaller, then each account's lowest limit alone at the full
+    /// size, which reads better than all of them in small print.
+    struct Size {
+        var text: CGFloat
+        /// The marks leave a tenth of their box empty on each side; the gaps around them count that.
+        var mark: CGFloat
+        var tightestOnly = false
+
+        var font: NSFont { .monospacedDigitSystemFont(ofSize: text, weight: .bold) }
+
+        static let all = [Size(text: 13.5, mark: 19), Size(text: 12.5, mark: 17),
+                          Size(text: 13.5, mark: 19, tightestOnly: true), Size(text: 12.5, mark: 17, tightestOnly: true)]
+
+        func shown(_ segments: [BrimMenuSelection.Segment]) -> [BrimMenuSelection.Segment] {
+            tightestOnly ? segments.map(\.tightestOnly) : segments
+        }
+    }
+
+    private static let markGap: CGFloat = 1
+    private static let segmentGap: CGFloat = 5
+    private static let partGap: CGFloat = 5
+    /// Wider where the figure has no colour of its own to tell it from its tag.
+    private static func tagGap(coloured: Bool) -> CGFloat { coloured ? 2 : 3.5 }
+
+    /// The strip's width at each of `Size.all`.
+    static func widths(_ segments: [BrimMenuSelection.Segment], style: Style) -> [Double] {
+        Size.all.map { size in width(size.shown(segments).map { layout($0, style: style, size: size) }, size: size) }
+    }
+
+    private static func width(_ laidOut: [Lines], size: Size) -> CGFloat {
+        ceil(max(1, laidOut.reduce(CGFloat(0)) { $0 + size.mark + markGap + $1.width }
+            + segmentGap * CGFloat(max(0, laidOut.count - 1))))
+    }
+
+    static func image(_ segments: [BrimMenuSelection.Segment], style: Style, size: Size) -> NSImage {
         observeContrastOnce()
+        let segments = size.shown(segments)
         let height = max(NSStatusBar.system.thickness, 22)
-        let laidOut = segments.map { layout($0, style: style) }
-        let markSize: CGFloat = 14
-        let markGap: CGFloat = 4
-        let segmentGap: CGFloat = 10
-        let width = laidOut.reduce(CGFloat(0)) { $0 + markSize + markGap + $1.width } + segmentGap * CGFloat(max(0, segments.count - 1))
-        let size = NSSize(width: ceil(max(width, 1)), height: height)
+        let laidOut = segments.map { layout($0, style: style, size: size) }
+        let markSize = size.mark
         // Rendered once here, not on every draw of the image.
-        let marks = segments.map { BrimProviderMark.image($0.provider) }
-        let image = NSImage(size: size, flipped: false) { _ in
+        let marks = segments.map { BrimProviderMark.image($0.provider, size: markSize) }
+        let image = NSImage(size: NSSize(width: width(laidOut, size: size), height: height), flipped: false) { _ in
             var x: CGFloat = 0
             for ((segment, lines), mark) in zip(zip(segments, laidOut), marks) {
                 if let mark {
@@ -70,48 +105,39 @@ enum BrimMenuStrip {
         var width: CGFloat
     }
 
-    private static func layout(_ segment: BrimMenuSelection.Segment, style: Style) -> Lines {
-        var strings = [line(segment, parts: segment.parts, style: style)]
+    private static func layout(_ segment: BrimMenuSelection.Segment, style: Style, size: Size) -> Lines {
+        var strings = [line(segment, parts: segment.parts, style: style, size: size)]
         if let label = segment.label {
             let labelString = NSAttributedString(string: label + " ", attributes: [
-                .font: font(.figure, style: style), .foregroundColor: color(.tag, style: style, stale: segment.stale),
+                .font: size.font, .foregroundColor: color(.tag, style: style, stale: segment.stale),
             ])
             strings[0] = { let m = NSMutableAttributedString(attributedString: labelString); m.append(strings[0]); return m }()
         }
         return Lines(strings: strings, width: ceil(strings.map { $0.size().width }.max() ?? 0))
     }
 
-    private static func line(_ segment: BrimMenuSelection.Segment, parts: [BrimMenuSelection.Part], style: Style) -> NSAttributedString {
+    private static func line(_ segment: BrimMenuSelection.Segment, parts: [BrimMenuSelection.Part], style: Style,
+                             size: Size) -> NSAttributedString {
         let result = NSMutableAttributedString()
+        /// `gap` is the room after the text, as kerning on its last character.
+        func append(_ text: String, _ ink: Ink, gap: CGFloat) {
+            let piece = NSMutableAttributedString(string: text, attributes: [
+                .font: size.font, .foregroundColor: color(ink, style: style, stale: segment.stale),
+            ])
+            if gap > 0, let last = text.indices.last {
+                piece.addAttribute(.kern, value: gap, range: NSRange(last..., in: text))
+            }
+            result.append(piece)
+        }
+        let tagGap = tagGap(coloured: !style.monochrome && !segment.stale)
         for (index, part) in parts.enumerated() {
-            if index > 0 {
-                result.append(NSAttributedString(string: " \u{2009}", attributes: [.font: font(.figure, style: style)]))
-            }
-            if style.showWindowTags {
-                result.append(NSAttributedString(string: part.window.tag + "\u{2009}", attributes: [
-                    .font: font(.tag, style: style), .foregroundColor: color(.tag, style: style, stale: segment.stale),
-                ]))
-            }
-            result.append(NSAttributedString(string: part.value.menuBarFigure, attributes: [
-                .font: font(.figure, style: style),
-                .foregroundColor: color(.figure(part.tone), style: style, stale: segment.stale),
-            ]))
+            if style.showWindowTags { append(part.window.tag, .tag, gap: tagGap) }
+            append(part.value.menuBarFigure, .figure(part.tone), gap: index < parts.count - 1 ? partGap : 0)
         }
         return result
     }
 
-    private enum Role { case tag, figure }
     private enum Ink { case mark, tag, figure(BrimMenuSelection.Part.Tone?) }
-
-    /// A size under the menu bar's own text, so the whole strip stays short; medium weight keeps
-    /// it legible at that size.
-    private static func font(_ role: Role, style: Style) -> NSFont {
-        let size: CGFloat = 11
-        switch role {
-        case .tag: return NSFont.systemFont(ofSize: size, weight: .semibold)
-        case .figure: return NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
-        }
-    }
 
     private static func color(_ ink: Ink, style: Style, stale: Bool) -> NSColor {
         // A template image keeps only alpha: black, dimmed where the reading is old.

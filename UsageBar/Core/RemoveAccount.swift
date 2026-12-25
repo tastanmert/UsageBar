@@ -82,8 +82,8 @@ private func normalizedPath(_ path: String) -> String {
 
 /// Everything the user's settings remember about accounts, all keyed by account id.
 ///
-/// Gathered into one value so removal clears them in ONE pass: these four collections are written
-/// by four different surfaces (rename, drag-reorder, the menu-bar checkbox, the on/off switch), and
+/// Gathered into one value so removal clears them in ONE pass: these five collections are written
+/// by different surfaces (rename, reorder, the menu-bar checkbox, the on/off switch, Hide), and
 /// a removal that forgot one of them would hand the next account to take that id - which is derived
 /// from the config home's name, so `~/.claude3` recreated IS `claude:.claude3` again - a stranger's
 /// nickname, position, or a switched-off state with no visible cause.
@@ -92,12 +92,14 @@ struct AccountSettingsTraces: Equatable {
     var order: [String]
     var menuBarHidden: Set<String>
     var disabled: Set<String>
+    var panelHidden: Set<String> = []
 
     func forgetting(_ accountID: String) -> AccountSettingsTraces {
         AccountSettingsTraces(labels: labels.filter { $0.key != accountID },
                               order: order.filter { $0 != accountID },
                               menuBarHidden: menuBarHidden.subtracting([accountID]),
-                              disabled: disabled.subtracting([accountID]))
+                              disabled: disabled.subtracting([accountID]),
+                              panelHidden: panelHidden.subtracting([accountID]))
     }
 }
 

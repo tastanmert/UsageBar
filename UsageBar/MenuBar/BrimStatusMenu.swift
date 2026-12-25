@@ -1,8 +1,8 @@
 import AppKit
 
-/// UsageBar's status item: the two-bar glyph with the displayed windows' remaining quota, and the
-/// native menu on right-, control- or option-click (design: MenuBar.png, MenuNative.png).
-/// Everything comes from `BrimPanelModel`, the same reading the panel shows.
+/// UsageBar's status item: the ticks of the mark with the displayed windows' remaining quota, and the
+/// menu on right-, control- or option-click. The mark comes from `BrimPanelModel`, the same reading
+/// the panel shows.
 extension StatusItemController {
     /// Draws the mark and its figure. Returns without touching the button when nothing changed.
     func applyBrimFace(to button: NSStatusBarButton) {
@@ -22,20 +22,24 @@ extension StatusItemController {
         let glyph = BrimSettingsPrefs.menuBarGlyph(for: model)
         let style = BrimMenuStrip.Style(showWindowTags: prefs.menuSelection.showWindowTags,
                                         monochrome: BrimMenuStrip.currentMonochrome)
-        let face = BrimFace(glyph: glyph, tooltip: tooltip, segments: segments, style: style)
+        let marks = prefs.menuBarText == .selected && segments.isEmpty
+            ? BrimMenuBarText.accountMarks(model.hiding(SettingsStore.shared.panelHiddenAccounts)) : []
+        let face = BrimFace(glyph: glyph, marks: marks, tooltip: tooltip, segments: segments, style: style)
         if !BrimMenuBarText.showsCup(prefs.menuBarText, segments: segments) {
             guard face != Self.lastBrimFace else { return }
             Self.lastBrimFace = face
-            button.image = BrimMenuStrip.image(segments, style: style)
+            button.image = Self.fittedStrip(segments, style: style)
             button.attributedTitle = NSAttributedString()
             button.imagePosition = .imageOnly
             button.toolTip = tooltip
             button.setAccessibilityLabel(tooltip)
+            watchStripFit(button)
             return
         }
         guard face != Self.lastBrimFace else { return }
         Self.lastBrimFace = face
-        button.image = BrimCup.templateImage(glyph)
+        Self.strip = nil
+        button.image = BrimCup.templateImage(marks.isEmpty ? [glyph] : marks)
         if let text = glyph.text {
             button.attributedTitle = NSAttributedString(string: " " + text, attributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
@@ -51,12 +55,16 @@ extension StatusItemController {
 
     private struct BrimFace: Equatable {
         var glyph: BrimPanelModel.Glyph
+        /// One per account, in place of `glyph`; empty otherwise.
+        var marks: [BrimPanelModel.Glyph]
         var tooltip: String
         var segments: [BrimMenuSelection.Segment]
         var style: BrimMenuStrip.Style
     }
 
     private static var lastBrimFace: BrimFace?
+    /// The next `applyBrimFace` draws even when nothing changed.
+    static func forgetBrimFace() { lastBrimFace = nil }
 
     private static func brimTooltip(_ model: BrimPanelModel) -> String {
         var lines = ["UsageBar", L(BrimSettingsPrefs.shared.displayMode == .used ? "Used" : "Remaining")]
@@ -79,115 +87,37 @@ extension StatusItemController {
 
     // MARK: - Menu
 
+    /// Right-click is for commands only: every number, reset and account is one click away in the
+    /// panel, and a second, worse copy of it here was what made the menu long.
     func showBrimMenu(from button: NSStatusBarButton) {
-        BrimClaudeResetStore.shared.tick()
-        let menu = makeBrimMenu(BrimPanelHost.model())
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
+        makeBrimMenu(shortcut: AlertPrefs.shared.hotKeyRefusal == nil ? AlertPrefs.shared.hotKey : nil,
+                     update: UpdateAvailability.shared.busy == nil ? UpdateAvailability.shared.version : nil)
+            .popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
     }
 
-    func makeBrimMenu(_ model: BrimPanelModel) -> NSMenu {
+    /// - Parameters:
+    ///   - shortcut: the global shortcut in force, shown beside the item it stands for.
+    ///   - update: the version waiting to be installed, if any.
+    func makeBrimMenu(shortcut: KeyShortcut?, update: String?) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(Self.note(L(BrimSettingsPrefs.shared.displayMode == .used ? "Used" : "Remaining")))
         menu.autoenablesItems = false
-
-        if model.banner == .unavailable {
-            menu.addItem(Self.note(L("Usage data unavailable.")))
-        } else if case .stale(let minutes) = model.banner {
-            menu.addItem(Self.note(BrimPanelText(localize: L).stale(minutes)))
-        } else if case .offline(let last) = model.banner {
-            menu.addItem(Self.note(BrimPanelText(localize: L).offline(last)))
+        let open = item(L("Open UsageBar"), #selector(brimOpenPanel), key: "")
+        if let shortcut, let key = shortcut.menuKey {
+            open.keyEquivalent = key
+            open.keyEquivalentModifierMask = shortcut.modifiers.flags
         }
-        if let tightest = model.tightest {
-            menu.addItem(Self.note(Self.tightestText(tightest)))
-        }
-        if !model.groups.isEmpty {
-            menu.addItem(.separator())
-            for group in model.groups { addGroup(group, to: menu) }
-        }
-
-        // One entry per reset an account holds; accounts with none, or whose count is not
-        // known, are left out. With no reset anywhere the item says so and opens nothing.
-        if !model.groups.isEmpty {
-            menu.addItem(.separator())
-            let entries = model.groups.flatMap(\.rows).flatMap { row in
-                (row.resetCredits?.lines ?? []).filter { $0.count > 0 }.map { (row, $0) }
-            }
-            let use = NSMenuItem(title: entries.isEmpty ? L("No resets") : L("Use reset"), action: nil, keyEquivalent: "")
-            if entries.isEmpty {
-                use.isEnabled = false
-            } else {
-                let sub = NSMenu()
-                sub.autoenablesItems = false
-                let words = BrimPanelText(localize: L)
-                for (row, line) in entries {
-                    // Selecting a reset opens the panel for consent or a mode/session explanation.
-                    let kind = words.shortKindName(line.kind) + (line.expiresIn.map { " · " + $0 } ?? "")
-                    let item = NSMenuItem(title: row.name + " · " + kind, action: #selector(brimUseReset(_:)),
-                                          keyEquivalent: "")
-                    item.target = self
-                    item.attributedTitle = Self.columns([row.name, kind], font: Self.rowFont, color: .labelColor)
-                    item.representedObject = BrimResetMenuChoice(accountID: row.id, kind: line.kind, grantID: line.grantID)
-                    item.isEnabled = line.action != .none
-                    sub.addItem(item)
-                }
-                use.submenu = sub
-            }
-            if !entries.isEmpty { menu.addItem(use) }
-        }
-
-        menu.addItem(.separator())
+        menu.addItem(open)
         menu.addItem(item(L("Refresh now"), #selector(brimRefresh), key: "r"))
+        menu.addItem(.separator())
+        if let update {
+            menu.addItem(item(String(format: L("Update to %@"), update), #selector(brimInstallUpdate), key: ""))
+        }
         menu.addItem(item(L("Settings…"), #selector(brimOpenSettings), key: ","))
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: L("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = item(L("Quit UsageBar"), #selector(NSApplication.terminate(_:)), key: "q")
         quit.target = NSApp
-        quit.keyEquivalentModifierMask = [.command]
-        quit.allowsAutomaticKeyEquivalentLocalization = false
         menu.addItem(quit)
         return menu
-    }
-
-    /// Provider name followed by one account per line: its tightest window, named short, with the
-    /// time until that window resets ("Main · Fable 28% · 2d 19h", name left, figure right).
-    private func addGroup(_ group: BrimPanelModel.Group, to menu: NSMenu) {
-        menu.addItem(Self.note(Self.providerName(group.id)))
-        let words = BrimPanelText(localize: L)
-        for row in group.rows {
-            let figure = words.menuFigure(row, used: BrimSettingsPrefs.shared.displayMode == .used, format: BrimPanelHost.format) ?? "–"
-            let entry = NSMenuItem(title: row.name, action: #selector(brimOpenPanel), keyEquivalent: "")
-            entry.target = self
-            entry.image = BrimProviderMark.image(row.provider)
-            entry.attributedTitle = Self.columns([row.name, figure], font: Self.rowFont,
-                                                 color: row.heldOver ? .secondaryLabelColor : .labelColor)
-            menu.addItem(entry)
-            if row.hasNoResetCredits { menu.addItem(Self.note(L("No reset credits"))) }
-        }
-    }
-
-    private static var rowFont: NSFont { NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular) }
-
-    /// Name left, percentage and time together at a right-aligned tab stop.
-    private static func columns(_ parts: [String], font: NSFont, color: NSColor) -> NSAttributedString {
-        let style = NSMutableParagraphStyle()
-        style.tabStops = [NSTextTab(textAlignment: .right, location: 320)]
-        var name = parts[0]
-        if name.count > 24 { name = String(name.prefix(23)) + "…" }
-        return NSAttributedString(string: ([name] + parts.dropFirst()).joined(separator: "\t"),
-                                  attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
-    }
-
-    private static func providerName(_ id: String) -> String {
-        switch id {
-        case "claude": "Claude"
-        case "codex": "Codex"
-        default: id.capitalized
-        }
-    }
-
-    private static func note(_ text: String) -> NSMenuItem {
-        let item = NSMenuItem(title: text, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        return item
     }
 
     private func item(_ title: String, _ action: Selector, key: String) -> NSMenuItem {
@@ -200,30 +130,10 @@ extension StatusItemController {
 
     @objc private func brimRefresh() { BrimPanelHost.refreshNow() }
     @objc private func brimOpenSettings() { StatusItemController.openSettingsWindow() }
+    @objc private func brimInstallUpdate() { UpdaterController.shared.installNow() }
 
-    /// "Use reset ▸ account · kind": the panel opens with that card's confirmation showing.
-    @objc private func brimUseReset(_ sender: NSMenuItem) {
-        guard let choice = sender.representedObject as? BrimResetMenuChoice,
-              let button = statusItem?.button else { return }
-        BrimResetUseStore.shared.open(accountID: choice.accountID, kind: choice.kind, grantID: choice.grantID)
-        DispatchQueue.main.async { button.performClick(nil) }
-    }
-
-    /// A row in the menu opens the panel, where the account's detail is.
     @objc private func brimOpenPanel() {
         guard let button = statusItem?.button else { return }
         DispatchQueue.main.async { button.performClick(nil) }
-    }
-}
-
-/// What a "Use reset" menu entry stands for.
-final class BrimResetMenuChoice: NSObject {
-    let accountID: String
-    let kind: BrimPanelModel.ResetKind
-    let grantID: String?
-    init(accountID: String, kind: BrimPanelModel.ResetKind, grantID: String?) {
-        self.grantID = grantID
-        self.accountID = accountID
-        self.kind = kind
     }
 }

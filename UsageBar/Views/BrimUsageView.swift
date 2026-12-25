@@ -18,15 +18,15 @@ struct BrimUsageView: View {
 
     enum Metric: String { case tokens, cost }
 
-    private var theme: BrimTheme { .of(scheme) }
+    private var theme: BrimTheme { .glass(scheme) }
     private var group: UsageBreakdown.Group { UsageBreakdown.Group(rawValue: groupRaw) ?? .project }
     private var range: TokenStatsRange { TokenStatsRange(rawValue: rangeRaw) ?? .sevenDays }
     private var locale: Locale { Locale(identifier: AppLocale.identifier) }
 
     var body: some View {
         let usage = store.usage(group: group, range: range)
-        VStack(alignment: .leading, spacing: 14) {
-            controls
+        VStack(alignment: .leading, spacing: 10) {
+            controls.padding(.horizontal, 6)
             if !store.hasScanned {
                 placeholder(L("Reading transcripts…"))
             } else if usage.isEmpty {
@@ -46,9 +46,12 @@ struct BrimUsageView: View {
                         ScrollView(.vertical) { content }.scrollIndicators(.never)
                     }
                 }
+                .padding(12)
+                .brimCard(theme)
             }
         }
-        .padding(EdgeInsets(top: 2, leading: 16, bottom: 14, trailing: 16))
+        .padding(EdgeInsets(top: 0, leading: BrimCardPacking.edge, bottom: BrimCardPacking.edge,
+                            trailing: BrimCardPacking.edge))
         .frame(width: width, alignment: .leading)
         .onAppear { store.refresh() }
     }
@@ -179,11 +182,12 @@ struct BrimUsageView: View {
                 ScrollView(.vertical) { table.padding(.bottom, Self.rowHeight / 2) }
                     .frame(height: CGFloat(Self.visibleRows) * Self.rowHeight)
                     .scrollIndicators(.never)
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [theme.surface.opacity(0), theme.surface],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: Self.rowHeight)
-                            .allowsHitTesting(false)
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: Self.rowHeight)
+                        }
                     }
             } else {
                 table
@@ -401,15 +405,14 @@ struct BrimQuietSegments: View {
                         .font(.system(size: small ? 10.5 : 11.5, weight: chosen ? .medium : .regular))
                         .foregroundStyle(chosen ? theme.text : theme.text2)
                         .padding(.horizontal, small ? 7 : 9).padding(.vertical, small ? 2.5 : 4)
-                        .background(chosen ? theme.surface2 : .clear, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(chosen ? theme.hairline : .clear, lineWidth: 0.5))
-                        .contentShape(Rectangle())
+                        .background(chosen ? theme.text.opacity(0.14) : .clear, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(2)
-        .background(theme.mutedFill.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .background(theme.text.opacity(0.07), in: Capsule())
         .fixedSize()
     }
 }

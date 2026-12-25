@@ -34,6 +34,18 @@ enum BrimMenuBarText: String, CaseIterable, Identifiable {
         mode != .selected || segments.isEmpty
     }
 
+    /// "Accounts" before any figure is picked for it in Settings: one mark per account of the panel,
+    /// in its order. Empty with a single account, whose mark is the plain one.
+    static func accountMarks(_ model: BrimPanelModel) -> [BrimPanelModel.Glyph] {
+        let rows = model.groups.flatMap(\.rows)
+        guard rows.count > 1 else { return [] }
+        return rows.map { row in
+            BrimPanelModel.Glyph(kind: .normal, fill: (row.headroom ?? 0) / 100, dashed: model.dimmed || row.heldOver,
+                                 text: nil, fiveHourFill: row.fiveHour.remaining.map { $0 / 100 },
+                                 weeklyFill: row.weekly.remaining.map { $0 / 100 })
+        }
+    }
+
     /// The mark always shows remaining quota, including when the text shows used quota.
     static func face(_ mode: BrimMenuBarText, model: BrimPanelModel,
                      selection: BrimMenuSelection, used: Bool,
@@ -474,6 +486,14 @@ struct BrimMenuSelection: Equatable {
         /// The reading is an old one kept on screen (the last refresh failed): drawn without colour.
         var stale = false
 
+        /// The account's lowest limit alone, for a menu bar without room for all of them.
+        var tightestOnly: Segment {
+            guard let tightest = parts.min(by: { ($0.remaining ?? 100) < ($1.remaining ?? 100) }) else { return self }
+            var segment = self
+            segment.parts = [tightest]
+            segment.text = tightest.value
+            return segment
+        }
     }
 
     struct Part: Equatable {
@@ -524,5 +544,26 @@ struct BrimMenuSelection: Equatable {
                            text: parts.map(\.value).joined(separator: " · "), parts: parts,
                            stale: row.heldOver)
         }
+    }
+}
+
+/// How a Settings page uses the window's width. One column stops growing where its rows would come
+/// apart, and stands in the middle; a page that splits takes two once both have room.
+struct BrimSettingsLayout: Equatable {
+    static let inset: Double = 24
+    static let gap: Double = 20
+    static let oneColumn: Double = 720
+    static let twoColumns: Double = 1100
+    /// The room two columns need: under it the narrower of them would cut its controls.
+    static let splitsFrom: Double = 780
+
+    var columns: Int
+    /// The widest the page is drawn.
+    var width: Double
+
+    init(window: Double, splits: Bool) {
+        let room = max(0, window - Self.inset * 2)
+        columns = splits && room >= Self.splitsFrom ? 2 : 1
+        width = min(room, columns == 2 ? Self.twoColumns : Self.oneColumn)
     }
 }

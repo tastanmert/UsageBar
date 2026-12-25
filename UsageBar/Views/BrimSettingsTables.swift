@@ -2,191 +2,154 @@ import SwiftUI
 
 // MARK: - Accounts
 
-/// The account list as the snapshot names it, plus profile folders found on disk. Add, rename,
-/// sign in again, monitor and remove run their own flows, each started by the user.
+/// The account list as the snapshot names it, a card per provider, plus profile folders found on
+/// disk. Add, rename, sign in again, monitor and remove run their own flows, each started by the user.
 struct BrimAccountsPane: View {
     @AppStorage("brimDisplayMode") private var creditDisplayMode = "remaining"
     let data: BrimSettingsData
     var actions = BrimSettingsActions()
     @Environment(\.colorScheme) private var scheme
-
-    /// Name | Plan | Account (address over profile folder) | Login | Resets | Monitor | actions.
-    private enum Column {
-        // Narrowed so the address column fits a typical email whole (880pt window).
-        static let name: CGFloat = 92
-        static let plan: CGFloat = 84
-        static let credit: CGFloat = 104
-        static let login: CGFloat = 106
-        static let resets: CGFloat = 116
-        static let monitor: CGFloat = 52
-        static let actions: CGFloat = 32
-    }
+    @Environment(\.brimSettingsColumns) private var columns
 
     var body: some View {
-        let theme = BrimTheme.of(scheme)
+        let theme = BrimTheme.glass(scheme)
         let table = data.accounts
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
-                Text(String(format: L("%d accounts"), table.count))
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
-                    .frame(height: 24)
-                Spacer(minLength: 12)
-                Button(L("Scan for profiles"), action: actions.rescan)
-                    .buttonStyle(BrimSettingsButtonStyle())
-                // BRIM-GATE: adding an account writes into a profile folder (BrimFeatures.providerHomeMutation);
-                // only from this button.
-                Button(L("Add account…")) { actions.addAccount?() }
-                    .buttonStyle(BrimSettingsButtonStyle(prominent: true))
-                    .disabled(actions.addAccount == nil)
+        VStack(alignment: .leading, spacing: BrimSettingsLayout.gap) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(String(format: L("%d accounts"), table.count))
+                        .font(.system(size: 13)).foregroundStyle(theme.text2)
+                    Spacer(minLength: 12)
+                    Button(L("Scan for profiles"), action: actions.rescan)
+                        .buttonStyle(BrimSettingsButtonStyle())
+                    // BRIM-GATE: adding an account writes into a profile folder (BrimFeatures.providerHomeMutation);
+                    // only from this button.
+                    Button(L("Add account…")) { actions.addAccount?() }
+                        .buttonStyle(BrimSettingsButtonStyle(prominent: true))
+                        .disabled(actions.addAccount == nil)
+                }
+                if !table.untracked.isEmpty {
+                    (Text(L("Found but not monitored:")) + Text(verbatim: " ")
+                        + Text(verbatim: table.untracked.joined(separator: ", ")).font(.system(size: 11, design: .monospaced)))
+                        .font(.system(size: 12)).foregroundStyle(theme.text2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if !table.untracked.isEmpty {
-                (Text(L("Found but not monitored:")).foregroundColor(theme.text2) + Text(verbatim: " ")
-                    + Text(verbatim: table.untracked.joined(separator: ", ")).font(.system(size: 12, design: .monospaced)))
-                    .font(.system(size: 12)).foregroundStyle(theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(theme.surface2, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.hairline))
-            }
-            BrimSettingsCard {
-                header(theme)
-                if table.groups.isEmpty {
-                    BrimSettingsDivider()
+            .padding(.horizontal, 4)
+            if table.groups.isEmpty {
+                BrimSettingsCard {
                     Text(emptyText).font(.system(size: 12)).foregroundStyle(theme.text2)
                         .padding(.horizontal, 12).padding(.vertical, 14)
                 }
-                ForEach(table.groups) { group in
-                    BrimSettingsDivider()
-                    groupHeader(group, theme)
-                    ForEach(group.rows) { row in
-                        BrimSettingsDivider()
-                        accountRow(row, theme)
+            } else if columns == 2, table.groups.count > 1 {
+                HStack(alignment: .top, spacing: BrimSettingsLayout.gap) {
+                    provider(table.groups[0], theme)
+                    VStack(alignment: .leading, spacing: BrimSettingsLayout.gap) {
+                        ForEach(table.groups.dropFirst()) { provider($0, theme) }
                     }
                 }
+            } else {
+                ForEach(table.groups) { provider($0, theme) }
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("Smart opens each new session on the account with the most quota left. Manual always uses the account you pick. Off leaves the choice to you."))
-                Text(L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
-            }
-            .font(.system(size: 12)).foregroundStyle(theme.text2)
-            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
-        .brimSettingsPage()
     }
 
-    /// The provider's name, and where its new sessions start: the mode, and with Manual the account
-    /// (`LaunchPolicyStore`, which the `usagebar` command reads).
-    private func groupHeader(_ group: BrimAccountsTable.Group, _ theme: BrimTheme) -> some View {
-        let policy = LaunchPolicyStore.shared
-        return HStack(spacing: 8) {
-            Text(verbatim: BrimProviderName.of(group.id))
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.text2)
-            Spacer(minLength: 8)
-            if group.id == "gemini" {
-                // Antigravity keeps one Google login per Mac (GeminiProvider.swift), so there is
-                // nothing to route between.
-                Text(L("One Google sign-in per Mac"))
-                    .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
-            } else {
-                Text(L("New sessions")).font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1)
-                if policy.mode(group.id) == .manual {
-                    Picker("", selection: Binding(
-                        get: { policy.policy(group.id).pinnedAccountID ?? "" },
-                        set: { if !$0.isEmpty { actions.pin(group.id, $0) } })) {
-                        if policy.policy(group.id).pinnedAccountID == nil { Text(L("Choose an account")).tag("") }
-                        ForEach(group.rows.filter(\.monitored)) { Text(verbatim: $0.name).tag($0.id) }
-                    }
-                    .labelsHidden().controlSize(.small).fixedSize()
-                    .accessibilityLabel(L("Account for new sessions"))
-                }
-                BrimSegmented(options: [(LaunchPolicyStore.Mode.auto, L("Smart")), (.manual, L("Manual")), (.off, L("Off"))],
-                              selection: Binding(get: { policy.mode(group.id) },
-                                                 set: { actions.setMode(group.id, $0) }))
+    private func provider(_ group: BrimAccountsTable.Group, _ theme: BrimTheme) -> some View {
+        BrimSettingsGroup(title: BrimProviderName.of(group.id), accessory: { newSessions(group, theme) }) {
+            if group.id != "gemini", LaunchPolicyStore.shared.mode(group.id) == .manual {
+                launchAccount(group)
+                BrimSettingsDivider()
+            }
+            ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
+                // From the names on, so the marks read as one column.
+                if index > 0 { BrimSettingsDivider().padding(.leading, 42) }
+                accountRow(row, theme)
             }
         }
-        .padding(.horizontal, 12).frame(height: 38)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface2)
+    }
+
+    /// Where the provider's new sessions start (`LaunchPolicyStore`, which the `usagebar` command reads).
+    @ViewBuilder
+    private func newSessions(_ group: BrimAccountsTable.Group, _ theme: BrimTheme) -> some View {
+        if group.id == "gemini" {
+            // Antigravity keeps one Google login per Mac (GeminiProvider.swift), so there is
+            // nothing to route between.
+            Text(L("One Google sign-in per Mac")).font(.system(size: 12)).foregroundStyle(theme.text2).lineLimit(1)
+        } else {
+            HStack(spacing: 8) {
+                Text(L("New sessions")).font(.system(size: 12)).foregroundStyle(theme.text2).lineLimit(1)
+                BrimSegmented(options: [(LaunchPolicyStore.Mode.auto, L("Smart")), (.manual, L("Manual")), (.off, L("Off"))],
+                              selection: Binding(get: { LaunchPolicyStore.shared.mode(group.id) },
+                                                 set: { actions.setMode(group.id, $0) }))
+            }
+            .help(L("Smart opens each new session on the account with the most quota left. Manual always uses the account you pick. Off leaves the choice to you."))
+        }
+    }
+
+    /// With Manual, the account they start on.
+    private func launchAccount(_ group: BrimAccountsTable.Group) -> some View {
+        let pinned = LaunchPolicyStore.shared.policy(group.id).pinnedAccountID
+        return BrimSettingsRow(title: L("Account for new sessions")) {
+            Picker("", selection: Binding(get: { pinned ?? "" },
+                                          set: { if !$0.isEmpty { actions.pin(group.id, $0) } })) {
+                if pinned == nil { Text(L("Choose an account")).tag("") }
+                ForEach(group.rows.filter(\.monitored)) { Text(verbatim: $0.name).tag($0.id) }
+            }
+            .labelsHidden().fixedSize()
+            .accessibilityLabel(L("Account for new sessions"))
+        }
     }
 
     private var emptyText: String {
         data.panel.banner == .unavailable ? L("Usage data unavailable.") : L("No accounts yet.")
     }
 
-    private func header(_ theme: BrimTheme) -> some View {
-        HStack(spacing: 12) {
-            BrimColumnHeader(text: L("Name")).frame(width: Column.name, alignment: .leading)
-            BrimColumnHeader(text: L("Plan")).frame(width: Column.plan, alignment: .leading)
-            BrimColumnHeader(text: L("Account")).frame(maxWidth: .infinity, alignment: .leading)
-            BrimColumnHeader(text: L("Login")).frame(width: Column.login, alignment: .leading)
-            BrimColumnHeader(text: L("Reset credits")).frame(width: Column.resets, alignment: .leading)
-            BrimColumnHeader(text: L("Credit")).frame(width: Column.credit, alignment: .center)
-            BrimColumnHeader(text: L("Monitor")).frame(width: Column.monitor, alignment: .center)
-            Color.clear.frame(width: Column.actions)
-        }
-        .padding(.horizontal, 12).frame(height: 32)
-    }
-
+    /// Who it is on the left; on the right what needs doing, or the resets left, and the switch.
+    /// The renewal date, the credit and the folder are on hover and in the menu.
     private func accountRow(_ row: BrimAccountsTable.Row, _ theme: BrimTheme) -> some View {
+        let now = Date()
         let panelRow = data.panel.groups.flatMap(\.rows).first { $0.id == row.id }
-        let credit = panelRow?.credit
+        let credit = panelRow?.credit.map {
+            L("Credit") + ": " + $0.tableText(
+                used: creditDisplayMode == "used",
+                format: BrimPanelModel.Format(locale: Locale(identifier: AppLocale.identifier)), localize: L)
+        }
         return HStack(spacing: 12) {
-            HStack(spacing: 6) {
-                BrimProviderMark(provider: row.provider)
-                Text(verbatim: row.name).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.text)
-                    .lineLimit(1).truncationMode(.middle)
-            }.frame(width: Column.name, alignment: .leading)
-            planCell(row, theme).frame(width: Column.plan, alignment: .leading)
-            // The address first (which login this is), the profile folder under it; the folder
-            // alone when the account has not named itself yet.
-            VStack(alignment: .leading, spacing: 1) {
-                if let email = row.email {
-                    Text(verbatim: email).font(.system(size: 12)).foregroundStyle(theme.text)
-                        .lineLimit(1).truncationMode(.middle)
+            BrimProviderMark(provider: row.provider, size: 18, ink: theme.text).frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(verbatim: row.name).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.text)
+                        .truncationMode(.middle).layoutPriority(1)
+                    if let plan = row.plan {
+                        Text(verbatim: plan).font(.system(size: 12)).foregroundStyle(theme.text2)
+                    }
+                    if case .known(let renewal) = row.renewal, let ends = renewal.accessEnds(now: now) {
+                        Text(String(format: L("Ends %@"), Self.shortDate(ends, now: now)))
+                            .font(.system(size: 12)).monospacedDigit().foregroundStyle(theme.warn)
+                    }
                 }
-                Text(verbatim: row.folder)
-                    .font(.system(size: row.email == nil ? 12 : 10.5, design: .monospaced))
-                    .foregroundStyle(theme.text2)
+                .lineLimit(1)
+                // Which login this is; the folder while the account has not named itself yet.
+                Text(verbatim: row.email ?? row.folder).font(.system(size: 12)).foregroundStyle(theme.text2)
                     .lineLimit(1).truncationMode(.middle)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .help([row.email, row.folder].compactMap { $0 }.joined(separator: "\n"))
-            VStack(alignment: .leading, spacing: 2) {
-                if let panelRow, panelRow.needsSignIn {
-                    // The verdict LoginStatusStore holds, not a guess from the error's wording
-                    // (which is translated, so the keyword match in `login(_:)` misses it).
-                    login(.needsSignIn)
-                    Button(panelRow.signingIn ? L("Signing in…") : L("Sign in again")) { actions.signIn?(row.id) }
-                        .controlSize(.mini)
-                        .disabled(actions.signIn == nil || panelRow.signingIn)
-                } else if let panelRow, panelRow.refreshFailed {
-                    Text(panelRow.refreshFailureTitle).font(.system(size: 11)).foregroundStyle(theme.text2)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    if let reading = panelRow.refreshReading {
-                        Text(reading).font(.system(size: 10)).foregroundStyle(theme.text2)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                } else { login(row.login) }
-            }.frame(width: Column.login, alignment: .leading)
-                .help(panelRow?.refreshFailed == true
-                      ? [panelRow?.refreshReading.map { String(format: L("Could not refresh · %@ data"), $0) }, panelRow?.refreshProblem].compactMap { $0 }.joined(separator: "\n\n")
-                      : "")
-            resets(row.id, theme).frame(width: Column.resets, alignment: .leading)
-            Text(credit?.tableText(
-                used: creditDisplayMode == "used",
-                format: BrimPanelModel.Format(locale: Locale(identifier: AppLocale.identifier)), localize: L) ?? "–")
-                .font(.system(size: 11)).monospacedDigit().foregroundStyle(credit?.spendLimitReached == true ? theme.warn : theme.text2)
-                .lineLimit(1).minimumScaleFactor(0.85).frame(width: Column.credit, alignment: .center)
-                .opacity(panelRow?.heldOver == true || panelRow?.creditHeldOver == true ? 0.48 : 1)
+            .contentShape(Rectangle())
+            .help([row.email, row.folder, Self.renewalHelp(row.renewal, now: now), credit]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n"))
+            state(row, panelRow, theme)
             // The switch is UsageBar's own setting (its defaults only).
             Toggle("", isOn: Binding(get: { row.monitored },
                                      set: { on in actions.setMonitored?(row.id, on) }))
                 .toggleStyle(.switch).labelsHidden().controlSize(.small)
                 .tint(theme.accent)
                 .disabled(actions.setMonitored == nil)
-                .frame(width: Column.monitor)
+                .help(L("Monitor"))
+                .accessibilityLabel(row.name + " " + L("Monitor"))
             Menu {
+                renewalItem(row, now: now)
+                if let credit { Text(verbatim: credit) }
+                if row.renewal != nil || credit != nil { Divider() }
                 Button(L("Reveal profile in Finder")) { actions.revealFolder(row.folder) }
                 Divider()
                 // Renaming, signing in and removing write to the account or UsageBar's list: each
@@ -209,42 +172,53 @@ struct BrimAccountsPane: View {
                 Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.text2)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .frame(width: Column.actions)
+            .help(L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
             .accessibilityLabel(String(format: L("Actions for %@"), row.name))
         }
-        .padding(.horizontal, 12).frame(height: 42)
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 48)
     }
 
-    /// The plan's name, and under it when it renews ("8 Dec"), when a cancelled plan ends, or a
-    /// link to sign in to claude.ai where only that session knows the date. The rest on hover.
+    /// What the account needs from the user, or what is wrong with its reading; with neither, the
+    /// resets it has left.
     @ViewBuilder
-    private func planCell(_ row: BrimAccountsTable.Row, _ theme: BrimTheme) -> some View {
-        let now = Date()
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: row.plan ?? "—").font(.system(size: 13)).foregroundStyle(theme.text2).lineLimit(1)
-                .help(row.plan ?? "")
-            switch row.renewal {
-            case .known(let renewal):
-                if let ends = renewal.accessEnds(now: now) {
-                    Text(String(format: L("Ends %@"), Self.shortDate(ends, now: now)))
-                        .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(theme.warn).lineLimit(1)
-                } else if let next = renewal.nextRenewal(now: now) {
-                    Text(verbatim: Self.shortDate(next, now: now))
-                        .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(theme.text2).lineLimit(1)
-                }
-            case .connect:
-                Button(L("Renewal date")) { actions.connectClaudeWeb?(row.id) }
-                    .buttonStyle(.link).font(.system(size: 10.5)).lineLimit(1)
-                    .disabled(actions.connectClaudeWeb == nil)
-            case .differentAccount:
-                Button(L("Other account")) { actions.connectClaudeWeb?(row.id) }
-                    .buttonStyle(.link).font(.system(size: 10.5)).foregroundStyle(theme.warn).lineLimit(1)
-                    .disabled(actions.connectClaudeWeb == nil)
-            case nil:
-                EmptyView()
+    private func state(_ row: BrimAccountsTable.Row, _ panelRow: BrimPanelModel.Row?, _ theme: BrimTheme) -> some View {
+        if let panelRow, panelRow.needsSignIn {
+            // The verdict LoginStatusStore holds, not a guess from the error's wording (which is
+            // translated, so the keyword match in `login(_:)` misses it).
+            Button(panelRow.signingIn ? L("Signing in…") : L("Sign in again")) { actions.signIn?(row.id) }
+                .buttonStyle(BrimSettingsButtonStyle(ink: theme.critical))
+                .disabled(actions.signIn == nil || panelRow.signingIn)
+        } else if let panelRow, panelRow.refreshFailed {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(panelRow.refreshFailureTitle)
+                if let reading = panelRow.refreshReading { Text(reading) }
             }
+            .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1).fixedSize()
+            .help([panelRow.refreshReading.map { String(format: L("Could not refresh · %@ data"), $0) }, panelRow.refreshProblem]
+                .compactMap { $0 }.joined(separator: "\n\n"))
+        } else if row.login == .signedIn {
+            resets(panelRow, theme)
+        } else if row.login != .notMonitored {
+            // Not monitored is what the switch beside it says.
+            login(row.login)
         }
-        .help(Self.renewalHelp(row.renewal, now: now))
+    }
+
+    /// When the plan renews or ends, or the sign-in to claude.ai where only that session knows it.
+    @ViewBuilder
+    private func renewalItem(_ row: BrimAccountsTable.Row, now: Date) -> some View {
+        switch row.renewal {
+        case .known:
+            if let line = Self.renewalHelp(row.renewal, now: now).split(separator: "\n").first { Text(verbatim: String(line)) }
+        case .connect:
+            Button(L("Renewal date") + "…") { actions.connectClaudeWeb?(row.id) }
+                .disabled(actions.connectClaudeWeb == nil)
+        case .differentAccount:
+            Button(L("Renewal date") + " · " + L("Other account") + "…") { actions.connectClaudeWeb?(row.id) }
+                .disabled(actions.connectClaudeWeb == nil)
+        case nil:
+            EmptyView()
+        }
     }
 
     private static func shortDate(_ date: Date, now: Date) -> String {
@@ -285,14 +259,13 @@ struct BrimAccountsPane: View {
 
     /// The panel shows a reset line only when there is a reset left; here every account says
     /// where it stands, and an unknown count says why (the full reason on hover).
-    private func resets(_ id: String, _ theme: BrimTheme) -> some View {
+    private func resets(_ row: BrimPanelModel.Row?, _ theme: BrimTheme) -> some View {
         let words = BrimPanelText(localize: L)
-        let row = data.panel.groups.flatMap(\.rows).first { $0.id == id }
         let help = row.flatMap { r in r.resetCredits.flatMap { words.resetSummary($0) } ?? r.resetUnknown.map(words.unknown) }
         return Text(row.map(words.accountStatus) ?? "—")
             .font(.system(size: 12))
             .foregroundStyle(row?.hasNoResetCredits == true || row?.resetUnknown != nil ? theme.text2 : theme.text)
-            .fixedSize(horizontal: false, vertical: true)
+            .lineLimit(1).fixedSize()
             .help(help ?? "")
     }
 
@@ -320,15 +293,18 @@ enum BrimProviderName {
 
 // MARK: - Integrations
 
-/// Settings > Advanced: each piece UsageBar installs, with its state and one button.
+/// Settings > Advanced: what UsageBar installs into the terminal tools, as one row with one button.
+/// The pieces are under it for whoever wants to pick; nobody has to know their names to use them.
 struct BrimIntegrationsGroup: View {
     let report: BrimIntegrationsReport?
-    @State private var refreshedReport: BrimIntegrationsReport?
+    /// What the disk holds after an install or a removal.
+    var onChange: (BrimIntegrationsReport) -> Void = { _ in }
+    @State private var expanded = false
     private var store: IntegrationsStore { .shared }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let theme = BrimTheme.of(scheme)
+        let theme = BrimTheme.glass(scheme)
         VStack(alignment: .leading, spacing: 8) {
             if !BuildVariant.ownsIntegrations {
                 BrimLiveModeNote(text: IntegrationsStore.buildFolderMessage)
@@ -337,7 +313,9 @@ struct BrimIntegrationsGroup: View {
                 Text(error).font(.system(size: 12)).foregroundStyle(UsageBarColor.warning)
             }
             BrimSettingsGroup(L("Integrations")) {
-                if let report = refreshedReport ?? report {
+                summary(report, theme)
+                if expanded, let report {
+                    BrimSettingsDivider()
                     // Two to a line. An odd one out leaves its line to the note, not to a hole.
                     let lines = stride(from: 0, to: report.rows.count, by: 2).map {
                         Array(report.rows[$0..<min($0 + 2, report.rows.count)])
@@ -355,12 +333,40 @@ struct BrimIntegrationsGroup: View {
                         BrimSettingsDivider()
                         note(theme)
                     }
-                } else {
-                    Text(L("Checking…")).font(.system(size: 12)).foregroundStyle(theme.text2)
-                        .padding(.horizontal, 12).padding(.vertical, 14)
                 }
             }
         }
+    }
+
+    private func summary(_ report: BrimIntegrationsReport?, _ theme: BrimTheme) -> some View {
+        let missing = report?.rows.filter { $0.status != .installed } ?? []
+        return BrimSettingsRow(title: L("Terminal, Claude Code and Codex"),
+                               subtitle: L("Best account at launch, handoff, usage under the prompt and the /usagebar command.")) {
+            HStack(spacing: 12) {
+                if let report {
+                    if missing.isEmpty {
+                        BrimStatusLabel(text: L("Installed"), tone: .good)
+                    } else {
+                        if missing.count < report.rows.count {
+                            BrimStatusLabel(text: String(format: L("%1$d of %2$d installed"),
+                                                         report.rows.count - missing.count, report.rows.count),
+                                            tone: .warn)
+                        }
+                        Button(L("Install all")) { perform(missing.map(\.kind), removing: false) }
+                            .buttonStyle(BrimSettingsButtonStyle())
+                            .disabled(installsBlocked)
+                    }
+                    Button(expanded ? L("Hide details") : L("Details")) { expanded.toggle() }
+                        .buttonStyle(BrimSettingsButtonStyle())
+                } else {
+                    Text(L("Checking…")).font(.system(size: 12)).foregroundStyle(theme.text2)
+                }
+            }
+        }
+    }
+
+    private var installsBlocked: Bool {
+        !BrimFeatures.integrationInstall || !BuildVariant.ownsIntegrations || store.cliElevationTask != nil
     }
 
     private func note(_ theme: BrimTheme) -> some View {
@@ -384,8 +390,8 @@ struct BrimIntegrationsGroup: View {
                 if row.status == .installed || hasReceipt(row.kind) {
                     Self.status(row.status)
                     Menu {
-                        Button(L(row.status == .installed ? "Reinstall" : "Install")) { perform(row.kind, removing: false) }
-                        Button(L("Remove")) { perform(row.kind, removing: true) }
+                        Button(L(row.status == .installed ? "Reinstall" : "Install")) { perform([row.kind], removing: false) }
+                        Button(L("Remove")) { perform([row.kind], removing: true) }
                     } label: {
                         Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.text2)
                     }
@@ -393,12 +399,11 @@ struct BrimIntegrationsGroup: View {
                     .accessibilityLabel(String(format: L("Actions for %@"), Self.title(row.kind)))
                 } else {
                     if row.status == .unreadable { Self.status(row.status) }
-                    Button(L("Install")) { perform(row.kind, removing: false) }
+                    Button(L("Install")) { perform([row.kind], removing: false) }
                         .buttonStyle(BrimSettingsButtonStyle())
                 }
             }
-            .disabled(!BrimFeatures.integrationInstall || !BuildVariant.ownsIntegrations
-                      || store.cliElevationTask != nil)
+            .disabled(installsBlocked)
         }
         .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 46)
         .frame(maxWidth: .infinity)
@@ -416,29 +421,16 @@ struct BrimIntegrationsGroup: View {
         }
     }
 
-    private func perform(_ kind: BrimIntegrationsReport.Kind, removing: Bool) {
-        let actions: [() -> Void]
-        switch kind {
-        case .cli: actions = [removing ? store.removeCLITool : { store.installCLITool() }]
-        case .mcp: actions = [removing ? store.removeSkill : store.installSkill]
-        case .statusLine: actions = [removing ? store.removeStatusLine : store.installStatusLine]
-        case .hooks:
-            // The subagent-count hooks fed only the session cards, which are gone: they are no longer
-            // installed, and Remove still takes away any an earlier version left.
-            actions = removing
-                ? [store.removeAgentHooks, store.removeKnockHooks, store.removeNotificationHook]
-                : [store.installKnockHooks, store.installNotificationHook]
-        case .codex: actions = [removing ? store.removeCodexSessionHooks : store.installCodexSessionHooks]
-        case .shims:
-            actions = IntegrationsStore.Shim.allCases.map { shim in
-                { removing ? store.removeShim(shim) : store.installShim(shim) }
+    /// One after another, stopping at the first that fails. The command line tool leads and takes the
+    /// rest with it: they register its link, which may have to wait for an administrator's password.
+    private func perform(_ kinds: [BrimIntegrationsReport.Kind], removing: Bool) {
+        if !removing, kinds.count > 1, kinds.contains(.cli) {
+            store.installCLITool(followedBy: kinds.filter { $0 != .cli }.flatMap { actions($0, removing: false) })
+        } else {
+            for action in kinds.flatMap({ actions($0, removing: removing) }) {
+                action()
+                if store.lastError != nil { break }
             }
-        case .antigravity:
-            actions = [removing ? store.removeAntigravityStatusLine : store.installAntigravityStatusLine]
-        }
-        for action in actions {
-            action()
-            if store.lastError != nil { break }
         }
         Task {
             if let task = store.cliElevationTask { await task.value }
@@ -446,16 +438,37 @@ struct BrimIntegrationsGroup: View {
         }
     }
 
+    private func actions(_ kind: BrimIntegrationsReport.Kind, removing: Bool) -> [() -> Void] {
+        switch kind {
+        case .cli: return [removing ? store.removeCLITool : { store.installCLITool() }]
+        case .mcp: return [removing ? store.removeSkill : store.installSkill]
+        case .statusLine: return [removing ? store.removeStatusLine : store.installStatusLine]
+        case .hooks:
+            // The subagent-count hooks fed only the session cards, which are gone: they are no longer
+            // installed, and Remove still takes away any an earlier version left.
+            return removing
+                ? [store.removeAgentHooks, store.removeKnockHooks, store.removeNotificationHook]
+                : [store.installKnockHooks, store.installNotificationHook]
+        case .codex: return [removing ? store.removeCodexSessionHooks : store.installCodexSessionHooks]
+        case .shims:
+            return IntegrationsStore.Shim.allCases.map { shim in
+                { removing ? store.removeShim(shim) : store.installShim(shim) }
+            }
+        case .antigravity:
+            return [removing ? store.removeAntigravityStatusLine : store.installAntigravityStatusLine]
+        }
+    }
+
     private func refreshReport() {
         Task {
-            refreshedReport = await Task.detached(priority: .userInitiated) {
+            onChange(await Task.detached(priority: .userInitiated) {
                 let home = FileManager.default.homeDirectoryForCurrentUser
                 let folders = accountWatchRoots(home: home)
                 return BrimIntegrationsReport.detect(home: home,
                     claudeHomes: folders.filter { !$0.lastPathComponent.hasPrefix(".codex") },
                     codexHomes: folders.filter { $0.lastPathComponent.hasPrefix(".codex") }, probe: .live,
                     antigravity: GeminiProvider.isAdded())
-            }.value
+            }.value)
         }
     }
 

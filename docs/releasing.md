@@ -7,15 +7,15 @@ Nothing is sent anywhere except the app to Apple's notary service.
 scripts/make-release.sh
 ```
 
-The result is `build/release/UsageBar-<version>.dmg`, signed with Developer ID, notarized and
-stapled. The version comes from `MARKETING_VERSION` in `project.yml`; change it there and commit
+The result is `build/release/UsageBar-<version>.dmg`, holding an app that is signed with Developer
+ID, notarized and stapled. The version comes from `MARKETING_VERSION` in `project.yml`; change it there and commit
 before releasing.
 
 ## Options
 
 | Command | Result |
 | --- | --- |
-| `scripts/make-release.sh` | Signed, notarized, stapled `UsageBar-<version>.dmg` |
+| `scripts/make-release.sh` | `UsageBar-<version>.dmg` with a signed, notarized, stapled app |
 | `scripts/make-release.sh --skip-notarize` | Signed with Developer ID, not notarized |
 | `scripts/make-release.sh --unsigned` | Ad-hoc signed `UsageBar-<version>-unsigned.dmg`, for local testing |
 | `--allow-dirty` | Build with uncommitted changes (by default the script refuses) |
@@ -52,8 +52,12 @@ removes the quarantine flag. Use it for testing, not for distribution.
    The list must contain a `Developer ID Application: ...` line. An Apple Development or Apple
    Distribution certificate does not work for a DMG distributed outside the App Store.
 
-3. Store notarization credentials in the keychain. Create an app-specific password at
-   appleid.apple.com, then run:
+3. Give the script a way to notarize. The simple one is to be signed in to the team in Xcode
+   (Settings, Accounts): the script then uploads the app with that account and needs no password.
+   Xcode notarizes apps only, so the DMG around it stays unsigned, and macOS checks the app inside.
+
+   To have the DMG signed and notarized as well, store a notarytool profile, which the script
+   prefers when it exists. Create an app-specific password at appleid.apple.com, then run:
 
    ```sh
    xcrun notarytool store-credentials usagebar-notary --apple-id <apple-id> --team-id <team-id>
@@ -75,8 +79,8 @@ removes the quarantine flag. Use it for testing, not for distribution.
 
 ## What the script does
 
-1. Refuses to run with uncommitted changes, checks the Rust targets, the signing identity and the
-   notary profile, and checks the committed UniFFI bindings are current.
+1. Refuses to run with uncommitted changes, checks the Rust targets, the signing identity and that
+   there is a way to notarize, and checks the committed UniFFI bindings are current.
 2. Runs `xcodegen generate`, archives the `UsageBar` scheme and builds the `UsageBarCLI` scheme for
    both architectures, both ad-hoc signed. It builds the Rust `usagebar` entry for both
    architectures and joins them with `lipo`.
@@ -84,8 +88,9 @@ removes the quarantine flag. Use it for testing, not for distribution.
    (the app is not sandboxed and notarization rejects them), then signs every Mach-O file and nested
    bundle from the inside out with `--options runtime --timestamp`, and last the app.
 4. Notarizes the app and staples the ticket, so the copy inside the DMG works offline.
-5. Builds the DMG with `scripts/dmg/make-dmg.sh`, signs it, notarizes it and staples it.
-6. Verifies with `xcrun stapler validate` and `spctl -a -vv` on the app and the DMG.
+5. Builds the DMG with `scripts/dmg/make-dmg.sh`. With a notarytool profile it also signs,
+   notarizes and staples the DMG.
+6. Verifies what was notarized with `xcrun stapler validate` and `spctl -a -vv`.
 
 Output, the archive and logs stay in `build/release/`, which git ignores.
 
@@ -96,8 +101,8 @@ scripts/publish-release.sh 0.86.0 "What changed"
 ```
 
 This bumps the version and build number in `project.yml`, commits and tags `v<version>`, builds
-the DMG with `make-release.sh` (signed and notarized when a Developer ID identity and the notary
-profile exist, ad-hoc signed otherwise), writes a signed `appcast.xml`, copies the committed tree
+the DMG with `make-release.sh` (signed and notarized when this Mac has a Developer ID identity,
+ad-hoc signed otherwise), writes a signed `appcast.xml`, copies the committed tree
 to `tastanmert/UsageBar` as one commit and creates the GitHub release there with both files
 attached.
 
@@ -105,7 +110,7 @@ attached.
 
 Release builds read `https://github.com/tastanmert/UsageBar/releases/latest/download/appcast.xml`
 (`SPARKLE_FEED_URL` in `Config/Overlay.xcconfig`) every 15 minutes and install a newer build in the
-background. Users can turn that off or check by hand in Settings > About. Debug builds never poll.
+background. Users can turn that off or check by hand in Settings > Advanced. Debug builds never poll.
 
 The appcast is signed with an EdDSA key. The public half is `SPARKLE_PUBLIC_ED_KEY` in
 `project.yml`; the private half is in the login keychain of the release Mac under the account

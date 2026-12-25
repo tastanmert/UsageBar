@@ -91,7 +91,8 @@ enum PanelSnapshot {
     @MainActor
     static func copy(model: BrimPanelModel, used: Bool, screenWidth: CGFloat?) {
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        let view = BrimPanelView(model: model, used: used, screenWidth: screenWidth, snapshotMode: true)
+        let view = BrimPanelView(model: model, used: used, screenWidth: screenWidth, snapshotMode: true,
+                                 gauge: BrimLook.shared.gauge, inOrder: !SettingsStore.shared.accountOrder.isEmpty)
             .environment(\.colorScheme, dark ? .dark : .light)
         let renderer = ImageRenderer(content: view)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2

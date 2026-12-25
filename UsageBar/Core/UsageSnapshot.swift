@@ -128,6 +128,8 @@ struct UsageSnapshot: Codable {
     var statuslineFullQuota: Bool?
     /// The panel's used/remaining toggle ("used" | "remaining") - the status line follows it.
     var displayMode: String?
+    /// The accent colour chosen in the panel (`BrimAccent`): the desktop widget draws with it.
+    var accent: String? = nil
     /// Per-provider fleet pool summary (published only while the fleet gauge is on and the
     /// provider has 2+ accounts) - `usagebar status`'s fleet line renders from this. Units match
     /// FleetPool: one account's full weekly window = 100.
@@ -188,7 +190,7 @@ struct UsageSnapshot: Codable {
     /// `statuslineFullQuota` is handed in by the caller (SettingsStore is main-actor).
     static func make(accounts: [AccountUsage], launchHomes: [String: String],
                      statuslineFullQuota: Bool = false, displayMode: String? = nil,
-                     fleet: [String: Fleet]? = nil, fleetPools: [String: [Fleet]]? = nil,
+                     accent: String? = nil, fleet: [String: Fleet]? = nil, fleetPools: [String: [Fleet]]? = nil,
                      fleetWeighted: [String: Weighted]? = nil,
                      accountOrder: [String]? = nil, resetStates: [String: String] = [:],
                      now: Date = Date()) -> UsageSnapshot {
@@ -226,6 +228,7 @@ struct UsageSnapshot: Codable {
             },
             statuslineFullQuota: statuslineFullQuota,
             displayMode: displayMode,
+            accent: accent,
             fleet: fleet,
             fleetPools: fleetPools,
             fleetWeighted: fleetWeighted,

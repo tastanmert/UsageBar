@@ -6,5 +6,9 @@
 	     provider usage endpoints directly. Hardened runtime is enabled in build
 	     settings; no extra entitlements are required for outbound network or
 	     user-approved keychain reads. -->
+	<!-- Under the hardened runtime macOS refuses Apple events without this one, and does not ask:
+	     bringing a session's terminal to the front and opening Terminal for a login both send them. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
 </dict>
 </plist>

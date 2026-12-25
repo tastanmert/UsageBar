@@ -51,6 +51,24 @@ func resumePromptSuppression(_ environment: [String: String]) -> [String: String
     return [resumeTokenThresholdEnvKey: resumePromptDisabledThreshold]
 }
 
+// MARK: - The other question nobody is there to answer: "This session belongs to another account"
+
+/// Claude Code (since 2.1.339) stops before a conversation continues on an account it did
+/// not start on, and asks whether to exit, change login or go on in a copy. The variable is documented
+/// in its changelog.
+let accountDialogEnvKey = "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG"
+
+/// The addition that lets a conversation go on after UsageBar itself moved it to another account.
+///
+/// ONLY AFTER SUCH A MOVE (Supervisor.swift, `performHandoff`), never on a launch the user typed: the
+/// question is Claude Code telling somebody that the conversation will be shared with the other login,
+/// and the person at the keyboard gets to read it. On a handoff the user chose that beforehand, by
+/// letting their accounts take over from each other, and an unanswered dialog would leave the session
+/// standing where the cap left it. A value already exported is never overwritten, as above.
+func accountDialogSuppression(_ environment: [String: String]) -> [String: String] {
+    environment[accountDialogEnvKey] == nil ? [accountDialogEnvKey: "1"] : [:]
+}
+
 // MARK: - The task list an unsupervised launch must not inherit (TaskListPin.swift)
 
 let taskListEnvKey = "CLAUDE_CODE_TASK_LIST_ID"

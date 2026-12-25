@@ -43,7 +43,8 @@ check(normal.groups.map { $0.rows.count } == [3, 2], "three and two accounts")
 let main = row(normal, "Main")!
 check(main.fiveHour.percentText == "62%" && main.fiveHour.level == .plenty && main.fiveHour.fill == 0.62,
       "5h cell shows remaining with the bar filled to it")
-check(main.fiveHourReset == .init(relative: "2h 14m", withinDay: true, clock: "16:28"), "5h reset relative + clock")
+check(main.fiveHourReset == .init(relative: "2h 14m", withinDay: true, clock: "16:28", minutes: 134),
+      "5h reset relative + clock, and its minutes for the notch")
 check(main.weeklyReset?.withinDay == false && main.label == "Main" && main.home == nil, "weekly beyond a day; unique label has no home")
 check(main.weeklyReset?.clock.hasPrefix("Thu") == true || main.weeklyReset?.clock.contains(" ") == true,
       "a reset beyond a day carries its weekday (\(main.weeklyReset?.clock ?? "nil"))")
@@ -115,7 +116,7 @@ check(codexGroup.weeklyOnly && !usageBarShape.groups[0].weeklyOnly,
       "Codex with no 5h anywhere is a weekly-only group; Claude is not")
 check(codexGroup.rows.allSatisfy { $0.resetWindow == .weekly && $0.reset != nil && $0.reset == $0.weeklyReset },
       "no 5h window: the reset column shows the weekly reset")
-check(codexGroup.rows[0].reset == .init(relative: "1d 22h", withinDay: false, clock: "Mon 12:54"),
+check(codexGroup.rows[0].reset == .init(relative: "1d 22h", withinDay: false, clock: "Mon 12:54", minutes: 2800),
       "weekly reset beyond a day: relative on top, weekday clock below (\(String(describing: codexGroup.rows[0].reset)))")
 check(usageBarShape.groups[0].rows[0].resetWindow == .fiveHour, "an account with a 5h window keeps the 5h reset column")
 check(normal.groups.allSatisfy { !$0.weeklyOnly } && main.resetWindow == .fiveHour && main.reset == main.fiveHourReset,
@@ -250,11 +251,26 @@ func cards(_ list: [(String, CGFloat)]) -> [BrimCardPacking.Card] { list.map { .
 func ends(_ p: BrimCardPacking, _ c: [BrimCardPacking.Card]) -> [CGFloat] {
     p.columns.map { $0.reduce(0) { $0 + c[$1].height } + BrimCardPacking.gap * CGFloat($0.count - 1) }
 }
-let mine = cards([("claude", 168), ("codex", 148), ("codex", 168), ("codex", 148), ("gemini", 266)])
+let mine = cards([("claude", 126), ("codex", 84), ("codex", 106), ("codex", 84), ("gemini", 228)])
 let packed = BrimCardPacking.best(mine, screenWidth: 1800, room: 900)
-check(packed.columns == [[0, 4], [1, 2, 3]],
-      "one Claude, three Codex, one Gemini: Claude over Gemini, the Codex accounts beside them (\(packed.columns))")
-check(packed.height <= 560 && packed.stretch < 25, "and it is short and even (\(packed.height), stretch \(packed.stretch))")
+check(packed.columns == [[0, 1, 2], [3, 4]],
+      "one Claude, three Codex, one Gemini: two columns, in the accounts' own order (\(packed.columns))")
+check(packed.panelWidth <= 644 && packed.height <= 430 && packed.stretch < 25, "and it is short and even (\(packed.height), stretch \(packed.stretch))")
+let kept = BrimCardPacking.best(mine, screenWidth: 1800, room: 900, inOrder: true)
+check(kept.columns == [[0, 1, 2], [3, 4]], "an order the user set reads down the columns (\(kept.columns))")
+let uneven = cards([("claude", 126), ("codex", 165), ("codex", 124), ("codex", 105), ("gemini", 228)])
+check(BrimCardPacking.best(uneven).columns == [[0, 2, 3], [1, 4]]
+          && BrimCardPacking.best(uneven, inOrder: true).columns == [[0, 1, 2], [3, 4]],
+      "left alone the cards stand where the panel is shortest; once moved, in the user's order")
+for count in 1...30 {
+    let list = cards((0..<count).map { ("codex", CGFloat([84, 105, 124, 228][$0 % 4])) })
+    for columns in 1...4 {
+        let p = BrimCardPacking.pack(list, columns: columns, inOrder: true)
+        check(p.columns.count == min(columns, count) && p.columns.allSatisfy { !$0.isEmpty }
+                  && p.columns.flatMap { $0 } == Array(0..<count) && p.height == ends(p, list).max(),
+              "\(count) cards kept in order in \(columns) columns")
+    }
+}
 for count in 1...14 {
     let list = cards((0..<count).map { ($0 < count / 3 ? "claude" : "codex", CGFloat([148, 168, 188, 266][$0 % 4])) })
     for columns in 1...4 {
@@ -271,7 +287,8 @@ for count in 1...14 {
     check(p.panelWidth <= 1280 - 24, "\(count) cards: never wider than the screen")
 }
 check(BrimCardPacking.best(cards([("claude", 168)])).columns == [[0]]
-          && BrimCardPacking.best(cards([("claude", 168)])).panelWidth == 400, "one account: one card, 400pt")
+          && BrimCardPacking.best(cards([("claude", 168)])).panelWidth == BrimCardPacking.singleColumnWidth,
+      "one account: one card, one column wide")
 check(BrimCardPacking.best(cards([("claude", 168), ("codex", 148)])).columns.count == 1, "two accounts stay in one column")
 check(BrimCardPacking.best(cards(Array(repeating: ("codex", 148), count: 4))).columns == [[0, 1], [2, 3]],
       "four equal accounts: two and two, read down then across")
@@ -288,36 +305,91 @@ var confirming = row(normal, "Backoffice")!
 confirming.refreshFailed = true; confirming.resetUse = .working
 check(BrimCardPacking.Card(confirming) == card, "a failed read or a reset under way moves no card to another column")
 
-print("status menu figures")
-let menuWords = BrimPanelText(localize: { $0 })
-let trMenu = BrimPanelModel.make(snapshot: BrimFixtures.normal(), readFailed: false, loaded: true, now: now,
-                                 format: BrimPanelModel.Format(timeZone: TimeZone(identifier: "UTC")!, locale: Locale(identifier: "tr")))
-for r in normal.groups.flatMap(\.rows) {
-    let least = BrimPanelModel.windows(r).compactMap(\.cell.remaining).min()
-    check(BrimPanelModel.tightestWindow(r)?.cell.remaining == least, "menu: \(r.name) shows its least-left window")
+print("notch and mark")
+func gauge(_ remaining: Double?, hours: Double?, of length: TimeInterval = BrimGauge.week, used: Bool = false) -> BrimGauge {
+    BrimGauge(remaining: remaining, timeLeft: hours.map { $0 * 3600 }, length: length, used: used)
 }
-if let backoffice = row(normal, "Backoffice") {
-    let figure = menuWords.menuFigure(backoffice) ?? ""
-    check(figure.contains("0%"), "menu: exhausted window shows zero remaining (\(figure))")
-    check(menuWords.menuFigure(backoffice, used: true)?.contains("100%") == true,
-          "menu: exhausted window shows full usage")
+check(gauge(39, hours: 84).notch == 0.5 && gauge(39, hours: 84).behind, "less left than time left: the notch is coloured")
+check(!gauge(46, hours: 84).behind && !gauge(80, hours: 84).behind, "within five points of even, or ahead: it is not")
+check(!gauge(0, hours: 84).behind && gauge(0, hours: 84).fill == 0, "a spent limit is said by its red figure, not the notch")
+check(gauge(39, hours: 63, used: true).fill == 0.61 && gauge(39, hours: 63, used: true).notch == 0.625
+      && !gauge(39, hours: 63, used: true).behind && gauge(20, hours: 84, used: true).behind,
+      "Used mirrors the line: the notch is the time gone, the colour means the same")
+check(gauge(60, hours: nil).notch == nil && gauge(60, hours: 0).notch == nil && gauge(60, hours: -1).notch == nil
+      && gauge(60, hours: 200).notch == nil && gauge(60, hours: 6, of: BrimGauge.fiveHours).notch == nil,
+      "no reset time, a passed one, or one longer than the window: no notch")
+check(gauge(nil, hours: 10).fill == 0 && !gauge(nil, hours: 10).behind && gauge(140, hours: 10).fill == 1,
+      "an unknown reading fills nothing; one over 100 fills the line")
+for left in stride(from: 0.0, through: 168, by: 0.5) {
+    for remaining in stride(from: 0.0, through: 100, by: 5) {
+        let g = gauge(remaining, hours: left), line = g.line(width: 90)
+        if let x = line.notchX {
+            check(x >= BrimGauge.inset && x <= 90 - BrimGauge.inset, "the notch stays on the line")
+            check(!g.behind || line.fillEnd < x, "a coloured notch always stands past the fill (\(remaining) at \(left)h)")
+        }
+        check(line.fillEnd >= 0 && line.fillEnd <= 90 && (remaining == 0) == (line.fillEnd == 0), "the fill stays on the line")
+    }
 }
-if let tight = trMenu.tightest {
-    let line = menuWords.tightest(tight, format: trMenu.groups.isEmpty ? utc : BrimPanelModel.Format(locale: Locale(identifier: "tr")))
-    check(tight.level != .limit || (line.contains("Limit") && !line.contains("%0")),
-          "menu: the tightest line says Limit at a wall (\(line))")
+check(gauge(97, hours: 153).line(width: 94).fillEnd > 91, "97% left does not look as if it ended at the notch")
+check(gauge(50, hours: 84).line(width: 90).fillEnd == 45 - BrimGauge.cutWidth / 2, "no crumb of fill beside the gap")
+check(gauge(60, hours: 5).line(width: 8).notchX == nil, "a line too short for a notch has none")
+let pieces = gauge(50, hours: 1).pieces(5, width: 90)
+check(pieces.map(\.fill) == [1, 1, 0.5, 0, 0] && pieces.last!.range.upperBound == 90, "the cut line: two and a half hours of five")
+check(gauge(50, hours: 1).pieces(7, width: 10).isEmpty, "and none where the gaps alone fill it")
+
+func lights(_ five: Double?, _ week: Double?) -> [Int] {
+    let ticks = BrimMark.ticks(fiveHour: five, weekly: week)
+    return [ticks.prefix(5).filter(\.on).count, ticks.dropFirst(5).filter(\.on).count]
 }
-var tie = row(normal, "Main")!
-tie.model = nil
-tie.fiveHour = BrimPanelModel.Cell(remaining: 0, level: .limit, percentText: "0%", fill: 0)
-tie.weekly = BrimPanelModel.Cell(remaining: 0, level: .limit, percentText: "0%", fill: 0)
-check(BrimPanelModel.tightestWindow(tie)?.window == .weekly, "menu: a tie goes to the window that stays shut longer")
-var fable = row(normal, "Main")!
-fable.model = .init(name: "Fable", cell: .init(remaining: 28, level: .low, percentText: "28%", fill: 0.28),
-                    reset: .init(relative: "2d 19h", withinDay: false, clock: "Tue 12:14"))
-fable.fiveHour = .init(remaining: 60, level: .plenty, percentText: "60%", fill: 0.6)
-fable.weekly = .init(remaining: 40, level: .plenty, percentText: "40%", fill: 0.4)
-check(menuWords.menuFigure(fable) == "Fable 28% · 2d 19h", "menu: short window name, figure and time left")
+check(lights(1, 1) == [5, 7] && lights(0.6, 0.71) == [3, 5] && lights(0.01, 0.01) == [1, 1] && lights(0, 0.5) == [0, 4],
+      "the mark lights a tick per hour and per day left; anything left lights one")
+check(lights(0.9, 0) == [0, 0], "a spent week leaves no hours to spend")
+check(lights(nil, 0.5) == [3, 4] && lights(nil, nil) == [0, 0], "no 5-hour window: the week answers for it; no reading: none lit")
+check(BrimMark.ticks(fiveHour: 1, weekly: 1).allSatisfy {
+    CGRect(origin: .zero, size: BrimMark.size).contains($0.rect)
+}, "every tick is inside the mark")
+
+print("customize")
+let everyone = normal.groups.flatMap(\.rows).map(\.id)
+check(normal.hiding([]) == normal && normal.hiding(Set(everyone)) == normal, "hiding none, or everyone, changes nothing")
+let withoutFirst = normal.hiding([everyone[0], "claude:gone"])
+check(withoutFirst.groups.flatMap(\.rows).map(\.id) == Array(everyone.dropFirst()) && withoutFirst.glyph == normal.glyph,
+      "a hidden account leaves the panel, not the menu bar")
+check(normal.movingUp(everyone[0]) == nil && normal.movingUp("claude:gone") == nil, "the first card and an unknown one do not move")
+if let group = normal.groups.first(where: { $0.rows.count > 2 }) {
+    let ids = group.rows.map(\.id)
+    let order = normal.movingUp(ids[2])!
+    check(order.sorted() == everyone.sorted() && order.filter(ids.contains) == [ids[0], ids[2], ids[1]] + ids.dropFirst(3),
+          "a card goes one place up among its provider's")
+    check(normal.movingUp(ids[2], hidden: [ids[1]])!.filter(ids.contains) == [ids[2], ids[0], ids[1]] + ids.dropFirst(3),
+          "and past a hidden one, which the user cannot see")
+    check(normal.movingUp(ids[1], hidden: [ids[0]]) == nil, "the first card on screen is the first")
+} else { check(false, "the fixtures have a provider with three accounts") }
+check(normal.groups.dropFirst().allSatisfy { normal.movingUp($0.rows[0].id) == nil }, "a card does not leave its provider")
+let marks = BrimMenuBarText.accountMarks(normal)
+check(marks.count == everyone.count && marks[0].fiveHourFill == normal.groups[0].rows[0].fiveHour.remaining.map { $0 / 100 },
+      "Accounts in the menu bar: a mark for each, in panel order")
+
+print("shortcut")
+let optionCommandU = KeyShortcut(keyCode: 32, modifiers: [.option, .command])
+check(KeyShortcut(stored: "optionCommandU") == optionCommandU && KeyShortcut(stored: optionCommandU.stored) == optionCommandU,
+      "the old fixed choice and the new spelling both read back")
+check(KeyShortcut(stored: "off") == nil && KeyShortcut(stored: "") == nil && KeyShortcut(stored: "200+8") == nil
+      && KeyShortcut(stored: "8+4") == nil, "nothing usable stored is no shortcut")
+check(optionCommandU.label(character: "u") == "⌥⌘U"
+      && KeyShortcut(keyCode: 49, modifiers: [.control, .shift]).label(character: nil) == "⌃⇧␣"
+      && KeyShortcut(keyCode: 96, modifiers: []).label(character: nil) == "F5", "labels in the system's order")
+check(KeyShortcut(keyCode: 0, modifiers: []).refusal == .needsModifier
+      && KeyShortcut(keyCode: 0, modifiers: .shift).refusal == .needsModifier, "a key that types needs ⌘, ⌃ or ⌥")
+let commandU = KeyShortcut(keyCode: 32, modifiers: .command)
+check(commandU.refusal == nil && KeyShortcut(stored: commandU.stored) == commandU && commandU.takesFromApps,
+      "⌘ and one key is allowed, stays chosen, and says what it takes from other apps")
+check(KeyShortcut(keyCode: 32, modifiers: .option).refusal == nil && KeyShortcut(keyCode: 32, modifiers: .option).takesFromApps
+      && KeyShortcut(keyCode: 32, modifiers: [.option, .shift]).takesFromApps, "so is ⌥ and one key, which types a character")
+check(!optionCommandU.takesFromApps && !KeyShortcut(keyCode: 32, modifiers: .control).takesFromApps
+      && !KeyShortcut(keyCode: 96, modifiers: []).takesFromApps, "the rest need no remark")
+check(KeyShortcut(keyCode: 8, modifiers: [.command, .shift]).refusal == nil && KeyShortcut(keyCode: 96, modifiers: []).refusal == nil
+      && KeyShortcut(keyCode: 49, modifiers: .control).refusal == nil, "any other combination is allowed")
 
 let creditFormat = BrimPanelModel.Format(locale: Locale(identifier: "tr"))
 let limitedMoney = BrimPanelModel.Credit(usedCents: 541, limitCents: 2000, enabled: true)

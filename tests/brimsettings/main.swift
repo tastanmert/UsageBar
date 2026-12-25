@@ -249,6 +249,47 @@ expect(UsageBreakdown.modelName("claude-opus-5-5") == "Opus 5.5" && UsageBreakdo
 expect(TokenCount.short(950) == "950" && TokenCount.short(12_400, locale: Locale(identifier: "en")) == "12.4K"
        && TokenCount.short(3_100_000_000, locale: Locale(identifier: "en")) == "3.1B", "usage: short token counts")
 
+// The menu bar strip's size: the largest until macOS hides it, then the largest that is narrower.
+let stripWidths = [361.0, 336, 312, 290]
+let start = Date(timeIntervalSince1970: 1_800_000_000)
+var fit = MenuStripFit()
+expect(fit.step(widths: stripWidths, now: start) == 0, "strip: largest size first")
+expect(fit.wasHidden(width: 361, widths: stripWidths, now: start) && fit.step(widths: stripWidths, now: start) == 1,
+       "strip: hidden, so a size smaller")
+expect(fit.step(widths: [388, 361, 335, 310], now: start) == 2, "strip: a longer strip skips the width that was hidden")
+expect(fit.step(widths: [352, 328, 305, 284], now: start) == 0, "strip: a shorter one goes back up")
+expect(fit.step(widths: stripWidths, now: start + MenuStripFit.memory) == 0, "strip: the larger size is tried again later")
+expect(fit.wasHidden(width: 336, widths: stripWidths, now: start) && fit.wasHidden(width: 312, widths: stripWidths, now: start)
+       && fit.step(widths: stripWidths, now: start) == 3, "strip: down to the smallest")
+expect(!fit.wasHidden(width: 290, widths: stripWidths, now: start) && fit.step(widths: stripWidths, now: start) == 0,
+       "strip: hidden at every size is not for want of room")
+expect(fit.step(widths: [], now: start) == 0, "strip: nothing to draw")
+
+// Without room for every limit, each account keeps its lowest one.
+typealias StripPart = BrimMenuSelection.Part
+let wide = BrimMenuSelection.Segment(id: "a", provider: "claude", label: "Work", text: "81% · 17% · 100%", parts: [
+    StripPart(window: .fiveHour, value: "81%", remaining: 81), StripPart(window: .weekly, value: "17%", remaining: 17),
+    StripPart(window: .fable, value: "100%", remaining: 100)], stale: true)
+let narrow = wide.tightestOnly
+expect(narrow.parts == [wide.parts[1]] && narrow.text == "17%" && narrow.label == "Work" && narrow.stale,
+       "strip: the lowest limit alone, the rest of the account as it was")
+expect(BrimMenuSelection.Segment(id: "a", provider: "claude", text: "").tightestOnly.parts.isEmpty, "strip: no figure, none kept")
+let level = [StripPart(window: .fiveHour, value: "0%", remaining: 0), StripPart(window: .weekly, value: "0%", remaining: 0)]
+expect(BrimMenuSelection.Segment(id: "a", provider: "codex", text: "", parts: level).tightestOnly.parts == [level[0]],
+       "strip: level limits keep the first")
+
+// How a page uses the window's width.
+let smallest = BrimSettingsLayout(window: 560, splits: true)
+expect(smallest.columns == 1 && smallest.width == 512, "layout: the smallest window is one column, edge to edge")
+expect(BrimSettingsLayout(window: 827, splits: true).columns == 1, "layout: one column until two have room")
+let split = BrimSettingsLayout(window: 828, splits: true)
+expect(split.columns == 2 && split.width == 780, "layout: two columns once both have room")
+expect(BrimSettingsLayout(window: 828, splits: false).columns == 1, "layout: a page that does not split stays one column")
+expect(BrimSettingsLayout(window: 2000, splits: false).width == 720 && BrimSettingsLayout(window: 2000, splits: true).width == 1100,
+       "layout: a page stops growing in a wide window")
+expect(BrimSettingsLayout(window: 827, splits: true).width == 720 && BrimSettingsLayout(window: 0, splits: true).width == 0,
+       "layout: width never exceeds the room and never goes below zero")
+
 if failures > 0 {
     print("brimsettings: \(failures) of \(checks) checks FAILED")
     exit(1)

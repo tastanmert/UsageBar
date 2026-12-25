@@ -70,6 +70,12 @@ final class SettingsStore {
         didSet { UserDefaults.standard.set(Array(menuBarHiddenAccounts), forKey: "menuBarHiddenAccounts") }
     }
 
+    /// Accounts the user hid from the panel (its Customize button). They are still read, still
+    /// notify and still count for the menu bar and the CLI.
+    var panelHiddenAccounts: Set<String> {
+        didSet { UserDefaults.standard.set(Array(panelHiddenAccounts), forKey: "panelHiddenAccounts") }
+    }
+
     /// Accounts the user switched off entirely: not polled, no card, no menu-bar segment, skipped
     /// by the `usagebar` CLI (excluded from the snapshot). Stored as a disabled-set so new accounts
     /// default to on.
@@ -187,6 +193,7 @@ final class SettingsStore {
         sessionBoardSortsByState = defaults.object(forKey: "sessionBoardSortsByState") as? Bool
             ?? arrangement.isEmpty
         menuBarHiddenAccounts = Set(defaults.stringArray(forKey: "menuBarHiddenAccounts") ?? [])
+        panelHiddenAccounts = Set(defaults.stringArray(forKey: "panelHiddenAccounts") ?? [])
         disabledAccounts = Set(defaults.stringArray(forKey: "disabledAccounts") ?? [])
         displayMode = DisplayMode(rawValue: defaults.string(forKey: "displayMode") ?? "") ?? .remaining
         // POOLED IS THE DEFAULT (owner ruling, 2026-08-12): the bar is asked "how much is left",
@@ -255,17 +262,19 @@ final class SettingsStore {
     /// Forget everything this store remembers about ONE account - the user removed it (its config
     /// home went to the Trash, see RemoveAccountAction).
     ///
-    /// All four collections in one pass, through the value that names them together
+    /// All five collections in one pass, through the value that names them together
     /// (`AccountSettingsTraces`), because an account id is derived from its config home's name: a
     /// later `~/.claude3` IS `claude:.claude3` again, and would inherit whatever this forgot.
     func forgetAccount(_ accountID: String) {
         let next = AccountSettingsTraces(labels: accountLabels, order: accountOrder,
                                          menuBarHidden: menuBarHiddenAccounts,
-                                         disabled: disabledAccounts).forgetting(accountID)
+                                         disabled: disabledAccounts,
+                                         panelHidden: panelHiddenAccounts).forgetting(accountID)
         accountLabels = next.labels
         accountOrder = next.order
         menuBarHiddenAccounts = next.menuBarHidden
         disabledAccounts = next.disabled
+        panelHiddenAccounts = next.panelHidden
     }
 
     /// The effective display label for an account (override or the provider default).

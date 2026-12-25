@@ -2,17 +2,26 @@
 
 UsageBar is a macOS menu bar app that shows the usage limits of your Claude and OpenAI Codex subscriptions, and of Google Gemini if you add it. It lists every account on your Mac with its 5-hour, weekly and top-model windows, pools them into one budget per provider, and starts new Claude Code and Codex sessions on the account with the most quota left.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/panel-dark.png">
+    <img src="assets/panel-light.png" width="560" alt="The UsageBar panel: one card per Claude, Codex and Gemini account, each with its limits and the time to the next reset, on Liquid Glass">
+  </picture>
+</p>
+
 It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core for reading conversation transcripts). Usage is read through the official `claude` and `codex` command line tools (Google's `agy` for Gemini), on your own paid subscriptions.
 
 ## What it does
 
 - **Every account side by side.** Each Claude and Codex login gets a card with its 5-hour, weekly and top-model windows, the time each one resets, and its credits. The panel picks its own columns, so the cards fill it whatever the number of accounts.
+- **One notch per limit.** The notch on a limit's line marks how much time is left before it resets. Fill past the notch means you are spending slower than the clock; fill short of it, and the notch takes your colour.
+- **Your own panel.** The Customize button changes the colour and how a limit is drawn (notch, segments or numbers), hides an account from the panel and moves a card up.
 - **Google Gemini.** Add it in Settings > Accounts to see each model group's 5-hour and weekly limits, your AI credits and, with Google's `colab` CLI signed in to the same account, your Colab compute units. It needs the Antigravity CLI (`agy`) 1.5.22 or later and covers the one Google account that CLI is signed in to.
 - **Menu bar mark.** An icon, the tightest limit, or the accounts and windows you pick, in Settings > General.
-- **Refresh.** Every 1, 2, 5 or 15 minutes. Reading stops while the Mac sleeps or is offline and picks up again by itself.
+- **Refresh.** Every 1, 2, 5 or 15 minutes, in Settings > General. Reading stops while the Mac sleeps or is offline and picks up again by itself.
 - **Pools and an advisor.** `usagebar status` pools the accounts of one provider, estimates how long the pool lasts at your recent pace, and says whether that pace calls for another account.
 - **Smart launch.** `usagebar claude` and `usagebar codex` start a session on the account whose quota lasts best right now, weighing reset times as well as remaining percent. Each provider can be set to Smart, Manual (you pin an account) or Off.
-- **Handoff.** When an account hits its cap mid-conversation, the same conversation resumes on the next best account.
+- **Handoff.** When an account hits its cap mid-conversation, the same conversation resumes on the next best account. Claude Code normally stops to ask before a conversation continues on another login; UsageBar switches that question off for a session it moved itself. A conversation you resume by hand still asks. With two or more Claude accounts, Settings > Advanced sets how much quota is left when it moves.
 - **Waiting dot.** A red dot in the menu bar shows when a session started through UsageBar is waiting on you.
 - **Usage tab.** Cost and tokens per project, model and provider, read from the CLIs' local transcripts and priced at Anthropic list prices. Working folders are grouped into their projects (subfolders, worktrees and moved folders join their project). Codex tokens are counted but not priced.
 - **Reset credits.** Banked rate-limit resets are shown on the account, and using one always asks for confirmation first.
@@ -20,7 +29,7 @@ It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core 
 - **Limit alerts.** A notification when any account's 5-hour, weekly or top-model window passes your threshold (75, 90 or 95%), another when it is used up, and one a day before a weekly window resets with half of it unused. Settings > Notifications.
 - **Service status.** When status.claude.com or status.openai.com reports an incident, the panel says so in one line that links to the page, and a notification says when it starts.
 - **Desktop widget.** Small, medium and large widgets with each account's 5-hour and weekly windows.
-- **Shortcut and keep awake.** An optional global shortcut opens the panel from anywhere, and the Mac can be kept from idle sleep while a session started through UsageBar is working.
+- **Shortcut and keep awake.** Record any key combination in Settings > General to open the panel from anywhere, and the Mac can be kept from idle sleep while a session started through UsageBar is working.
 - **Copy as image.** The copy button in the panel puts a picture of your accounts on the clipboard.
 
 ## Install
@@ -37,7 +46,7 @@ Or by hand:
 
 1. Download the latest `UsageBar-<version>.dmg` from [GitHub Releases](https://github.com/tastanmert/UsageBar/releases/latest).
 2. Open the DMG and drag UsageBar into Applications.
-3. Launch UsageBar. It lives in the menu bar and has no Dock icon. If macOS blocks the first launch, open System Settings > Privacy & Security and choose Open Anyway.
+3. Launch UsageBar. It lives in the menu bar and has no Dock icon.
 
 Requires macOS 14 or later, Apple Silicon or Intel.
 
@@ -56,7 +65,7 @@ Accounts come from two places:
 
 ## Integrations
 
-Settings > Advanced installs each piece with one click and removes it cleanly.
+Settings > Advanced installs all of it with one click. Details lists the pieces, each of which can be installed or removed on its own.
 
 | Row | What it installs |
 | --- | --- |
@@ -120,7 +129,7 @@ To package a DMG, run `scripts/make-release.sh --unsigned` for a local test buil
 - The Usage tab reads the CLIs' local transcripts on your Mac. They never leave it.
 - UsageBar has no telemetry: no usage ping, no analytics and no crash reporting.
 - The network requests are the ones the official CLIs make to read usage, plus requests to `api.anthropic.com` that list and claim Claude reset credits, which run only for those features, and the status page reads described below.
-- With Service status on (Settings > Notifications), UsageBar sends one anonymous GET every 5 minutes to `status.claude.com` and `status.openai.com`, only for the providers you have accounts with. No cookie or identifier is sent. Turn it off to stop these requests.
+- With Service incidents on (Settings > Notifications), UsageBar sends one anonymous GET every 5 minutes to `status.claude.com` and `status.openai.com`, only for the providers you have accounts with. No cookie or identifier is sent. Turn it off to stop these requests.
 - The desktop widget is sandboxed and can read only `~/.usagebar`, where the app writes the snapshot it draws.
 - Plan renewal dates are read a few times a day with one GET per account. For Codex, UsageBar asks the official CLI for its access token, keeps it in memory for one request to `chatgpt.com/backend-api/subscriptions` and drops it. `auth.json` is never opened.
 - For Claude, the renewal date is only on claude.ai. It is read after you sign in to claude.ai inside UsageBar, in a web session kept apart from your browser and from every other account. Without that sign-in nothing is sent.

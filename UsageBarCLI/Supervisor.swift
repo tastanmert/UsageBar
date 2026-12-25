@@ -506,6 +506,13 @@ func runSupervised(_ provider: Provider, account initial: Snapshot.Account, args
                        reason: handoffReason(reason, pinCleared: pinCleared),
                        pid: supervisorPID, cwd: cwd)
             if countingFuse { fuse.record() }
+            // The next child would stop at Claude Code's "belongs to another account" question. Set on
+            // this process, whose environment every later child and a self-update's exec start from.
+            if carrying != nil, !sameAccount {
+                for (key, value) in accountDialogSuppression(ProcessInfo.processInfo.environment) {
+                    setenv(key, value, 1)
+                }
+            }
             account = target
             launchArgs = relaunchArgs(
                 launchArgs,

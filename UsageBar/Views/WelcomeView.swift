@@ -359,6 +359,7 @@ private struct CardStyle: ViewModifier {
 /// One account line: mark, name, plan chip, then the 5-hour and weekly meters.
 private struct WelcomeAccountRow: View {
     let row: WelcomeRow
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 10) {
@@ -383,28 +384,23 @@ private struct WelcomeAccountRow: View {
         .padding(.horizontal, 16).padding(.vertical, 14)
     }
 
+    /// The panel's own line and colours, in columns: the percentages and times stand under each other.
     @ViewBuilder
     private func meter(_ meter: WelcomeRow.Meter?) -> some View {
         if let meter {
-            HStack(spacing: 7) {
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.1))
-                    Capsule().fill(color(meter.severity))
-                        .frame(width: 52 * CGFloat(max(0, min(100, meter.leftPercent))) / 100)
-                }
-                .frame(width: 52, height: 5)
-                Text(verbatim: "\(meter.leftPercent)%")
+            let left = Double(max(0, min(100, meter.leftPercent))), theme = BrimTheme.of(scheme)
+            let level = BrimPanelModel.level(left)
+            HStack(spacing: 6) {
+                BrimGaugeView(gauge: BrimGauge(remaining: left, timeLeft: nil, length: BrimGauge.week),
+                              track: theme.mutedFill, fill: theme.barFill(level), ink: theme.text, accent: theme.accent)
+                    .frame(width: 40)
+                Text(verbatim: BrimPercent.text(meter.leftPercent, locale: Locale(identifier: AppLocale.identifier)))
                     .font(.system(size: 14.5, weight: .semibold)).monospacedDigit().fixedSize()
+                    .foregroundStyle(theme.ink(level))
+                    .frame(width: 40, alignment: .trailing)
                 Text(verbatim: meter.resetText).font(.system(size: 12.5)).foregroundStyle(.secondary).fixedSize()
+                    .frame(width: 36, alignment: .trailing)
             }
-        }
-    }
-
-    private func color(_ severity: MetricSeverity) -> Color {
-        switch severity {
-        case .warning: return UsageBarColor.warning
-        case .critical: return UsageBarColor.critical
-        case .normal, .unknown: return UsageBarColor.normal
         }
     }
 }

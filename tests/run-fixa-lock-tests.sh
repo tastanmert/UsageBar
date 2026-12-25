@@ -8,5 +8,5 @@ swiftc -o "$work/run" tests/fixalock/main.swift tests/fixalock/stubs.swift \
   UsageBar/Providers/ProviderModels.swift UsageBar/Providers/Codex/CodexAppServerClient.swift \
   UsageBar/Providers/Codex/CodexConsume.swift UsageBar/Providers/Codex/CodexIdentity.swift \
   UsageBar/Providers/Codex/CodexResetBank.swift UsageBar/Providers/Codex/CodexReadFailure.swift \
-  UsageBar/Core/BrimCodexReset.swift UsageBar/Core/BrimPanelModel.swift UsageBar/Core/UsageSnapshot.swift
+  UsageBar/Core/BrimCodexReset.swift UsageBar/Core/BrimGauge.swift UsageBar/Core/BrimPanelModel.swift UsageBar/Core/UsageSnapshot.swift
 "$work/run"

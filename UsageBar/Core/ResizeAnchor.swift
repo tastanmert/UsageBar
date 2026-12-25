@@ -66,41 +66,4 @@ enum ResizeAnchor {
     /// Half a point: below this, two numbers are the same place on a screen that can only draw
     /// whole points, and acting on the difference is acting on noise.
     private static let tolerance: CGFloat = 0.5
-
-    /// THE HEIGHT A REPORTED CONTENT HEIGHT LANDS ON, ON A NAMED DISPLAY.
-    ///
-    /// The settings window fits the pane in front of it whole - a pane must never need a scrollbar
-    /// for want of window (Albert, 2026-08-23) - and the display is the only thing that overrules
-    /// that. Which display therefore has to be an ARGUMENT rather than something read at the moment
-    /// a report happens to arrive: the same content is a different window height on a 1440pt display
-    /// than on a 1152pt one, and a window summoned from the first to the second has to be told the
-    /// new answer without any report arriving at all (the content did not change, so none will).
-    ///
-    /// Pure so the enumeration can be asserted: fits / capped / floored / unchanged.
-    ///
-    /// THE ORDER IS FLOOR, THEN CAP. The floor is a claim about the CONTENT
-    /// (`minimumContentHeight`) and the cap is a claim about the DISPLAY, so a display too short
-    /// for the floor still wins: a window that respected the floor past the screen edge would put
-    /// its own bottom rows out of reach, which is the failure the cap exists to prevent.
-    static func fittedWindowHeight(reported: CGFloat, chrome: CGFloat,
-                                   visibleHeight: CGFloat) -> CGFloat {
-        let wanted = max(reported, minimumContentHeight) + chrome
-        return max(minimumWindowHeight, min(wanted, visibleHeight - screenMargin))
-    }
-
-    /// THE SMALLEST CONTENT A SETTINGS WINDOW IS WORTH DRAWING, title bar excluded.
-    ///
-    /// A window fitted to its content alone has no size of its own, and the shortest pane made
-    /// that visible: About measured a hair over its sidebar and came out a 200pt sliver, which
-    /// reads as a window that failed to open rather than as a short pane (Albert, 2026-08-23).
-    /// The sidebar is a floor of its own, measured by the view and arriving here inside `reported`;
-    /// this is the one under both of them.
-    static let minimumContentHeight: CGFloat = 320
-
-    /// The breathing room left under a window that had to be capped, so a capped window still reads
-    /// as a window on a desktop rather than as one wedged between two edges.
-    static let screenMargin: CGFloat = 40
-
-    /// And the floor, for a display too short for even the margin to make sense.
-    static let minimumWindowHeight: CGFloat = 200
 }

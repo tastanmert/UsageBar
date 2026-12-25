@@ -28,7 +28,8 @@ struct BrimSettingsBindings {
 struct BrimSettingsActions {
     var revealFolder: (String) -> Void = { _ in }
     var rescan: () -> Void = {}
-    var refresh: () -> Void = {}
+    /// Settings > Advanced: what the disk holds after an install or a removal.
+    var integrationsChanged: (BrimIntegrationsReport) -> Void = { _ in }
     // Settings > Accounts: each is a flow started by the user only.
     var addAccount: (() -> Void)?
     var rename: ((String) -> Void)?
@@ -58,7 +59,7 @@ struct BrimSettingsPane: View {
         case .general: BrimGeneralPane(data: data, bindings: bindings, actions: actions)
         case .accounts: BrimAccountsPane(data: data, actions: actions)
         case .notifications: BrimNotificationsPane()
-        case .advanced: BrimAdvancedPane(data: data, bindings: bindings, actions: actions)
+        case .advanced: BrimAdvancedPane(data: data, actions: actions)
         }
     }
 }
@@ -70,6 +71,7 @@ struct BrimGeneralPane: View {
     let bindings: BrimSettingsBindings
     var actions = BrimSettingsActions()
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.brimSettingsColumns) private var columns
 
     static let languages = ["en", "tr", "ja", "ko", "zh-Hans", "zh-Hant"]
 
@@ -80,71 +82,85 @@ struct BrimGeneralPane: View {
     }
 
     var body: some View {
-        // The menu bar's group is the one that grows (the account table), so it has the full width
-        // and the two that never change size stand side by side under it.
-        VStack(alignment: .leading, spacing: 20) {
-            BrimSettingsGroup(L("Menu bar")) {
+        // The menu bar's group is the one that grows (the account table), so in two columns it has
+        // one to itself.
+        if columns == 2 {
+            HStack(alignment: .top, spacing: BrimSettingsLayout.gap) {
+                menuBar
+                VStack(alignment: .leading, spacing: BrimSettingsLayout.gap) { display; app }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: BrimSettingsLayout.gap) { menuBar; display; app }
+        }
+    }
+
+    private var menuBar: some View {
+        BrimSettingsGroup(L("Menu bar")) {
+            BrimSettingsRow(title: L("Content")) {
+                BrimSegmented(options: [(BrimMenuBarText.glyph, L("Icon only")),
+                                        (.percent, L("Tightest limit")),
+                                        (.selected, L("Selected accounts"))],
+                              selection: bindings.menuBarText)
+            }
+            if bindings.menuBarText.wrappedValue == .selected {
+                BrimSettingsDivider()
                 // The countdown it can show moves on its own; nothing else on the pane does.
                 TimelineView(.periodic(from: .now, by: 30)) { _ in preview.padding(12) }
                 BrimSettingsDivider()
-                BrimSettingsRow(title: L("Content")) {
-                    BrimSegmented(options: [(BrimMenuBarText.glyph, L("Icon only")),
-                                            (.percent, L("Tightest limit")),
-                                            (.selected, L("Selected accounts"))],
-                                  selection: bindings.menuBarText)
-                }
-                if bindings.menuBarText.wrappedValue == .selected {
-                    BrimSettingsDivider()
-                    selectedAccounts
-                }
+                selectedAccounts
             }
-            HStack(alignment: .top, spacing: 24) {
-                BrimSettingsGroup(L("Display")) {
-                    BrimSettingsRow(title: L("Percentages")) {
-                        BrimSegmented(options: [(DisplayMode.remaining, L("Remaining")), (.used, L("Used"))],
-                                      selection: bindings.displayMode)
-                    }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Appearance")) {
-                        BrimSegmented(options: [(BrimAppearance.system, L("System")), (.light, L("Light")),
-                                                (.dark, L("Dark"))],
-                                      selection: bindings.appearance)
-                    }
-                    BrimSettingsDivider()
-                    BrimSettingsRow(title: L("Language")) {
-                        Picker("", selection: bindings.language) {
-                            Text(L("System")).tag("")
-                            ForEach(Self.languages, id: \.self) { Text(verbatim: Self.languageName($0)).tag($0) }
-                        }
-                        .labelsHidden().fixedSize()
-                    }
-                }
-                BrimSettingsGroup(L("App")) {
-                    BrimLaunchAtLoginRow()
-                    BrimSettingsDivider()
-                    BrimHotKeyRow()
-                    BrimSettingsDivider()
-                    BrimKeepAwakeRow()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .brimSettingsPage()
+    }
+
+    private var display: some View {
+        BrimSettingsGroup(L("Display")) {
+            BrimSettingsRow(title: L("Percentages")) {
+                BrimSegmented(options: [(DisplayMode.remaining, L("Remaining")), (.used, L("Used"))],
+                              selection: bindings.displayMode)
+            }
+            BrimSettingsDivider()
+            BrimSettingsRow(title: L("Appearance")) {
+                BrimSegmented(options: [(BrimAppearance.system, L("System")), (.light, L("Light")), (.dark, L("Dark"))],
+                              selection: bindings.appearance)
+            }
+            BrimSettingsDivider()
+            BrimSettingsRow(title: L("Language")) {
+                Picker("", selection: bindings.language) {
+                    Text(L("System")).tag("")
+                    ForEach(Self.languages, id: \.self) { Text(verbatim: Self.languageName($0)).tag($0) }
+                }
+                .labelsHidden().fixedSize()
+            }
+        }
+    }
+
+    private var app: some View {
+        BrimSettingsGroup(L("App")) {
+            BrimLaunchAtLoginRow()
+            BrimSettingsDivider()
+            BrimHotKeyRow()
+            BrimSettingsDivider()
+            BrimSettingsRow(title: L("Refresh frequency")) {
+                BrimSegmented(options: [(1, L("1 min")), (2, L("2 min")), (5, L("5 min")), (15, L("15 min"))],
+                              selection: bindings.refreshIntervalMinutes)
+            }
+        }
     }
 
     private var selectedAccounts: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let theme = BrimTheme.glass(scheme)
+        return VStack(alignment: .leading, spacing: 8) {
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
                     Text(L("Account")).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(BrimMenuSelection.Window.allCases, id: \.rawValue) { window in
                         Text(windowTitle(window)).frame(width: 54)
                     }
-                }.font(.system(size: 11)).foregroundStyle(.secondary)
+                }.font(.system(size: 11)).foregroundStyle(theme.text2)
                 ForEach(data.panel.groups.flatMap(\.rows)) { row in
                     GridRow {
                         HStack(spacing: 5) {
-                            BrimProviderMark(provider: row.provider)
+                            BrimProviderMark(provider: row.provider, ink: theme.text)
                             Text(verbatim: row.name).lineLimit(1).truncationMode(.middle)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(BrimMenuSelection.Window.allCases, id: \.rawValue) { window in
@@ -164,7 +180,7 @@ struct BrimGeneralPane: View {
                 Toggle(L("Window labels"), isOn: bindings.menuSelection.showWindowTags)
             }
             .toggleStyle(.checkbox)
-        }.font(.system(size: 12)).tint(BrimTheme.of(scheme).accent).padding(12)
+        }.font(.system(size: 12)).tint(theme.accent).padding(12)
     }
 
     private func windowTitle(_ window: BrimMenuSelection.Window) -> String {
@@ -178,7 +194,7 @@ struct BrimGeneralPane: View {
     // MARK: Preview
 
     private var preview: some View {
-        let theme = BrimTheme.of(scheme)
+        let theme = BrimTheme.glass(scheme)
         let glyph = BrimMenuBarText.face(bindings.menuBarText.wrappedValue, model: data.panel,
                                          selection: bindings.menuSelection.wrappedValue,
                                          used: bindings.displayMode.wrappedValue == .used, format: data.format)
@@ -194,39 +210,42 @@ struct BrimGeneralPane: View {
                     menuPreview(segments, vertical: true)
                 }
             } else {
-                Image(nsImage: BrimCup.templateImage(glyph)).renderingMode(.template)
+                let marks = BrimMenuBarText.accountMarks(data.panel)
+                Image(nsImage: BrimCup.templateImage(marks.isEmpty ? [glyph] : marks)).renderingMode(.template)
                 if bindings.menuBarText.wrappedValue != .selected, let text {
                     Text(verbatim: text).font(.system(size: 12)).monospacedDigit()
                 }
             }
         }
         .foregroundStyle(theme.text)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 30)
         .padding(.horizontal, 10)
-        .background(theme.surface2, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.hairline))
+        .background(theme.text.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityLabel(L("Preview"))
     }
 
     private func menuPreview(_ segments: [BrimMenuSelection.Segment], vertical: Bool) -> some View {
+        let size = BrimMenuStrip.Size.all[0]
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                               : AnyLayout(HStackLayout(spacing: 12))
         return layout {
             ForEach(segments, id: \.id) { segment in
                 HStack(spacing: 4) {
-                    BrimProviderMark(provider: segment.provider, monochrome: true)
+                    BrimProviderMark(provider: segment.provider, monochrome: true, size: size.mark,
+                                     ink: BrimTheme.glass(scheme).text)
                     if let label = segment.label {
-                        Text(verbatim: label).font(.system(size: 12)).fixedSize()
+                        Text(verbatim: label).font(Font(size.font)).fixedSize()
                     }
                     let selection = bindings.menuSelection.wrappedValue
                     HStack(spacing: 5) {
                         ForEach(Array(segment.parts.enumerated()), id: \.offset) { _, part in
                             HStack(spacing: 2) {
                                 if selection.showWindowTags {
-                                    Text(verbatim: part.window.tag).font(.system(size: 11, weight: .semibold))
+                                    Text(verbatim: part.window.tag).font(Font(size.font))
                                 }
                                 Text(verbatim: part.value.menuBarFigure)
-                                    .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                                    .font(Font(size.font))
                                     .foregroundStyle(segment.stale ? Color.secondary : Color(nsColor: part.tone.menuColor))
                             }
                         }
@@ -238,38 +257,6 @@ struct BrimGeneralPane: View {
         }
     }
 
-}
-
-/// A whole-percent slider that shows every step while dragged and writes once, on release, so a
-/// drag publishes one state.json rather than one per step.
-struct BrimPercentSlider: View {
-    let title: String
-    var subtitle: String?
-    let format: BrimPanelModel.Format
-    let range: ClosedRange<Int>
-    let value: Int
-    let commit: (Int) -> Void
-    @State private var draft: Int?
-
-    var body: some View {
-        let shown = draft ?? value
-        BrimSettingsRow(title: title, subtitle: subtitle) {
-            HStack(spacing: 10) {
-                Slider(value: Binding(get: { Double(shown) }, set: { draft = Int($0.rounded()) }),
-                       // Rounded here rather than with `step:`, which draws a tick for every percent.
-                       in: Double(range.lowerBound)...Double(range.upperBound)) { editing in
-                    if !editing, let draft {
-                        commit(draft)
-                        self.draft = nil
-                    }
-                }
-                .frame(width: 110)
-                Text(verbatim: shown == 0 ? L("Off") : format.percent(Double(shown)))
-                    .font(.system(size: 13)).monospacedDigit()
-                    .frame(width: 44, alignment: .trailing)
-            }
-        }
-    }
 }
 
 // MARK: - Launch at login

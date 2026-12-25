@@ -1,7 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="#0C0E12"/>
-  <rect x="112" y="112" width="800" height="800" rx="173" fill="#15171C"/>
-
-  <path transform="translate(18,22)" d="M276 304H748L690 418H582L510 720H366L438 418H334Z" fill="#F4F6F2"/>
-  <path transform="translate(18,22)" d="M276 304H465.2L438 418H334Z" fill="#30D158"/>
+  <!-- Five ticks for the 5-hour window over seven for the week; the blue one is today. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343A44"/>
+      <stop offset="1" stop-color="#1C2026"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ground)"/>
+  <rect x="226.1" y="275.5" width="44.5" height="267.0" rx="22.2" fill="#F5F6F8"/>
+  <rect x="357.9" y="275.5" width="44.5" height="267.0" rx="22.2" fill="#F5F6F8"/>
+  <rect x="489.8" y="275.5" width="44.5" height="267.0" rx="22.2" fill="#F5F6F8"/>
+  <rect x="621.6" y="275.5" width="44.5" height="267.0" rx="22.2" fill="#F5F6F8"/>
+  <rect x="753.4" y="275.5" width="44.5" height="267.0" rx="22.2" fill="#666D79"/>
+  <rect x="226.1" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#F5F6F8"/>
+  <rect x="314.0" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#F5F6F8"/>
+  <rect x="401.9" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#F5F6F8"/>
+  <rect x="489.8" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#F5F6F8"/>
+  <rect x="577.6" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#5AA9FF"/>
+  <rect x="665.5" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#666D79"/>
+  <rect x="753.4" y="596.9" width="44.5" height="159.9" rx="22.2" fill="#666D79"/>
 </svg>
