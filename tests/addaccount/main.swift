@@ -154,6 +154,28 @@ expect(await watcherSees("watch-restart", restart: true),
 expect(!(await watcherSees("watch-stopped", restart: false)),
        "a stop while the start is in flight leaves nothing watching")
 
+// The stopped watcher's stream still opens, and is live until the main actor drops it. A busy main
+// thread stretches that gap, so hold it here while the directory changes: those events must not
+// wake the stopped watcher.
+@MainActor
+func stoppedWatcherWakesBehindABusyMainThread() async -> Bool {
+    let dir = tmp.appendingPathComponent("watch-busy-main")
+    try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
+    var fired = false
+    let watcher = AccountDirWatcher(roots: [dir], debounce: .milliseconds(50), isInteresting: { _ in true },
+                                    discoverChanged: { true }, onChange: { fired = true })
+    watcher.start()
+    watcher.stop()
+    for i in 0 ..< 25 {
+        try! "\(i)".write(to: dir.appendingPathComponent("probe"), atomically: true, encoding: .utf8)
+        usleep(200_000)
+    }
+    for _ in 0 ..< 10 where !fired { try? await Task.sleep(for: .milliseconds(200)) }
+    return fired
+}
+expect(!(await stoppedWatcherWakesBehindABusyMainThread()),
+       "events that land before a stopped stream is dropped wake nobody")
+
 // THE MARKER SWEEP RUNS OFF THE MAIN THREAD (a field report): discovery's callers clear the
 // pending-add markers (and write the onboarding note) beside the listing, not in the reconcile.
 let sweep = tmp.appendingPathComponent("sweep")

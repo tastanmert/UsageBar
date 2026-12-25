@@ -3,6 +3,30 @@
   "strings": {
     "Antigravity status line": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 狀態列"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 状态栏"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity のステータスライン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 상태 표시줄"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13,16 +37,64 @@
     },
     "Gemini plan name on the account": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在帳號上顯示 Gemini 方案名稱"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在账号上显示 Gemini 方案名称"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントに Gemini のプラン名を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정에 Gemini 플랜 이름 표시"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gemini plan adı; kurunca agy'yi bir kez aç"
+            "value": "Gemini plan adı; kurunca agy'yi bir kez açın"
           }
         }
       }
     },
     "Antigravity already runs a status line of your own; it was left as it is.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 已在使用你自己的狀態列，因此保持原樣。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 已在使用你自己的状态栏，因此保持原样。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity では独自のステータスラインがすでに使われているため、そのまま残しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity에 이미 직접 설정한 상태 표시줄이 있어 그대로 두었습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -33,6 +105,30 @@
     },
     "Switch account…": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換帳號…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换账号…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントを切り替え…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정 전환…"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -43,6 +139,30 @@
     },
     "One Google sign-in per Mac": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每台 Mac 只能登入一個 Google 帳號"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每台 Mac 只能登录一个 Google 账号"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google のサインインは Mac 1 台につき 1 つ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac당 Google 로그인 1개"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -53,6 +173,30 @@
     },
     "Run agy in Terminal to sign in.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在終端機執行 agy 即可登入。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在终端运行 agy 即可登录。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインするには、ターミナルで agy を実行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인하려면 터미널에서 agy를 실행하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -63,6 +207,30 @@
     },
     "Antigravity CLI said: %@": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 回應：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 返回：%@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI の応答: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 응답: %@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -73,6 +241,30 @@
     },
     "Antigravity CLI not found": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 Antigravity CLI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 Antigravity CLI"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI が見つかりません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI를 찾을 수 없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -83,6 +275,30 @@
     },
     "Antigravity CLI read failed": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 讀取失敗"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 读取失败"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI の読み取りに失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 읽기 실패"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -93,6 +309,30 @@
     },
     "Antigravity CLI outdated, update it": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 版本過舊，請更新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI 版本过旧，请更新"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI が古いため更新してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI가 오래되었습니다. 업데이트하세요"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -103,6 +343,30 @@
     },
     "UsageBar needs Antigravity CLI %@ or later.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 需要 Antigravity CLI %@ 或更新版本。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 需要 Antigravity CLI %@ 或更高版本。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar には Antigravity CLI %@ 以降が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar에는 Antigravity CLI %@ 이상이 필요합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -113,6 +377,30 @@
     },
     "Signed out of Antigravity": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已登出 Antigravity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已退出 Antigravity 登录"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity からログアウト済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity에서 로그아웃됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -123,6 +411,30 @@
     },
     "Added": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已新增"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -133,6 +445,30 @@
     },
     "Adds UsageBar's status line to Antigravity; the plan appears after agy opens once.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會在 Antigravity 中加入 UsageBar 狀態列；開啟一次 agy 後就會顯示方案名稱。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会在 Antigravity 中添加 UsageBar 状态栏；打开一次 agy 后就会显示方案名称。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar のステータスラインを Antigravity に追加します。プラン名は agy を一度開くと表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 상태 표시줄을 Antigravity에 추가합니다. 플랜 이름은 agy를 한 번 열면 표시됩니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -143,6 +479,30 @@
     },
     "Also read the plan name": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時讀取方案名稱"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时读取方案名称"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラン名も読み取る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플랜 이름도 읽기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -153,6 +513,30 @@
     },
     "UsageBar stops reading Gemini. Your Antigravity sign-in stays as it is.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 會停止讀取 Gemini，你的 Antigravity 登入維持不變。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 会停止读取 Gemini，你的 Antigravity 登录保持不变。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar は Gemini の読み取りを停止します。Antigravity のサインインはそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar가 Gemini 읽기를 중단합니다. Antigravity 로그인은 그대로 유지됩니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -163,6 +547,30 @@
     },
     "Move UsageBar to the Applications folder first. Integrations are not installed from a build folder.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先把 UsageBar 移到「應用程式」資料夾。無法從建置資料夾安裝整合。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先把 UsageBar 移到「应用程序」文件夹。无法从构建文件夹安装集成。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まず UsageBar を「アプリケーション」フォルダに移してください。ビルドフォルダからは連携をインストールできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 UsageBar를 「응용 프로그램」 폴더로 옮겨 주세요. 빌드 폴더에서는 통합을 설치할 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -173,6 +581,30 @@
     },
     "usagebar-quota skill and /usagebar command": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar-quota 技能與 /usagebar 指令"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar-quota 技能和 /usagebar 命令"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar-quota スキルと /usagebar コマンド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar-quota 스킬과 /usagebar 명령"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -183,6 +615,30 @@
     },
     "MCP, skill and command": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP、技能與指令"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP、技能和命令"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP、スキル、コマンド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP, 스킬, 명령"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -193,6 +649,30 @@
     },
     "Credit limit reached": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達上限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达上限"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クレジットの上限に到達"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크레딧 한도 도달"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -203,6 +683,30 @@
     },
     "Unlimited": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無限制"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无限制"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無制限"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무제한"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -213,6 +717,30 @@
     },
     "%@ credits": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 點"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 点"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ クレジット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 크레딧"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -223,6 +751,30 @@
     },
     "Promotion": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "促銷贈送"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "促销赠送"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロモーション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로모션"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -233,6 +785,30 @@
     },
     "Promotional credit": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "促銷點數"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "促销点数"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロモーションクレジット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로모션 크레딧"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -243,6 +819,30 @@
     },
     "Promotional credit available": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用的促銷點數"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用的促销点数"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロモーションクレジットを利用可能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로모션 크레딧 사용 가능"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -253,6 +853,30 @@
     },
     "Refresh frequency": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理頻率"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新频率"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新頻度"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 고침 간격"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -263,6 +887,30 @@
     },
     "1 min": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -273,6 +921,30 @@
     },
     "2 min": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -283,6 +955,30 @@
     },
     "5 min": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -293,6 +989,30 @@
     },
     "15 min": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -303,6 +1023,30 @@
     },
     "Credit": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點數"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点数"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クレジット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크레딧"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -313,6 +1057,30 @@
     },
     "%@ used": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 使用済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -730,7 +1498,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재설정 중…"
+            "value": "초기화 중…"
           }
         },
         "tr": {
@@ -905,7 +1673,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용량"
+            "value": "사용한 양"
           }
         },
         "tr": {
@@ -1115,7 +1883,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 후 재설정"
+            "value": "%@ 후 초기화"
           }
         },
         "tr": {
@@ -1605,7 +2373,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 재설정"
+            "value": "%@ 초기화"
           }
         },
         "tr": {
@@ -3232,13 +4000,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "枚額度重置可兌換"
+            "value": "次重置機會可用"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "枚额度重置可兑换"
+            "value": "次重置机会可用"
           }
         },
         "ja": {
@@ -3267,13 +4035,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "兌換一枚額度重置"
+            "value": "使用重置機會"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "兑换一枚额度重置"
+            "value": "使用重置机会"
           }
         },
         "ja": {
@@ -3372,13 +4140,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "會立即清空此帳號目前的用量計數，並消耗 1 枚重置存量。此操作無法復原。"
+            "value": "會立即清空此帳號目前的用量計數，並消耗 1 次重置機會。此操作無法復原。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "会立即清空此账号当前的用量计数，并消耗 1 枚重置存量。此操作无法复原。"
+            "value": "会立即清空此账号当前的用量计数，并消耗 1 次重置机会。此操作无法复原。"
           }
         },
         "ja": {
@@ -3512,13 +4280,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有可用的重置額度"
+            "value": "沒有可用的重置機會"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有可用的重置额度"
+            "value": "没有可用的重置机会"
           }
         },
         "ja": {
@@ -4412,13 +5180,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在可用一枚重置存量清空它的用量計數。"
+            "value": "現在可用一次重置機會清空它的用量計數。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现在可用一枚重置存量清空它的用量计数。"
+            "value": "现在可用一次重置机会清空它的用量计数。"
           }
         },
         "ja": {
@@ -4447,13 +5215,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 有一枚重置存量即將到期"
+            "value": "%@ 有一次重置機會即將到期"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 有一枚重置存量即将到期"
+            "value": "%@ 有一次重置机会即将到期"
           }
         },
         "ja": {
@@ -4465,7 +5233,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 의 보관된 리셋이 곧 만료됨"
+            "value": "%@의 보관된 리셋이 곧 만료됨"
           }
         },
         "tr": {
@@ -6845,7 +7613,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "알 수 없는 요금제"
+            "value": "알 수 없는 플랜"
           }
         },
         "tr": {
@@ -10745,25 +11513,25 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有儲存的重置"
+            "value": "沒有重置機會"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有储存的重置"
+            "value": "没有重置机会"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存済みのリセットはありません"
+            "value": "ストックされたリセットはありません"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 리셋 없음"
+            "value": "보관된 리셋 없음"
           }
         },
         "tr": {
@@ -10850,25 +11618,25 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 有一個儲存的重置幾小時內到期"
+            "value": "%@ 有一次重置機會將在幾小時內到期"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 有一个储存的重置几小时内到期"
+            "value": "%@ 有一次重置机会将在几小时内到期"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ の保存済みリセットが数時間以内に期限切れになります"
+            "value": "%@ のストックされたリセットが数時間以内に期限切れになります"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@의 저장된 리셋이 몇 시간 안에 만료됩니다"
+            "value": "%@의 보관된 리셋이 몇 시간 안에 만료됩니다"
           }
         },
         "tr": {
@@ -10920,13 +11688,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@：已自動兌換重置"
+            "value": "%@：已自動使用重置機會"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@：已自动兑换重置"
+            "value": "%@：已自动使用重置机会"
           }
         },
         "ja": {
@@ -10955,13 +11723,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每週額度已用完，UsageBar 已兌換最快到期的重置，用量約一分鐘內歸零。"
+            "value": "每週額度已用完，UsageBar 已兌換最快到期的重置機會，用量約一分鐘內歸零。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每周额度已用完，UsageBar 已兑换最快到期的重置，用量约一分钟内归零。"
+            "value": "每周额度已用完，UsageBar 已兑换最快到期的重置机会，用量约一分钟内归零。"
           }
         },
         "ja": {
@@ -11463,7 +12231,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재설정 시각 지남 · 업데이트 대기"
+            "value": "초기화 시각 지남 · 업데이트 대기"
           }
         },
         "tr": {
@@ -11900,13 +12668,13 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "最近一枚存量 %1$@ 後到期（%2$@）。"
+            "value": "最近一次重置機會 %1$@ 後到期（%2$@）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最近一枚存量 %1$@ 后到期（%2$@）。"
+            "value": "最近一次重置机会 %1$@ 后到期（%2$@）。"
           }
         },
         "ja": {
@@ -13038,7 +13806,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "상태 줄"
+            "value": "상태 표시줄"
           }
         },
         "tr": {
@@ -13262,6 +14030,30 @@
     "%lldd %lldh": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天 %lld 小時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天 %lld 小时"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日 %lld時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld일 %lld시간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13273,6 +14065,30 @@
     "%lldd": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld일"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13284,6 +14100,30 @@
     "%lldh %lldm": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小時 %lld 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时 %lld 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld時間 %lld分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld시간 %lld분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13295,6 +14135,30 @@
     "%lldh": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld시간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13306,6 +14170,30 @@
     "%lldm": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分鐘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld分"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13317,6 +14205,30 @@
     "%llds": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld秒"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld초"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13328,6 +14240,30 @@
     "new": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新規"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 시작"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13339,6 +14275,30 @@
     "continue": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이어서 하기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13350,6 +14310,30 @@
     "default": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13361,6 +14345,30 @@
     "plan": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計畫"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计划"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계획"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13372,6 +14380,30 @@
     "read-only": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯讀"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り専用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 전용"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13383,6 +14415,30 @@
     "workspace-write": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入工作區"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入工作区"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークスペースへの書き込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 공간 쓰기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13394,6 +14450,30 @@
     "accept edits": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動接受編輯"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动接受编辑"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集を自動承認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집 자동 수락"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13405,6 +14485,30 @@
     "none": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13416,6 +14520,30 @@
     "minimal": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最小"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최소"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13427,6 +14555,30 @@
     "low": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "낮음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13438,6 +14590,30 @@
     "medium": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보통"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13449,6 +14625,30 @@
     "high": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "높음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13460,6 +14660,30 @@
     "xhigh": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很高"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "很高"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非常に高い"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매우 높음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13471,6 +14695,30 @@
     "max": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13482,6 +14730,30 @@
     "7D": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 天"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7일"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13493,6 +14765,30 @@
     "30D": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30일"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13504,6 +14800,30 @@
     "%@h": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 小時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 小时"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@시간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -13515,6 +14835,30 @@
     "%lld%%/h": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%/小時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%/小时"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%/時"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%/시간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -14527,7 +15871,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "브라우저에서 claude.ai가 열립니다. 거기서 승인한 뒤 돌아오세요. 이미 결제 중인 Claude Pro 또는 Max 요금제를 사용하세요."
+            "value": "브라우저에서 claude.ai가 열립니다. 거기서 승인한 뒤 돌아오세요. 이미 결제 중인 Claude Pro 또는 Max 플랜을 사용하세요."
           }
         },
         "tr": {
@@ -14562,7 +15906,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "브라우저에서 chatgpt.com이 열립니다. 거기서 승인한 뒤 돌아오세요. 이미 결제 중인 ChatGPT 요금제를 사용하세요."
+            "value": "브라우저에서 chatgpt.com이 열립니다. 거기서 승인한 뒤 돌아오세요. 이미 결제 중인 ChatGPT 플랜을 사용하세요."
           }
         },
         "tr": {
@@ -16571,6 +17915,30 @@
     "%@ of %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16582,6 +17950,30 @@
     "%@ weekly": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 每週"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 每周"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 週間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 주간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16593,6 +17985,30 @@
     "%d accounts": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個帳號"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个账号"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d アカウント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정 %d개"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16604,6 +18020,30 @@
     "%d resets": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 次重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 次重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット %d 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 %d회"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16615,6 +18055,30 @@
     "0 resets": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 次重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 次重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット 0 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 0회"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16626,6 +18090,30 @@
     "1 reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 次重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 次重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット 1 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 1회"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16637,6 +18125,30 @@
     "5h left": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小時剩餘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小时剩余"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5時間枠の残り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5시간 한도 잔량"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16648,6 +18160,30 @@
     "Resets": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초기화"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16659,6 +18195,30 @@
     "Actions for %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的操作"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的操作"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の操作"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 작업"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16670,6 +18230,30 @@
     "Can't be undone.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此動作無法復原。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作无法撤销。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "되돌릴 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16681,6 +18265,30 @@
     "Codex reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 리셋"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16692,6 +18300,30 @@
     "Limit": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소진"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16738,6 +18370,30 @@
     "Reset in": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距離重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距离重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットまで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초기화까지"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16749,6 +18405,30 @@
     "Tightest:": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餘量最少："
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余量最少："
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り最少:"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 적게 남음:"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16760,6 +18440,30 @@
     "Updated %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新於 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新于 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 업데이트됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16771,6 +18475,30 @@
     "Use a reset on %@?": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要對 %@ 使用一次重置機會嗎？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要对 %@ 使用一次重置机会吗？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ でリセットを使いますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 리셋을 사용할까요?"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16782,6 +18510,30 @@
     "Use reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用重置機會"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用重置机会"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 사용"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16793,6 +18545,30 @@
     "best": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最佳"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最適"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최적"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16804,6 +18580,30 @@
     "due": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まもなく"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "곧"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16815,6 +18615,30 @@
     "resets %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ にリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 초기화"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16826,6 +18650,30 @@
     "Reset count not read yet.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未讀取重置次數。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未读取重置次数。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数はまだ読み取っていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 아직 읽지 않았습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16837,6 +18685,30 @@
     "Reset count unknown: the login can't be read without a Keychain prompt.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：不跳出鑰匙圈提示就無法讀取登入資訊。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：不弹出钥匙串提示就无法读取登录信息。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。キーチェーンの確認画面を出さずにログイン情報を読み取れません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 키체인 확인 창을 띄우지 않고는 로그인 정보를 읽을 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16848,6 +18720,30 @@
     "Reset count unknown: no Claude login found for this account.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：找不到此帳號的 Claude 登入資訊。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：找不到此账号的 Claude 登录信息。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。このアカウントの Claude ログインが見つかりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 이 계정의 Claude 로그인을 찾을 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16859,6 +18755,30 @@
     "Reset count unknown: Anthropic refused the login. Trying again in an hour.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：Anthropic 拒絕了此登入。一小時後重試。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：Anthropic 拒绝了此登录。一小时后重试。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。Anthropic がログインを拒否しました。1 時間後に再試行します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: Anthropic이 로그인을 거부했습니다. 1시간 후 다시 시도합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16870,6 +18790,30 @@
     "Reset count unknown: rate limited. Trying again in 30 minutes.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：請求過於頻繁。30 分鐘後重試。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：请求过于频繁。30 分钟后重试。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。リクエストが制限されています。30 分後に再試行します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 요청이 제한되었습니다. 30분 후 다시 시도합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16881,6 +18825,30 @@
     "Reset count unknown: the last read failed.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：上次讀取失敗。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：上次读取失败。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。前回の読み取りに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 마지막 읽기에 실패했습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16892,6 +18860,30 @@
     "Reset count unknown: Anthropic lists no reset program for this login right now.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：Anthropic 目前沒有為此登入提供重置機會。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：Anthropic 目前没有为此登录提供重置机会。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。Anthropic は現在、このログインにリセットプログラムを提供していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 현재 Anthropic이 이 로그인에 리셋 프로그램을 제공하지 않습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16902,6 +18894,30 @@
     },
     "Full reset": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 리셋"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -16918,6 +18934,30 @@
     },
     "Fable reset": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable 重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable 重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable 리셋"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -16935,6 +18975,30 @@
     "5h reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小時額度重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小时额度重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5時間リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5시간 리셋"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16946,6 +19010,30 @@
     "Weekly reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週額度重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周额度重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週間リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주간 리셋"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16957,6 +19045,30 @@
     "%@ reset": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ リセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 리셋"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16968,6 +19080,30 @@
     "Show": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16979,6 +19115,30 @@
     "Glyph": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標記"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기호"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -16990,6 +19150,30 @@
     "App": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17001,6 +19185,30 @@
     "Appearance": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観モード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 모드"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17012,6 +19220,30 @@
     "Light": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이트"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17023,6 +19255,30 @@
     "Dark": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다크"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17034,6 +19290,30 @@
     "Launch at login": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入時啟動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录时启动"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン時に起動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 시 시작"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17045,6 +19325,30 @@
     "Preview": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預覽"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレビュー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리보기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17056,6 +19360,30 @@
     "This build does not save these settings; the installed app does.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此建置版本不會儲存這些設定；已安裝的 App 會儲存。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此构建版本不会保存这些设置；已安装的应用会保存。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドではこれらの設定は保存されません。インストール済みのアプリでは保存されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 빌드에서는 이 설정이 저장되지 않습니다. 설치된 앱에서는 저장됩니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17067,6 +19395,30 @@
     "Mode": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17078,6 +19430,30 @@
     "Reset credits": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置機會"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置机会"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット権"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 이용권"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17089,6 +19465,30 @@
     "Scan for profiles": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描設定資料夾"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描配置文件夹"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロファイルを検索"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로필 검색"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17099,6 +19499,30 @@
     },
     "No accounts yet.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有帳號。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有账号。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントはまだありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 계정이 없습니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17116,6 +19540,30 @@
     "Login": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17127,6 +19575,30 @@
     "Monitor": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監控"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "监控"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監視"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모니터링"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17138,6 +19610,30 @@
     "Reveal profile in Finder": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Finder 中顯示設定資料夾"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在访达中显示配置文件夹"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder でプロファイルを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 프로필 보기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17149,6 +19645,30 @@
     "Signed in": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已登入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已登录"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインイン済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17160,6 +19680,30 @@
     "Sign-in needed": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要登入"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要登录"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインが必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 필요"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17171,6 +19715,30 @@
     "Refreshing…": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新整理…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在刷新…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 고침 중…"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17182,6 +19750,30 @@
     "Signing in…": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在登入…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在登录…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインイン中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 중…"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17193,6 +19785,30 @@
     "Held over": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回のデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 데이터"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17204,6 +19820,30 @@
     "Read error": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取錯誤"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取错误"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取りエラー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 오류"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17215,6 +19855,30 @@
     "Location": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위치"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17226,6 +19890,30 @@
     "usagebar command line tool": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar 命令列工具"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar 命令行工具"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar コマンドラインツール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usagebar 명령줄 도구"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17237,6 +19925,30 @@
     "MCP server": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 伺服器"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 服务器"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP サーバー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP 서버"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17248,6 +19960,30 @@
     "Claude Code statusline": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 狀態列"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 状态栏"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code ステータスライン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 상태 표시줄"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17259,6 +19995,30 @@
     "Claude Code hooks": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code hooks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code hooks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code フック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 훅"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17270,6 +20030,30 @@
     "Codex": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17281,6 +20065,30 @@
     "CLI shims": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI shim"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI shim"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI shim"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI shim"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17292,6 +20100,30 @@
     "status, pick and handoff from any shell": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在任何 shell 中查看狀態、選擇帳號與接續工作階段"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在任意 shell 中查看状态、选择账号和接续会话"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どのシェルからでも状態確認、アカウント選択、引き継ぎ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어느 셸에서나 상태 확인, 계정 선택, 이어받기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17303,6 +20135,30 @@
     "Usage under the Claude Code prompt": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Claude Code 提示字元下方顯示用量"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Claude Code 提示符下方显示用量"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のプロンプトの下に使用量を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 프롬프트 아래에 사용량 표시"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17314,6 +20170,30 @@
     "Session start and limit events for handoff": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作階段開始與達到上限的事件，用於接續"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会话开始和达到上限的事件，用于接续"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引き継ぎに使うセッション開始と上限のイベント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이어받기에 쓰는 세션 시작 및 한도 이벤트"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17325,6 +20205,30 @@
     "Session events and handoff for Codex CLI": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex CLI 的工作階段事件與接續"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex CLI 的会话事件与接续"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex CLI のセッションイベントと引き継ぎ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex CLI 세션 이벤트와 이어받기"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17336,6 +20240,30 @@
     "claude and codex start on the best account": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude 與 codex 以最合適的帳號啟動"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude 和 codex 以最合适的账号启动"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude と codex を最適なアカウントで起動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude와 codex를 최적의 계정으로 시작"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17347,6 +20275,30 @@
     "Couldn't read": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽을 수 없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17358,6 +20310,30 @@
     "Version %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョン %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 %@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17369,6 +20345,30 @@
     "Credits": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "致謝"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "致谢"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "謝辞"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움 준 프로젝트"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17380,6 +20380,30 @@
     "Source": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始碼"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源代码"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースコード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스 코드"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17391,6 +20415,30 @@
     "Resets in %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 後重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 后重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 後にリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 후 초기화"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17402,6 +20450,30 @@
     "Reset due": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット待ち"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초기화 대기 중"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17413,6 +20485,30 @@
     "1 reset left": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 1 次重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 1 次重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット残り 1 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 1회 남음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17424,6 +20520,30 @@
     "%d resets left": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %d 次重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %d 次重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット残り %d 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 %d회 남음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17435,6 +20555,30 @@
     "%d full": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全 %d 次"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全 %d 次"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フル %d 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 리셋 %d회"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17446,6 +20590,30 @@
     "%d Fable": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable %d 次"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable %d 次"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable %d 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fable %d회"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17457,6 +20625,30 @@
     "None": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17468,6 +20660,30 @@
     "%d left": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %d 次"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %d 次"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り %d 回"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d회 남음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17479,6 +20695,30 @@
     "Not read yet": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未讀取"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未读取"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未取得"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 읽지 않음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17490,6 +20730,30 @@
     "Login locked": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取登入資訊"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取登录信息"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン読み取り不可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 읽기 불가"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17501,6 +20765,30 @@
     "No login": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無登入資訊"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无登录信息"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン情報なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 정보 없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17512,6 +20800,30 @@
     "Refused": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遭拒"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被拒绝"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否されました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "거부됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17523,6 +20835,30 @@
     "Rate limited": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求受限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求受限"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエスト制限中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청 제한됨"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17534,6 +20870,30 @@
     "Read failed": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取失敗"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取失败"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 실패"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17545,6 +20905,30 @@
     "Not offered": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未提供"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未提供"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対象外"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제공되지 않음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17556,6 +20940,30 @@
     "Running low": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將用完"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将用完"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りわずか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "얼마 남지 않음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17567,6 +20975,30 @@
     "Columns": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "欄數"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "栏数"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17578,10 +21010,34 @@
     "UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你要求時，UsageBar 才會登入、重新命名或移除帳號。移除時會把設定資料夾移到垃圾桶。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你要求时，UsageBar 才会登录、重命名或移除账号。移除时会把配置文件夹移到废纸篓。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar がアカウントのサインイン、名前の変更、削除を行うのは、あなたが指示したときだけです。削除するとプロファイルフォルダはゴミ箱に移動します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar는 요청할 때만 계정에 로그인하거나 이름을 바꾸거나 제거합니다. 제거하면 프로필 폴더가 휴지통으로 이동합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "UsageBar bir hesaba giriş yapmayı, adını değiştirmeyi ya da hesabı kaldırmayı yalnız sen isteyince yapar. Kaldırma, profil klasörünü Çöp Sepeti'ne taşır."
+            "value": "UsageBar bir hesaba giriş yapmayı, adını değiştirmeyi ya da hesabı kaldırmayı yalnız siz isteyince yapar. Kaldırma, profil klasörünü Çöp Sepeti'ne taşır."
           }
         }
       }
@@ -17589,6 +21045,30 @@
     "Couldn't use the reset.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法使用重置機會。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能使用重置机会。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットを使えませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋을 사용하지 못했습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17600,6 +21080,30 @@
     "Data %d min old": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 分鐘前的資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 分钟前的数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 分前のデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d분 전 데이터"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17611,6 +21115,30 @@
     "Live": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17622,6 +21150,30 @@
     "Live mode": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時模式"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时模式"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 모드"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17633,6 +21185,30 @@
     "Not monitored": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未監控"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未监控"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監視していません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모니터링 안 함"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17644,6 +21220,30 @@
     "Not used: no reset left.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：沒有剩餘的重置機會。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：没有剩余的重置机会。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。リセットが残っていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 남은 리셋이 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17655,10 +21255,34 @@
     "Not used: rate limited. Try again later.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：請求過於頻繁，請稍後再試。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：请求过于频繁，请稍后再试。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。リクエストが制限されています。あとでもう一度試してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 요청이 제한되었습니다. 나중에 다시 시도하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kullanılmadı: hız sınırı. Sonra yeniden dene."
+            "value": "Kullanılmadı: hız sınırı. Sonra yeniden deneyin."
           }
         }
       }
@@ -17666,10 +21290,34 @@
     "Not used: the account was read again. Confirm once more.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：帳號資料已重新讀取，請再確認一次。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：账号数据已重新读取，请再确认一次。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。アカウントが再度読み取られました。もう一度確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 계정을 다시 읽었습니다. 한 번 더 확인해 주세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kullanılmadı: hesap yeniden okundu. Bir kez daha onayla."
+            "value": "Kullanılmadı: hesap yeniden okundu. Bir kez daha onaylayın."
           }
         }
       }
@@ -17677,10 +21325,34 @@
     "Not used: the login was refused. Sign in again.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：登入遭拒，請重新登入。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：登录被拒绝，请重新登录。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。ログインが拒否されました。もう一度サインインしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 로그인이 거부되었습니다. 다시 로그인하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kullanılmadı: giriş reddedildi. Yeniden giriş yap."
+            "value": "Kullanılmadı: giriş reddedildi. Yeniden giriş yapın."
           }
         }
       }
@@ -17688,6 +21360,30 @@
     "Not used: the reset is still there.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：重置機會仍然保留。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：重置机会仍然保留。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。リセットは残っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 리셋이 그대로 남아 있습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17699,6 +21395,30 @@
     "Not used: this account is not at a limit.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：此帳號尚未達到上限。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：此账号尚未达到上限。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。このアカウントは上限に達していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 이 계정은 한도에 도달하지 않았습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17710,6 +21430,30 @@
     "Not used: this login can't use the reset.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：此登入無法使用該重置機會。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：此登录无法使用该重置机会。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。このログインではリセットを使えません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 이 로그인으로는 리셋을 사용할 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17721,6 +21465,30 @@
     "Not used: this reset is cooling down.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：該重置機會仍在冷卻中。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：该重置机会仍在冷却中。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。このリセットは待機時間中です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 이 리셋은 대기 시간 중입니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17732,6 +21500,30 @@
     "Not used: this reset was already used.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：該重置機會已經用過。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：该重置机会已经用过。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。このリセットはすでに使用済みです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 이 리셋은 이미 사용되었습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17743,6 +21535,30 @@
     "Read from": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取來源"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取来源"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽는 위치"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17754,6 +21570,30 @@
     "Save": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17765,10 +21605,34 @@
     "Shown in UsageBar only. Leave empty for the provider's name.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅在 UsageBar 中顯示。留空則使用供應商的名稱。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 UsageBar 中显示。留空则使用服务商的名称。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar 内だけに表示されます。空欄にするとプロバイダの名前を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UsageBar에만 표시됩니다. 비워 두면 제공업체 이름을 사용합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnız UsageBar'da görünür. Sağlayıcının adı için boş bırak."
+            "value": "Yalnız UsageBar'da görünür. Sağlayıcının adı için boş bırakın."
           }
         }
       }
@@ -17776,6 +21640,30 @@
     "The main profile folder can't be removed.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主設定資料夾無法移除。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主配置文件夹无法移除。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メインのプロファイルフォルダは削除できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본 프로필 폴더는 제거할 수 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17787,6 +21675,30 @@
     "Using reset…": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重置…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重置…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットを使用中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 사용 중…"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -17797,6 +21709,30 @@
     },
     "Checking again…": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新檢查…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新检查…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再確認中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 확인 중…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17813,6 +21749,30 @@
     },
     "Usage data unavailable.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取得用量資料。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取用量数据。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量データを取得できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 데이터를 가져올 수 없습니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17829,6 +21789,30 @@
     },
     "Reading usage…": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取用量…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取用量…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量を読み取り中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 읽는 중…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17845,6 +21829,30 @@
     },
     "No usage data yet.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有用量資料。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有用量数据。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量データはまだありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 사용량 데이터가 없습니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17861,6 +21869,30 @@
     },
     "Mirror": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鏡像"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "镜像"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미러"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17877,6 +21909,30 @@
     },
     "Usage data unavailable": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取得用量資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取用量数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量データを取得できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량 데이터를 가져올 수 없음"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17893,6 +21949,30 @@
     },
     "Session needs renewing": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入需要更新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录需要更新"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインの更新が必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 갱신 필요"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17909,6 +21989,30 @@
     },
     "Reset credit": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置機會"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置机会"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット権"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 이용권"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17925,6 +22029,30 @@
     },
     "Reset now": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 리셋"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17941,6 +22069,30 @@
     },
     "Reset done": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重置"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットしました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 완료"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17957,6 +22109,30 @@
     },
     "Reset done · %1$@ %2$@": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重置 · %1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重置 · %1$@ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセットしました · %1$@ %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 완료 · %1$@ %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17973,6 +22149,30 @@
     },
     "Reset count unknown: the session needs renewing.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次數不明：登入需要更新。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置次数未知：登录需要更新。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りのリセット回数は不明です。ログインの更新が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 리셋 횟수를 알 수 없음: 로그인을 갱신해야 합니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17989,6 +22189,30 @@
     },
     "Clear pending Codex reset attempt…": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除未完成的 Codex 重置嘗試…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除未完成的 Codex 重置尝试…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完了の Codex リセットの記録を消去…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되지 않은 Codex 리셋 시도 지우기…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18005,6 +22229,30 @@
     },
     "Clear pending Codex reset attempt": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除未完成的 Codex 重置嘗試"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除未完成的 Codex 重置尝试"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完了の Codex リセットの記録を消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되지 않은 Codex 리셋 시도 지우기"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18021,6 +22269,30 @@
     },
     "An earlier login left a reset attempt whose answer never came. UsageBar forgets its own record of it; nothing is sent to Codex. If that reset went through, it stays spent.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先前的登入留下了一次沒有收到回覆的重置嘗試。UsageBar 只會清除自己的紀錄，不會向 Codex 傳送任何內容。如果那次重置已經生效，它仍算作已使用。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前的登录留下了一次没有收到答复的重置尝试。UsageBar 只会清除自己的记录，不会向 Codex 发送任何内容。如果那次重置已经生效，它仍算作已使用。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のログインで行ったリセットの試行に、応答がないまま残っているものがあります。UsageBar は自分の記録だけを消去し、Codex には何も送信しません。そのリセットが実行されていた場合は、使用済みのままです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 로그인에서 응답을 받지 못한 리셋 시도가 남아 있습니다. UsageBar는 자체 기록만 지우며 Codex에는 아무것도 보내지 않습니다. 그 리셋이 실제로 처리되었다면 사용된 상태로 유지됩니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18037,6 +22309,30 @@
     },
     "Clear": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지우기"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18053,6 +22349,30 @@
     },
     "Account changed, cancelled": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳號已變更，已取消"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号已变更，已取消"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントが変わったため中止しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정이 변경되어 취소됨"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18069,6 +22389,30 @@
     },
     "Not used: the account couldn't be verified.": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：無法驗證帳號。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用：无法验证账号。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用されませんでした。アカウントを確認できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용되지 않음: 계정을 확인할 수 없습니다."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -18085,6 +22429,30 @@
     },
     "No reset credits": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有重置機會"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有重置机会"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リセット権なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리셋 이용권 없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18095,6 +22463,30 @@
     },
     "Percentages": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百分比"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "百分比"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーセント表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백분율"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18105,6 +22497,30 @@
     },
     "Remaining": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남은 양"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18115,6 +22531,30 @@
     },
     "Content": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "內容"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내용"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18125,6 +22565,30 @@
     },
     "Icon only": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅圖像"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅图标"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンのみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이콘만"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18135,6 +22599,30 @@
     },
     "Tightest limit": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餘量最少"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "余量最少"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りが最少の枠"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 적게 남은 한도"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18145,6 +22633,30 @@
     },
     "Selected accounts": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選帳號"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选账号"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したアカウント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 계정"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18155,6 +22667,30 @@
     },
     "Short account labels": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帳號短標籤"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号短标签"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウント名を短く表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정 이름 짧게 표시"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18165,6 +22701,30 @@
     },
     "Could not refresh · %@ data": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法重新整理 · %@ 的資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法刷新 · %@ 的数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新できませんでした · %@ のデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 고침 실패 · %@ 데이터"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18175,6 +22735,30 @@
     },
     "Could not refresh": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法重新整理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法刷新"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로 고침 실패"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18389,6 +22973,30 @@
     },
     "AI credits": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 點數"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 点数"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI クレジット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 크레딧"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18399,6 +23007,30 @@
     },
     "Colab units": {
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colab 運算單元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colab 计算单元"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colab ユニット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colab 단위"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18526,13 +23158,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不同的 Console 账户"
+            "value": "不同的 Console 账号"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "不同的 Console 帳戶"
+            "value": "不同的 Console 帳號"
           }
         },
         "tr": {
@@ -18546,10 +23178,34 @@
     "Smart opens each new session on the account with the most quota left. Manual always uses the account you pick. Off leaves the choice to you.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「智選」會用剩餘額度最多的帳號開啟每個新工作階段。「手動」一律使用你選擇的帳號。「關閉」則由你自行選擇。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「智选」会用剩余额度最多的账号打开每个新会话。「手动」始终使用你选择的账号。「关闭」则由你自行选择。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「スマート」は、新しいセッションを残量が最も多いアカウントで開きます。「手動」は、常にあなたが選んだアカウントを使います。「オフ」にすると、UsageBar はアカウントを選びません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「스마트」는 새 세션을 한도가 가장 많이 남은 계정에서 엽니다. 「수동」은 항상 직접 고른 계정을 사용합니다. 「끄기」를 선택하면 UsageBar가 계정을 고르지 않습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akıllı, her yeni oturumu en çok kotası kalan hesapta açar. Elle seçim hep senin seçtiğin hesabı kullanır. Kapalı olunca UsageBar hesap seçmez."
+            "value": "Akıllı, her yeni oturumu en çok kotası kalan hesapta açar. Elle seçim hep sizin seçtiğiniz hesabı kullanır. Kapalı olunca UsageBar hesap seçmez."
           }
         }
       }
@@ -18557,6 +23213,30 @@
     "Claude is limiting usage reads: showing the last reading": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 正在限制用量讀取：顯示的是上次的資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 正在限制用量读取：显示的是上次的数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude が使用量の読み取りを制限中。前回の値を表示しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude가 사용량 읽기를 제한 중: 마지막으로 읽은 값을 표시합니다"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18568,6 +23248,30 @@
     "Claude Code answered /usage without this account's limits, usually because Anthropic limits how often usage is read. UsageBar waits a few minutes before asking again. If it lasts for hours, run /login in a Claude Code session on this account.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 對 /usage 的回覆中沒有此帳號的額度，通常是因為 Anthropic 限制了讀取用量的頻率。UsageBar 會等幾分鐘再查詢。如果持續數小時，請在此帳號的 Claude Code 工作階段中執行 /login。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 对 /usage 的答复中没有此账号的额度，通常是因为 Anthropic 限制了读取用量的频率。UsageBar 会等几分钟再查询。如果持续数小时，请在此账号的 Claude Code 会话中运行 /login。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code の /usage の応答に、このアカウントの上限が含まれていませんでした。多くの場合、Anthropic が使用量の読み取り頻度を制限しているためです。UsageBar は数分待ってから再度問い合わせます。何時間も続く場合は、このアカウントの Claude Code セッションで /login を実行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code의 /usage 응답에 이 계정의 한도가 없었습니다. 대개 Anthropic이 사용량을 읽는 빈도를 제한하기 때문입니다. UsageBar는 몇 분 기다린 뒤 다시 요청합니다. 몇 시간 동안 계속되면 이 계정의 Claude Code 세션에서 /login을 실행하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18579,6 +23283,30 @@
     "retrying at %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重試"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重试"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に再試行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 다시 시도"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18590,6 +23318,30 @@
     "Anthropic limits how often this account's usage is read and said when to ask again. UsageBar waits until then, manual refreshes included, and keeps the last reading. Your Claude sessions are not affected.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic 限制了讀取此帳號用量的頻率，並告知了可以再次查詢的時間。UsageBar 會等到那時（手動重新整理也一樣），並保留上次的資料。你的 Claude 工作階段不受影響。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic 限制了读取此账号用量的频率，并告知了可以再次查询的时间。UsageBar 会等到那时（手动刷新也一样），并保留上次的数据。你的 Claude 会话不受影响。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic はこのアカウントの使用量を読み取る頻度を制限しており、次に問い合わせてよい時刻を伝えてきました。UsageBar は手動の更新も含めてその時刻まで待ち、前回の値を表示し続けます。Claude のセッションには影響しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic이 이 계정의 사용량을 읽는 빈도를 제한하고 다시 요청할 수 있는 시각을 알려 왔습니다. UsageBar는 수동 새로 고침을 포함해 그때까지 기다리며 마지막으로 읽은 값을 유지합니다. Claude 세션에는 영향이 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18709,6 +23461,30 @@
     "Connect to claude.ai": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線到 claude.ai"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接到 claude.ai"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai に接続"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai에 연결"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18720,6 +23496,30 @@
     "Ends %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 到期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 到期"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に終了"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 종료"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18731,6 +23531,30 @@
     "Renewal date": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "續訂日期"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "续订日期"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "契約更新日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "갱신일"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18742,6 +23566,30 @@
     "Other account": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他帳號"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他账号"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のアカウント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 계정"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18753,6 +23601,30 @@
     "Cancelled, access ends on %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消，可用至 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消，可用至 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解約済み、利用は %@ まで"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해지됨, %@까지 이용 가능"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18764,6 +23636,30 @@
     "Renews on %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 續訂"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 续订"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に契約更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 갱신"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18775,6 +23671,30 @@
     "Billed monthly": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月付費"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月付费"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月払い"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월간 결제"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18786,6 +23706,30 @@
     "Billed yearly": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年付費"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按年付费"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年払い"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연간 결제"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18797,6 +23741,30 @@
     "Last checked %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次檢查：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查：%@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回の確認: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 확인: %@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18808,10 +23776,34 @@
     "Only claude.ai knows when this plan renews. Sign in once inside UsageBar to show it here.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有 claude.ai 知道此方案的續訂日期。在 UsageBar 中登入一次，即可在這裡顯示。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有 claude.ai 知道此方案的续订日期。在 UsageBar 中登录一次，即可在这里显示。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このプランの更新日は claude.ai にしかわかりません。UsageBar 内で一度サインインすると、ここに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 플랜의 갱신일은 claude.ai에서만 알 수 있습니다. 여기에 표시하려면 UsageBar 안에서 한 번 로그인하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu planın ne zaman yenileneceğini yalnız claude.ai biliyor. Burada görmek için UsageBar içinde bir kez giriş yap."
+            "value": "Bu planın ne zaman yenileneceğini yalnız claude.ai biliyor. Burada görmek için UsageBar içinde bir kez giriş yapın."
           }
         }
       }
@@ -18819,10 +23811,34 @@
     "The claude.ai login is a different account. Sign in with this account's email.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai 登入的是另一個帳號。請用此帳號的電子郵件登入。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai 登录的是另一个账号。请用此账号的邮箱登录。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai には別のアカウントでログインしています。このアカウントのメールアドレスでサインインしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai에 다른 계정으로 로그인되어 있습니다. 이 계정의 이메일로 로그인하세요."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "claude.ai'deki giriş başka bir hesaba ait. Bu hesabın e-postasıyla giriş yap."
+            "value": "claude.ai'deki giriş başka bir hesaba ait. Bu hesabın e-postasıyla giriş yapın."
           }
         }
       }
@@ -18830,6 +23846,30 @@
     "Window labels": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時段標籤"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时段标签"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "枠のラベル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구간 레이블"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18841,6 +23881,30 @@
     "%@ data": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のデータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 데이터"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18852,6 +23916,30 @@
     "Rate limited · retrying at %@": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取受限 · %@ 重試"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取受限 · %@ 重试"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り制限中 · %@ に再試行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 제한됨 · %@에 다시 시도"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18863,6 +23951,30 @@
     "Reading transcripts…": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取對話紀錄…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取会话记录…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会話履歴を読み取り中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대화 기록 읽는 중…"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18874,6 +23986,30 @@
     "No usage in this range.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這段時間沒有用量。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段时间没有用量。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間の使用はありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기간에는 사용량이 없습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18885,6 +24021,30 @@
     "Provider": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "供應商"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务商"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロバイダ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제공업체"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18896,6 +24056,30 @@
     "Against the previous period of the same length": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與前一個等長時段相比"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与前一个等长时段相比"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ長さの前の期間との比較"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 길이의 이전 기간과 비교"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18907,6 +24091,30 @@
     "Change": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變化"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "变化"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변화"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18918,6 +24126,30 @@
     "Others": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기타"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18929,6 +24161,30 @@
     "%@ tokens on models with no price list (Codex) are not in the cost.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有價目表的模型（Codex）所用的 %@ Token 未計入成本。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有价目表的模型（Codex）所用的 %@ Token 未计入成本。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "価格表のないモデル（Codex）の %@ トークンはコストに含まれていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가격표가 없는 모델(Codex)의 %@ 토큰은 비용에 포함되지 않습니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18940,6 +24196,30 @@
     "%@ a day": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1日あたり %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루 %@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18951,6 +24231,30 @@
     "%@ of tokens": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "佔 Token 的 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占 Token 的 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンの %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "토큰의 %@"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18962,6 +24266,30 @@
     "Busiest": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量最高"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量最高"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최다 사용"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18973,6 +24301,30 @@
     "No project": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無專案"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无项目"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトなし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 없음"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18984,6 +24336,30 @@
     "%d more projects": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外 %d 個專案"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外 %d 个项目"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %d 件のプロジェクト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 외 프로젝트 %d개"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -18995,6 +24371,30 @@
     "%d more": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外 %d 個"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外 %d 个"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %d 件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 외 %d개"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -19006,6 +24406,30 @@
     "Claude app sessions": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude App 工作階段"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 应用会话"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude アプリのセッション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 앱 세션"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -19017,6 +24441,30 @@
     "Temporary folders": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫存資料夾"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时文件夹"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時フォルダ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "임시 폴더"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -19028,6 +24476,30 @@
     "Could not reach Claude: showing the last reading": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線到 Claude：顯示的是上次的資料"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 Claude：显示的是上次的数据"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude に接続できません。前回の値を表示しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude에 연결할 수 없음: 마지막으로 읽은 값을 표시합니다"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -19039,6 +24511,30 @@
     "The usage read could not reach Anthropic: the network or DNS on this Mac did not answer. UsageBar asks again on its usual schedule and keeps the last reading.": {
       "extractionState": "manual",
       "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取用量時無法連線到 Anthropic：這台 Mac 的網路或 DNS 沒有回應。UsageBar 會按平常的間隔再次查詢，並保留上次的資料。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取用量时无法连接 Anthropic：这台 Mac 的网络或 DNS 没有响应。UsageBar 会按平常的间隔再次查询，并保留上次的数据。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用量の読み取りで Anthropic に接続できませんでした。この Mac のネットワークまたは DNS が応答していません。UsageBar は通常の間隔で再度問い合わせ、前回の値を表示し続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용량을 읽으려 했지만 Anthropic에 연결할 수 없었습니다. 이 Mac의 네트워크 또는 DNS가 응답하지 않았습니다. UsageBar는 평소 간격으로 다시 요청하며 마지막으로 읽은 값을 유지합니다."
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
@@ -19071,13 +24567,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "5 小时窗口"
+            "value": "5 小时额度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "5 小時視窗"
+            "value": "5 小時額度"
           }
         }
       }
@@ -19106,13 +24602,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每周窗口"
+            "value": "每周额度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每週視窗"
+            "value": "每週額度"
           }
         }
       }
@@ -19141,13 +24637,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 每周窗口"
+            "value": "%@ 每周额度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 每週視窗"
+            "value": "%@ 每週額度"
           }
         }
       }
@@ -19287,7 +24783,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "即將重設。"
+            "value": "即將重置。"
           }
         }
       }
@@ -19322,7 +24818,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 後重設（%2$@）。"
+            "value": "%1$@ 後重置（%2$@）。"
           }
         }
       }
@@ -19351,13 +24847,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每周窗口将在 %1$@ 后重置（%2$@），届时剩余额度作废。"
+            "value": "每周额度将在 %1$@ 后重置（%2$@），届时剩余额度作废。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每週視窗將在 %1$@ 後重設（%2$@），屆時剩餘額度作廢。"
+            "value": "每週額度將在 %1$@ 後重置（%2$@），屆時剩餘額度作廢。"
           }
         }
       }
@@ -19736,13 +25232,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每周窗口剩余一半以上且一天内将重置时。"
+            "value": "每周额度剩余一半以上且一天内将重置时。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每週視窗剩餘一半以上且一天內將重設時。"
+            "value": "每週額度剩餘一半以上且一天內將重置時。"
           }
         }
       }
@@ -20051,7 +25547,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新会话使用的账户"
+            "value": "新会话使用的账号"
           }
         },
         "zh-Hant": {
@@ -20086,7 +25582,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择账户"
+            "value": "选择账号"
           }
         },
         "zh-Hant": {
@@ -20366,7 +25862,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每个账户的每个时段一次，用完时再一次。"
+            "value": "每个账号的每个时段一次，用完时再一次。"
           }
         },
         "zh-Hant": {
@@ -20593,7 +26089,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kısayolu macOS kullanıyor. Başka bir tane seç."
+            "value": "Bu kısayolu macOS kullanıyor. Başka bir tane seçin."
           }
         },
         "ja": {
@@ -20698,7 +26194,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tıkla, sonra tuşlara bas. Esc vazgeçer, Delete kaldırır."
+            "value": "Tıklayın, sonra tuşlara basın. Esc vazgeçer, Delete kaldırır."
           }
         },
         "ja": {
@@ -20856,7 +26352,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "余量不足时切换账户"
+            "value": "余量不足时切换账号"
           }
         },
         "zh-Hant": {
@@ -20926,7 +26422,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "以最合适的账户启动、会话接续、提示符下的用量和 /usagebar 命令。"
+            "value": "以最合适的账号启动、会话接续、提示符下的用量和 /usagebar 命令。"
           }
         },
         "zh-Hant": {
@@ -21066,7 +26562,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "余量降到此值时，Claude 会话会在余量最多的账户上继续。"
+            "value": "余量降到此值时，Claude 会话会在余量最多的账号上继续。"
           }
         },
         "zh-Hant": {

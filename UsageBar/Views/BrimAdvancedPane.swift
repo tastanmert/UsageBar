@@ -41,7 +41,7 @@ private struct BrimKeepAwakeRow: View {
     var body: some View {
         BrimSettingsRow(title: L("Keep the Mac awake while a session works"),
                         subtitle: L("The display can still sleep.")) {
-            BrimSwitch(isOn: $prefs.keepAwake)
+            BrimSwitch(L("Keep the Mac awake while a session works"), isOn: $prefs.keepAwake)
         }
     }
 }
@@ -61,7 +61,7 @@ private struct BrimUpdatesGroup: View {
                     Button(L("Check Now")) { UpdaterController.shared.checkForUpdates() }
                         .buttonStyle(BrimSettingsButtonStyle())
                         .disabled(!availability.updaterActive || availability.busy != nil)
-                    BrimSwitch(isOn: Binding(get: { automatic }, set: { set($0) }))
+                    BrimSwitch(L("Install updates automatically"), isOn: Binding(get: { automatic }, set: { set($0) }))
                         .disabled(!availability.updaterActive)
                 }
             }

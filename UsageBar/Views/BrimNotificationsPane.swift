@@ -15,7 +15,7 @@ struct BrimNotificationsPane: View {
             BrimSettingsDivider()
             BrimSettingsRow(title: L("Unused week"),
                             subtitle: L("A day before a weekly window resets with half or more of it left.")) {
-                BrimSwitch(isOn: $prefs.unusedWeekly)
+                BrimSwitch(L("Unused week"), isOn: $prefs.unusedWeekly)
             }
             BrimSettingsDivider()
             BrimSettingsRow(title: L("Service incidents"),

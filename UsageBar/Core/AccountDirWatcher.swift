@@ -156,6 +156,10 @@ final class AccountDirWatcher {
     /// and run once the in-flight one lands, over whatever the roots are by then.
     private var streamStarting = false
     private var restartStream = false
+    /// Whether the owner wants events at all: set by `start()`, cleared by `stop()`. A stream whose
+    /// start was in flight at `stop()` is live until the main actor drops it, and an event an adopted
+    /// stream had already sent lands after the teardown. Neither may wake a stopped watcher.
+    private var isWatching = false
 
     init(roots: [URL],
          shallowRoots: [URL] = [],
@@ -181,6 +185,7 @@ final class AccountDirWatcher {
 
     /// Begin watching. Safe to call twice; a second call is ignored.
     func start() {
+        isWatching = true
         startShallowWatches()
         startStream()
     }
@@ -284,6 +289,7 @@ final class AccountDirWatcher {
     /// call on a watcher that never started; `start()` afterwards is a fresh stream, which is what
     /// makes re-pointing one at a different set of roots a stop-then-start rather than a leak.
     func stop() {
+        isWatching = false
         generation += 1
         streamEpoch += 1
         restartStream = false
@@ -295,6 +301,7 @@ final class AccountDirWatcher {
 
     /// Called only once a path has already passed `isInteresting`.
     private func handle() {
+        guard isWatching else { return }
         // Coalesce: a login writes a burst, and the answer is only interesting once it settles.
         debounceTask?.cancel()
         debounceTask = Task { [weak self, debounce] in

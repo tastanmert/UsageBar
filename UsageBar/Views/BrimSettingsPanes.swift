@@ -130,6 +130,7 @@ struct BrimGeneralPane: View {
                     ForEach(Self.languages, id: \.self) { Text(verbatim: Self.languageName($0)).tag($0) }
                 }
                 .labelsHidden().fixedSize()
+                .accessibilityLabel(L("Language"))
             }
         }
     }
@@ -165,11 +166,10 @@ struct BrimGeneralPane: View {
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         ForEach(BrimMenuSelection.Window.allCases, id: \.rawValue) { window in
                             if window != .fable || row.model != nil || bindings.menuSelection.wrappedValue.contains(row.id, window) {
-                                Toggle(windowTitle(window), isOn: Binding(
+                                Toggle(row.name + " " + windowTitle(window), isOn: Binding(
                                     get: { bindings.menuSelection.wrappedValue.contains(row.id, window) },
                                     set: { bindings.menuSelection.wrappedValue.set(row.id, window, enabled: $0) }))
                                     .labelsHidden().toggleStyle(.checkbox).frame(width: 54)
-                                    .accessibilityLabel(row.name + " " + windowTitle(window))
                             } else { Color.clear.frame(width: 54, height: 16) }
                         }
                     }
@@ -285,7 +285,7 @@ struct BrimLaunchAtLoginRow: View {
                         Button(L("Open Login Items")) { LaunchAtLoginService.openLoginItems() }
                             .buttonStyle(BrimSettingsButtonStyle())
                     }
-                    BrimSwitch(isOn: Binding(get: { state.isRegistered }, set: { setRegistered($0) }))
+                    BrimSwitch(L("Launch at login"), isOn: Binding(get: { state.isRegistered }, set: { setRegistered($0) }))
                         .disabled(!manageable)
                 }
             }

@@ -26,6 +26,17 @@ enum BrimSettingsTab: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The icon's width in whole points. The toolbar measures the tabs once, before the window is on
+    /// a screen, where a symbol rounds to another width than on a Retina one. Half a point more was
+    /// enough for the tabs with icons to count as too wide, in Chinese in every window.
+    var symbolWidth: CGFloat {
+        switch self {
+        case .general: 15
+        case .accounts, .notifications: 14
+        case .advanced: 19
+        }
+    }
+
     /// Whether the page reads well in two columns.
     var splits: Bool { self == .general || self == .accounts }
 }
@@ -71,6 +82,7 @@ struct BrimSettingsTabBar: View {
                     HStack(spacing: 6) {
                         if icons {
                             Image(systemName: tab.symbol).font(.system(size: 12))
+                                .frame(width: tab.symbolWidth)
                                 .foregroundStyle(selected ? theme.accent : theme.text2)
                         }
                         Text(tab.title)
@@ -258,15 +270,19 @@ extension EnvironmentValues {
 }
 
 /// A switch in the usagebar teal; segmented pickers keep the system's own selected look.
+/// `label` is what VoiceOver says; on screen the row's title is beside it.
 struct BrimSwitch: View {
+    let label: String
     let isOn: Binding<Bool>
     @Environment(\.colorScheme) private var scheme
 
-    init(isOn: Bool) { self.isOn = .constant(isOn) }
-    init(isOn: Binding<Bool>) { self.isOn = isOn }
+    init(_ label: String, isOn: Binding<Bool>) {
+        self.label = label
+        self.isOn = isOn
+    }
 
     var body: some View {
-        Toggle("", isOn: isOn).toggleStyle(.switch).labelsHidden()
+        Toggle(label, isOn: isOn).toggleStyle(.switch).labelsHidden()
             .tint(BrimTheme.glass(scheme).accent)
     }
 }
