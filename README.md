@@ -1,6 +1,6 @@
 # UsageBar
 
-UsageBar is a macOS menu bar app that shows the usage limits of your Claude and OpenAI Codex subscriptions, and of Google Gemini if you add it. It lists every account on your Mac with its 5-hour, weekly and top-model windows, pools them into one budget per provider, and starts new Claude Code and Codex sessions on the account with the most quota left.
+UsageBar is a macOS menu bar app that shows the usage limits of your Claude and OpenAI Codex subscriptions, and of Google Gemini and ElevenLabs if you add them. It lists every account on your Mac with its 5-hour, weekly and top-model windows, pools them into one budget per provider, and starts new Claude Code and Codex sessions on the account with the most quota left.
 
 <p align="center">
   <picture>
@@ -13,10 +13,11 @@ It is free, open source and native (Swift, SwiftUI and AppKit, with a Rust core 
 
 ## What it does
 
-- **Every account side by side.** Each Claude and Codex login gets a card with its 5-hour, weekly and top-model windows, the time each one resets, and its credits. The panel picks its own columns, so the cards fill it whatever the number of accounts.
+- **Every account side by side.** Each Claude and Codex login gets a card with its 5-hour, weekly and top-model windows, the time each one resets, and its credits. The panel picks its own columns until you arrange them, so the cards fill it whatever the number of accounts.
 - **One notch per limit.** The notch on a limit's line marks how much time is left before it resets. Fill past the notch means you are spending slower than the clock; fill short of it, and the notch takes your colour.
-- **Your own panel.** The Customize button changes the colour and how a limit is drawn (notch, segments or numbers), hides an account from the panel and moves a card up.
-- **Google Gemini.** Add it in Settings > Accounts to see each model group's 5-hour and weekly limits, your AI credits and, with Google's `colab` CLI signed in to the same account, your Colab compute units. It needs the Antigravity CLI (`agy`) 1.5.22 or later and covers the one Google account that CLI is signed in to.
+- **Your own panel.** The Customize button changes the colour and how a limit is drawn (notch, segments or numbers), hides an account from the panel, and lets you drag the cards where you want them, in as many columns as you choose. Automatic keeps one provider's accounts under each other.
+- **Google Gemini.** Add it in Settings > Accounts to see each model group's 5-hour and weekly limits, your AI credits and, with Google's `colab` CLI signed in to the same account, your Colab compute units. Connect Google Flow on the card to add your Flow credits and the time until they renew. It needs the Antigravity CLI (`agy`) 1.5.22 or later and covers the one Google account that CLI is signed in to.
+- **ElevenLabs credits.** Paste an API key in Settings > Accounts to see the credits left in your ElevenLabs plan, the time until they reset, the custom voice slots in use and any extra usage billed. Read access to User (`user_read`) is the only permission the key needs.
 - **Menu bar mark.** An icon, the tightest limit, or the accounts and windows you pick, in Settings > General.
 - **Refresh.** Every 1, 2, 5 or 15 minutes, in Settings > General. Reading stops while the Mac sleeps or is offline and picks up again by itself.
 - **Pools and an advisor.** `usagebar status` pools the accounts of one provider, estimates how long the pool lasts at your recent pace, and says whether that pace calls for another account.
@@ -133,6 +134,8 @@ To package a DMG, run `scripts/make-release.sh --unsigned` for a local test buil
 - The desktop widget is sandboxed and can read only `~/.usagebar`, where the app writes the snapshot it draws.
 - Plan renewal dates are read a few times a day with one GET per account. For Codex, UsageBar asks the official CLI for its access token, keeps it in memory for one request to `chatgpt.com/backend-api/subscriptions` and drops it. `auth.json` is never opened.
 - For Claude, the renewal date is only on claude.ai. It is read after you sign in to claude.ai inside UsageBar, in a web session kept apart from your browser and from every other account. Without that sign-in nothing is sent.
+- Google has no API for the Flow balance. If you connect it on the Gemini card, you sign in to Google inside UsageBar, in a web session kept apart from your browser. That session is a full Google sign-in and stays on your Mac. UsageBar uses it to open `flow.google.com` and ask for the balance, about every 30 minutes, and never to generate anything. Right-click the balance to disconnect, which deletes the session from this Mac only. Without that sign-in nothing is sent.
+- ElevenLabs is read with the API key you enter. The key is kept in your login keychain and sent only to `api.elevenlabs.io`, in one GET about every 5 minutes. Removing the account deletes it from the keychain. Without a key nothing is sent.
 - Local state lives in `~/.usagebar`, including the snapshot at `~/.usagebar/snapshot.json`, which holds percentages and paths and no tokens.
 
 ## Documentation

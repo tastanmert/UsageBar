@@ -63,7 +63,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBar/Core/LegacyIdentifierMigration.sw
   UsageBar/Core/PromptHookInput.swift UsageBar/Core/CLIRunner.swift UsageBar/Core/CLISearchPath.swift UsageBar/Core/ClaudeStableExecutable.swift \
   UsageBar/Core/UsageSnapshot.swift \
   UsageBar/Core/AppLocale.swift UsageBar/Providers/ProviderModels.swift \
-  UsageBar/Core/DemoUsage.swift UsageBar/Providers/Gemini/GeminiUsage.swift UsageBar/Core/DemoManyAccounts.swift UsageBar/Core/LimitReset.swift UsageBar/Core/BuildVariant.swift UsageBar/Core/FleetForecast.swift UsageBar/Core/UsageHistory.swift \
+  UsageBar/Core/DemoUsage.swift UsageBar/Providers/Gemini/GeminiUsage.swift UsageBar/Providers/ElevenLabs/ElevenLabsUsage.swift UsageBar/Core/DemoManyAccounts.swift UsageBar/Core/LimitReset.swift UsageBar/Core/BuildVariant.swift UsageBar/Core/FleetForecast.swift UsageBar/Core/UsageHistory.swift \
   UsageBar/Core/TokenStats/TokenTotals.swift \
   UsageBarCLI/UsageAdvisor.swift UsageBarCLI/UsageAdvisorMath.swift \
   UsageBar/Providers/Claude/ClaudeAccounts.swift UsageBar/Core/Keychain/KeychainReader.swift \

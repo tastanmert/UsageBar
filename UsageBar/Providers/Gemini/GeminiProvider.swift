@@ -29,7 +29,9 @@ struct GeminiProvider: UsageProvider {
     }
 
     func discoverAccounts() -> [ProviderAccount] {
-        guard Self.isAdded(), CLIRunner.resolve(Self.cliName) != nil else { return [] }
+        // Without the CLI there is nothing to read, but a connected Flow session keeps the card: it
+        // is where that session is disconnected.
+        guard Self.isAdded(), CLIRunner.resolve(Self.cliName) != nil || FlowCreditsFetch.isConnected() else { return [] }
         return [Self.account]
     }
 
@@ -112,9 +114,9 @@ struct GeminiProvider: UsageProvider {
         var at: Date
     }
     /// Balances move slowly and the read is the heavy one: every `agy -p` starts all of the user's
-    /// MCP servers. A refresh the user asked for reads them regardless. A little under five
-    /// minutes, so the fifth one-minute round is the one that reads.
-    private static let balancesInterval: TimeInterval = 5 * 60 - 15
+    /// MCP servers. A refresh the user asked for reads them regardless. A minute under fifteen, so
+    /// every third automatic read (ProbeCadence.paced) brings them along.
+    private static let balancesInterval: TimeInterval = 14 * 60
     private static let balances = OSAllocatedUnfairLock<Balances?>(initialState: nil)
     private static let readingBalances = OSAllocatedUnfairLock(initialState: false)
 
@@ -127,7 +129,9 @@ struct GeminiProvider: UsageProvider {
             // A credits read that failed keeps the account's last one, so the card's line does not
             // come and go; no Colab answer also means signed out, and that line does go.
             let kept = last?.identity == identity ? last?.credit : nil
-            let now = Balances(identity: identity, credit: read.credit ?? kept, colabUnits: read.units, at: Date())
+            // A failed read is tried again with the next limits, not a quarter of an hour later.
+            let at = read.credit == nil ? Date.distantPast : Date()
+            let now = Balances(identity: identity, credit: read.credit ?? kept, colabUnits: read.units, at: at)
             last = now
             return now
         }
@@ -176,7 +180,7 @@ struct GeminiProvider: UsageProvider {
 
     private static func colabEmail(_ colab: String, fence: Fence) async -> String? {
         // whoami mints a token and calls tokeninfo, even on a routine refresh.
-        // A signed-out Colab is asked again sooner, so signing in shows up within minutes.
+        // A signed-out Colab is asked again with the next balances, so signing in shows up by then.
         if let cached = colabIdentity.withLock({ $0 }),
            Date().timeIntervalSince(cached.at) < (cached.email == nil ? 5 : 30) * 60 {
             return cached.email

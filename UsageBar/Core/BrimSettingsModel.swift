@@ -37,7 +37,7 @@ enum BrimMenuBarText: String, CaseIterable, Identifiable {
     /// "Accounts" before any figure is picked for it in Settings: one mark per account of the panel,
     /// in its order. Empty with a single account, whose mark is the plain one.
     static func accountMarks(_ model: BrimPanelModel) -> [BrimPanelModel.Glyph] {
-        let rows = model.groups.flatMap(\.rows)
+        let rows = model.groups.flatMap(\.rows).filter { !$0.creditsOnly }
         guard rows.count > 1 else { return [] }
         return rows.map { row in
             BrimPanelModel.Glyph(kind: .normal, fill: (row.headroom ?? 0) / 100, dashed: model.dimmed || row.heldOver,
@@ -224,7 +224,7 @@ struct BrimAccountsTable: Equatable {
         } + discovered.filter { !listed.contains($0.id) }.map { account in
             Row(id: account.id, provider: account.provider, name: account.label, plan: nil,
                 folder: account.home.map { brimTildePath($0, home: home) }
-                    ?? (account.provider == "gemini" ? geminiFolder : nil)
+                    ?? standIns[account.provider]
                     ?? account.id.split(separator: ":").last.map { "~/" + $0 } ?? account.id,
                 login: disabled.contains(account.id) ? .notMonitored : .reading,
                 monitored: !disabled.contains(account.id),
@@ -251,10 +251,12 @@ struct BrimAccountsTable: Equatable {
     /// Where the Antigravity CLI keeps its settings. Gemini has no account home of its own (one
     /// keyring login per machine, GeminiProvider.swift); this is only what the row names and reveals.
     static let geminiFolder = "~/.gemini/antigravity-cli"
+    /// What a provider without account homes names in the folder's place.
+    static let standIns = ["gemini": geminiFolder, "elevenlabs": "elevenlabs.io"]
 
     static func folder(_ account: UsageSnapshot.Account, home: URL) -> String {
         if let launch = account.launchHome { return brimTildePath(launch, home: home) }
-        if account.provider == "gemini" { return geminiFolder }
+        if let place = standIns[account.provider] { return place }
         return account.id.split(separator: ":").last.map { "~/" + $0 } ?? account.id
     }
 

@@ -23,6 +23,7 @@ const WORKSPACE_FOLDER: &str = "workspace";
 const CLAUDE_FOLDER: &str = ".claude";
 const CODEX_FOLDER: &str = ".codex";
 
+#[derive(Clone, PartialEq)]
 struct Root {
     relative: String,
     /// Every absolute path the project answers to (its own, its resolved one, its worktrees').
@@ -49,6 +50,7 @@ impl Root {
     }
 }
 
+#[derive(Clone, PartialEq)]
 pub struct ProjectMap {
     home: String,
     home_components: Vec<String>,

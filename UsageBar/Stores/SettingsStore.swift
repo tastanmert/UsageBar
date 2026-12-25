@@ -76,6 +76,13 @@ final class SettingsStore {
         didSet { UserDefaults.standard.set(Array(panelHiddenAccounts), forKey: "panelHiddenAccounts") }
     }
 
+    /// Where the user put the panel's cards (Customize): account ids, column by column. Empty: the
+    /// panel arranges them itself (`BrimCardPacking.best`). Not under "panelColumns": that was an older
+    /// choice, and `BrimSettingsPrefs` clears it at every launch.
+    var panelColumns: [[String]] {
+        didSet { UserDefaults.standard.set(panelColumns, forKey: "panelCardColumns") }
+    }
+
     /// Accounts the user switched off entirely: not polled, no card, no menu-bar segment, skipped
     /// by the `usagebar` CLI (excluded from the snapshot). Stored as a disabled-set so new accounts
     /// default to on.
@@ -194,6 +201,7 @@ final class SettingsStore {
             ?? arrangement.isEmpty
         menuBarHiddenAccounts = Set(defaults.stringArray(forKey: "menuBarHiddenAccounts") ?? [])
         panelHiddenAccounts = Set(defaults.stringArray(forKey: "panelHiddenAccounts") ?? [])
+        panelColumns = defaults.array(forKey: "panelCardColumns") as? [[String]] ?? []
         disabledAccounts = Set(defaults.stringArray(forKey: "disabledAccounts") ?? [])
         displayMode = DisplayMode(rawValue: defaults.string(forKey: "displayMode") ?? "") ?? .remaining
         // POOLED IS THE DEFAULT (owner ruling, 2026-08-12): the bar is asked "how much is left",
@@ -262,19 +270,21 @@ final class SettingsStore {
     /// Forget everything this store remembers about ONE account - the user removed it (its config
     /// home went to the Trash, see RemoveAccountAction).
     ///
-    /// All five collections in one pass, through the value that names them together
+    /// All six collections in one pass, through the value that names them together
     /// (`AccountSettingsTraces`), because an account id is derived from its config home's name: a
     /// later `~/.claude3` IS `claude:.claude3` again, and would inherit whatever this forgot.
     func forgetAccount(_ accountID: String) {
         let next = AccountSettingsTraces(labels: accountLabels, order: accountOrder,
                                          menuBarHidden: menuBarHiddenAccounts,
                                          disabled: disabledAccounts,
-                                         panelHidden: panelHiddenAccounts).forgetting(accountID)
+                                         panelHidden: panelHiddenAccounts,
+                                         panelColumns: panelColumns).forgetting(accountID)
         accountLabels = next.labels
         accountOrder = next.order
         menuBarHiddenAccounts = next.menuBarHidden
         disabledAccounts = next.disabled
         panelHiddenAccounts = next.panelHidden
+        panelColumns = next.panelColumns
     }
 
     /// The effective display label for an account (override or the provider default).

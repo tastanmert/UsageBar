@@ -79,8 +79,9 @@ struct WidgetSnapshot: Decodable {
 
     var used: Bool { displayMode == "used" }
 
-    /// The panel's order.
+    /// The panel's order, without ElevenLabs: it has neither of the two limits the widget draws.
     var ordered: [Account] {
+        let accounts = accounts.filter { $0.provider != "elevenlabs" }
         guard let order = accountOrder else { return accounts }
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         return accounts.sorted { (rank[$0.id] ?? .max) < (rank[$1.id] ?? .max) }

@@ -3,6 +3,7 @@
 //! silence, and nothing but the numeric fields, the cwd and the timestamp is ever converted.
 
 use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom};
 
 use memchr::memmem::Finder;
 
@@ -14,37 +15,124 @@ use super::{Bucket, Host, Totals, OTHER_KEY};
 pub const CLAUDE: &str = "claude";
 pub const CODEX: &str = "codex";
 
+/// One whole file, read once.
 pub fn buckets(path: &str, provider: &str, map: &ProjectMap, host: &dyn Host) -> Vec<Bucket> {
-    let Ok(raw) = std::fs::read(path) else { return vec![] };
-    let subagent = path.contains("/subagents/");
-    let mut out = buckets_of(&raw, provider, map, host);
-    for b in &mut out {
-        b.subagent = subagent;
-    }
-    out
+    Reading::advance(None, path, provider, map, host).map_or_else(Vec::new, |(buckets, _)| buckets)
 }
 
+/// How much of a transcript is held at once. A live session's file reaches gigabytes, and reading
+/// one whole put all of it in memory (2 GB peaks, 2026-12-25).
+const BLOCK: usize = 4 << 20;
+/// How many bytes before `Reading::offset` must be unchanged for the reading to carry on.
+const ANCHOR: u64 = 4096;
+
+/// One file read as far as its last whole line, and everything the next line depends on, so a file
+/// that grew is read from where the last reading stopped. Transcripts are append-only; one that was
+/// cut or rewritten fails the anchor and is read from the start. What was already read keeps the
+/// project it was given, as an unchanged file's cache entry does.
+#[derive(Clone, Default)]
+pub struct Reading {
+    offset: u64,
+    /// Fingerprint of the bytes just before `offset`.
+    anchor: u64,
+    claude: ClaudeState,
+    codex: CodexState,
+    out: Accumulator,
+}
+
+impl Reading {
+    /// Reads what `path` holds past `known` (the whole file without one) and returns its buckets
+    /// with the reading to carry on from. None when the file cannot be read.
+    pub fn advance(known: Option<Reading>, path: &str, provider: &str, map: &ProjectMap, host: &dyn Host)
+        -> Option<(Vec<Bucket>, Reading)> {
+        let mut file = std::fs::File::open(path).ok()?;
+        let mut reading = known.filter(|r| r.offset > 0 && anchor(&mut file, r.offset) == Some(r.anchor))
+            .unwrap_or_default();
+        file.seek(SeekFrom::Start(reading.offset)).ok()?;
+
+        let mut held: Vec<u8> = vec![];
+        loop {
+            let before = held.len();
+            let got = file.by_ref().take(BLOCK as u64).read_to_end(&mut held).ok()?;
+            if got == 0 {
+                break;
+            }
+            // Whole lines only. The search skips what an earlier block already found none in.
+            if let Some(i) = memchr::memrchr(b'\n', &held[before..]) {
+                let whole = before + i + 1;
+                reading.feed(&held[..whole], provider, map, host);
+                reading.offset += whole as u64;
+                held.drain(..whole);
+            }
+        }
+        reading.anchor = anchor(&mut file, reading.offset).unwrap_or(0);
+
+        // A last line without its newline counts in the answer and is read again next time.
+        let mut buckets = if held.is_empty() {
+            reading.out.buckets()
+        } else {
+            let mut whole = reading.clone();
+            whole.feed(&held, provider, map, host);
+            whole.out.buckets()
+        };
+        let subagent = path.contains("/subagents/");
+        for b in &mut buckets {
+            b.subagent = subagent;
+        }
+        Some((buckets, reading))
+    }
+
+    pub fn offset(&self) -> u64 {
+        self.offset
+    }
+
+    fn feed(&mut self, raw: &[u8], provider: &str, map: &ProjectMap, host: &dyn Host) {
+        match provider {
+            CLAUDE => read_claude(raw, map, host, &mut self.claude, &mut self.out),
+            CODEX => read_codex(raw, map, host, &mut self.codex, &mut self.out),
+            _ => {}
+        }
+    }
+}
+
+fn anchor(file: &mut std::fs::File, offset: u64) -> Option<u64> {
+    let length = offset.min(ANCHOR);
+    file.seek(SeekFrom::Start(offset - length)).ok()?;
+    let mut bytes = vec![0; length as usize];
+    file.read_exact(&mut bytes).ok()?;
+    Some(fingerprint(&bytes))
+}
+
+#[cfg(test)]
 pub fn buckets_of(raw: &[u8], provider: &str, map: &ProjectMap, host: &dyn Host) -> Vec<Bucket> {
-    if raw.is_empty() {
-        return vec![];
+    let mut reading = Reading::default();
+    reading.feed(raw, provider, map, host);
+    reading.out.buckets()
+}
+
+/// The highest usage each turn (by its `message.id`) has reached so far.
+type ClaudeState = HashMap<u64, Totals>;
+
+#[derive(Clone)]
+struct CodexState {
+    project: String,
+    model: String,
+    previous: Option<Counters>,
+}
+
+impl Default for CodexState {
+    fn default() -> Self {
+        CodexState { project: OTHER_KEY.to_string(), model: String::new(), previous: None }
     }
-    let mut out = Accumulator::default();
-    match provider {
-        CLAUDE => read_claude(raw, map, host, &mut out),
-        CODEX => read_codex(raw, map, host, &mut out),
-        _ => {}
-    }
-    out.buckets()
 }
 
 /// Claude Code: usage on `message.usage`, cwd and timestamp at the top level. One turn is written
 /// as several lines sharing a `message.id`, each restating the usage so far, so a turn counts as
 /// the highest value each column reached (per file: see TokenStatsParser.swift for why).
-fn read_claude(raw: &[u8], map: &ProjectMap, host: &dyn Host, out: &mut Accumulator) {
+fn read_claude(raw: &[u8], map: &ProjectMap, host: &dyn Host, counted: &mut ClaudeState, out: &mut Accumulator) {
     let scan = Scan { bytes: raw };
     let usage_needle = Finder::new(b"\"usage\"");
     let mut stamper = Stamper::new(host);
-    let mut counted: HashMap<u64, Totals> = HashMap::new();
     let mut projects = KeyMemo::new(map);
     let mut models = ModelMemo::default();
 
@@ -115,15 +203,12 @@ fn read_claude(raw: &[u8], map: &ProjectMap, host: &dyn Host, out: &mut Accumula
 /// Codex: the cwd is on the `session_meta` line, and `total_token_usage` is cumulative for the
 /// session, so consecutive differences are taken; a total that moved backwards is a fresh counter.
 /// Codex counts cached tokens inside `input_tokens`, so they are subtracted out.
-fn read_codex(raw: &[u8], map: &ProjectMap, host: &dyn Host, out: &mut Accumulator) {
+fn read_codex(raw: &[u8], map: &ProjectMap, host: &dyn Host, state: &mut CodexState, out: &mut Accumulator) {
     let scan = Scan { bytes: raw };
     let token_needle = Finder::new(b"token_count");
     let cwd_needle = Finder::new(b"\"cwd\"");
     let mut stamper = Stamper::new(host);
     let mut projects = KeyMemo::new(map);
-    let mut project = OTHER_KEY.to_string();
-    let mut model = String::new();
-    let mut previous: Option<Counters> = None;
 
     for_each_line(raw, |line| {
         let bytes = &raw[line.clone()];
@@ -144,12 +229,12 @@ fn read_codex(raw: &[u8], map: &ProjectMap, host: &dyn Host, out: &mut Accumulat
 
         if let Some(kind) = kind {
             if &raw[kind.clone()] == b"\"session_meta\"" {
-                project = projects.key(&scan, scan.member(b"cwd", payload)).to_string();
+                state.project = projects.key(&scan, scan.member(b"cwd", payload)).to_string();
                 return;
             }
             if &raw[kind] == b"\"turn_context\"" {
                 if let Some(name) = scan.member(b"model", payload).and_then(|v| scan.string(v)) {
-                    model = name;
+                    state.model = name;
                 }
                 return;
             }
@@ -184,12 +269,12 @@ fn read_codex(raw: &[u8], map: &ProjectMap, host: &dyn Host, out: &mut Accumulat
                 current.output = scan.int64(v).unwrap_or(0);
             }
         });
-        let delta = current.delta(previous.as_ref());
-        previous = Some(current);
+        let delta = current.delta(state.previous.as_ref());
+        state.previous = Some(current);
         if delta.is_empty() {
             return;
         }
-        out.add(&delta, day, &project, &model, 1);
+        out.add(&delta, day, &state.project, &state.model, 1);
     });
 }
 
@@ -295,7 +380,7 @@ impl ModelMemo {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Accumulator {
     cells: HashMap<(i64, String, String), (Totals, i64)>,
 }
@@ -308,9 +393,11 @@ impl Accumulator {
     }
 
     /// Sorted so a re-scan of an unchanged file produces an identical cache entry.
-    fn buckets(self) -> Vec<Bucket> {
-        let mut out: Vec<Bucket> = self.cells.into_iter()
-            .map(|((day, project, model), (totals, turns))| Bucket { day, project, totals, model, subagent: false, turns })
+    fn buckets(&self) -> Vec<Bucket> {
+        let mut out: Vec<Bucket> = self.cells.iter()
+            .map(|((day, project, model), (totals, turns))| Bucket {
+                day: *day, project: project.clone(), totals: *totals, model: model.clone(), subagent: false, turns: *turns,
+            })
             .collect();
         out.sort_by(|a, b| (a.day, &a.project, &a.model).cmp(&(b.day, &b.project, &b.model)));
         out

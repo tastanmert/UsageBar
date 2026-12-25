@@ -3,6 +3,7 @@ import SwiftUI
 /// Places the account cards where `BrimCardPacking` says, one subview per card in the accounts'
 /// order. Each card is measured at its own height first; a column that ends early has the
 /// difference shared out among its cards, so all columns finish on one line.
+/// One the user left far shorter keeps its cards as they are (`BrimCardPacking.growth`).
 struct BrimCardColumns: Layout {
     let packing: BrimCardPacking
     let cardWidth: CGFloat
@@ -30,7 +31,7 @@ struct BrimCardColumns: Layout {
         let tallest = packing.columns.map { columnHeight($0, cache) }.max() ?? 0
         for (index, column) in packing.columns.enumerated() where !column.isEmpty {
             let slack = (tallest - columnHeight(column, cache)) / CGFloat(column.count)
-            let stretch = min(max(0, slack), packing.stretchLimit)
+            let stretch = packing.growth(slack)
             var y = bounds.minY
             for card in column where subviews.indices.contains(card) {
                 let height = cache[card] + stretch

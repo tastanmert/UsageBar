@@ -104,7 +104,7 @@ enum DemoUsage {
     static func launchHome(accountID: String) -> String? {
         guard isActive else { return nil }
         if let custom = customHomes[accountID] { return custom }
-        guard let separator = accountID.range(of: ":demo-"), !accountID.hasPrefix("gemini:") else { return nil }
+        guard let separator = accountID.range(of: ":demo-"), !accountID.hasPrefix("gemini:"), !accountID.hasPrefix("elevenlabs:") else { return nil }
         let base = accountID.hasPrefix("claude:") ? ".claude" : ".codex"
         let number = accountID[separator.upperBound...].filter(\.isNumber)
         return NSHomeDirectory() + "/\(base)\(number)"
@@ -189,7 +189,8 @@ enum DemoUsage {
                   sessionResetHours: 1.6, weeklyResetDays: 4.8, resets: 2,
                   expiresInHours: [220, nil], now: now),
         ]
-        var result = fixtures + (showsGemini ? [gemini(now: now)] : []) + manyAccountsExtras(now: now)
+        var result = fixtures + (shows("gemini") ? [gemini(now: now)] : [])
+            + (shows("elevenlabs") ? [elevenLabs(now: now)] : []) + manyAccountsExtras(now: now)
         if showsSmartTie {
             result = result.map { usage in
                 guard let tie = smartTieFixtures[usage.id] else { return usage }
@@ -451,12 +452,12 @@ enum DemoUsage {
             refreshedAt: now)
     }
 
-    /// Gemini is opt-in in the app, so the fleet shows it only when a capture names it among the
-    /// providers (`-UsageBarDemoProviders claude,codex,gemini`, Debug); the README grid stays nine.
-    static var showsGemini: Bool {
+    /// Gemini and ElevenLabs are opt-in in the app, so the fleet shows one only when a capture names it among
+    /// the providers (`-UsageBarDemoProviders claude,codex,gemini`, Debug); the README grid stays nine.
+    static func shows(_ provider: String) -> Bool {
         #if DEBUG
         return (UserDefaults.standard.string(forKey: "UsageBarDemoProviders") ?? "")
-            .lowercased().contains("gemini")
+            .lowercased().contains(provider)
         #else
         return false
         #endif
@@ -489,6 +490,19 @@ enum DemoUsage {
                                    codexCredit: GeminiUsage.credits(Data(#"{"status": "SUCCESS", "command": {"name": "credits", "data": {"remaining_credits": 250}}}"#.utf8)).map { CodexCredit(balance: $0) })
         account.colabComputeUnits = 187.5
         return account
+    }
+
+    /// An ElevenLabs account read through ElevenLabsUsage itself, from a documented answer.
+    static func elevenLabs(now: Date) -> AccountUsage {
+        let report = """
+        {"tier": "creator", "character_count": 41250, "character_limit": 121000, "status": "active", "voice_slots_used": 6, "voice_limit": 30,
+         "character_refresh_period": "monthly_period", "next_character_count_reset_unix": \(Int(now.timeIntervalSince1970) + 12 * 86_400 + 9_000)}
+        """
+        let reading = ElevenLabsUsage.parse(Data(report.utf8))
+        return AccountUsage(id: "elevenlabs:demo-ElevenLabs", providerID: "elevenlabs", accountLabel: "ElevenLabs",
+                            planName: reading?.plan, metrics: reading.map { [ElevenLabsUsage.metric($0)] } ?? [],
+                            refreshedAt: now, error: nil, codexCredit: reading?.left.map { CodexCredit(balance: $0) },
+                            creditPeriod: reading?.period)
     }
 
     /// A Codex account shaped like CodexAppServerClient's mapping: the 5h primary window plus

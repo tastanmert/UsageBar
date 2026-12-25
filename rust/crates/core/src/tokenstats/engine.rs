@@ -1,6 +1,7 @@
 //! Scans the transcripts and keeps a per-file cache (`~/.usagebar/token-stats.json`, written in the
 //! shape the Swift engine wrote, so an upgrade starts warm): a file whose size and modification
-//! time are unchanged is never opened again. Ported from TokenStatsEngine.swift.
+//! time are unchanged is never opened again. Ported from TokenStatsEngine.swift. A large file that
+//! grew is read from where the last scan of this run stopped (`parser::Reading`).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
@@ -8,7 +9,8 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use super::project_map::ProjectMap;
-use super::{parser, sources, Bucket, Host, Sample, Totals};
+use super::parser::Reading;
+use super::{sources, Bucket, Host, Sample, Totals};
 
 /// Bumped whenever the parsing rules change in a way that makes existing entries wrong. A
 /// mismatch discards the cache and rescans, which is slow exactly once.
@@ -66,19 +68,38 @@ pub struct ScanOutcome {
 /// only makes that safe to rely on.
 #[derive(Default)]
 pub struct Engine {
-    cache: Mutex<Option<Cache>>,
+    state: Mutex<State>,
 }
+
+#[derive(Default)]
+struct State {
+    cache: Option<Cache>,
+    /// The projects `readings` were counted under.
+    map: Option<ProjectMap>,
+    /// Where each large file was left, in the zone and version of `cache`. Kept in memory only:
+    /// the first scan after a launch reads a changed file whole once.
+    readings: HashMap<String, Reading>,
+}
+
+/// Files under this are cheaper to read again than to remember.
+const REMEMBER_FROM: u64 = 1 << 20;
 
 impl Engine {
     pub fn scan(&self, input: &ScanInput, host: &dyn Host) -> ScanOutcome {
-        let mut slot = self.cache.lock().unwrap_or_else(|e| e.into_inner());
-        let mut loaded = slot.take().unwrap_or_else(|| read(&input.cache_path, &input.zone));
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let mut loaded = state.cache.take().unwrap_or_else(|| read(&input.cache_path, &input.zone));
         if !loaded.is_current(&input.zone) {
             loaded = Cache::current(&input.zone, BTreeMap::new());
+            state.readings.clear();
         }
 
         // The allow-list is read once per scan, before the files are listed.
         let map = ProjectMap::build(&input.home, host);
+        // What a reading already counted keeps its project, so new projects mean reading again.
+        if state.map.as_ref() != Some(&map) {
+            state.readings.clear();
+            state.map = Some(map.clone());
+        }
         let mut next = BTreeMap::new();
         let (mut seen, mut reparsed) = (0u32, 0u32);
         for file in sources::list(&input.claude_homes, &input.codex_homes) {
@@ -90,7 +111,16 @@ impl Engine {
                 }
             }
             reparsed += 1;
-            let buckets = parser::buckets(&file.path, &file.provider, &map, host);
+            let known = state.readings.remove(&file.path);
+            let buckets = match Reading::advance(known, &file.path, &file.provider, &map, host) {
+                Some((buckets, reading)) => {
+                    if reading.offset() >= REMEMBER_FROM {
+                        state.readings.insert(file.path.clone(), reading);
+                    }
+                    buckets
+                }
+                None => vec![],
+            };
             next.insert(file.path, Entry { provider: file.provider, size: file.size, modified: file.modified, buckets });
         }
 
@@ -100,8 +130,9 @@ impl Engine {
         if changed {
             write(&input.cache_path, &updated);
         }
+        state.readings.retain(|path, _| updated.files.contains_key(path));
         let samples = merge(&updated.files);
-        *slot = Some(updated);
+        state.cache = Some(updated);
         ScanOutcome { samples, files_seen: seen, files_reparsed: reparsed }
     }
 }

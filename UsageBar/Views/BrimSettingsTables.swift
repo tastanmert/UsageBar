@@ -56,7 +56,7 @@ struct BrimAccountsPane: View {
 
     private func provider(_ group: BrimAccountsTable.Group, _ theme: BrimTheme) -> some View {
         BrimSettingsGroup(title: BrimProviderName.of(group.id), accessory: { newSessions(group, theme) }) {
-            if group.id != "gemini", LaunchPolicyStore.shared.mode(group.id) == .manual {
+            if !["gemini", "elevenlabs"].contains(group.id), LaunchPolicyStore.shared.mode(group.id) == .manual {
                 launchAccount(group)
                 BrimSettingsDivider()
             }
@@ -75,6 +75,9 @@ struct BrimAccountsPane: View {
             // Antigravity keeps one Google login per Mac (GeminiProvider.swift), so there is
             // nothing to route between.
             Text(L("One Google sign-in per Mac")).font(.system(size: 12)).foregroundStyle(theme.text2).lineLimit(1)
+        } else if group.id == "elevenlabs" {
+            // Nothing of it runs in a terminal: there are no sessions to route.
+            EmptyView()
         } else {
             HStack(spacing: 8) {
                 Text(L("New sessions")).font(.system(size: 12)).foregroundStyle(theme.text2).lineLimit(1)
@@ -150,12 +153,18 @@ struct BrimAccountsPane: View {
                 renewalItem(row, now: now)
                 if let credit { Text(verbatim: credit) }
                 if row.renewal != nil || credit != nil { Divider() }
-                Button(L("Reveal profile in Finder")) { actions.revealFolder(row.folder) }
-                Divider()
+                if row.provider != "elevenlabs" {
+                    Button(L("Reveal profile in Finder")) { actions.revealFolder(row.folder) }
+                    Divider()
+                }
                 // Renaming, signing in and removing write to the account or UsageBar's list: each
                 // its own flow behind a confirmation.
                 Button(L("Rename")) { actions.rename?(row.id) }.disabled(actions.rename == nil)
-                Button(L("Sign in again")) { actions.signIn?(row.id) }.disabled(actions.signIn == nil)
+                if row.provider == "elevenlabs" {
+                    Button(L("Change API key") + "…") { actions.changeKey?() }.disabled(actions.changeKey == nil)
+                } else {
+                    Button(L("Sign in again")) { actions.signIn?(row.id) }.disabled(actions.signIn == nil)
+                }
                 if row.provider == "gemini" {
                     // One Google login per machine: switching is agy's own sign-out and sign-in.
                     Button(L("Switch account…")) { actions.switchAccount?(row.id) }
@@ -172,7 +181,8 @@ struct BrimAccountsPane: View {
                 Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.text2)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help(L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
+            .help(row.provider == "elevenlabs" ? String(format: L("Actions for %@"), row.name)
+                : L("UsageBar signs in, renames or removes an account only when you ask. Removing moves the profile folder to the Trash."))
             .accessibilityLabel(String(format: L("Actions for %@"), row.name))
         }
         .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 48)
@@ -196,6 +206,12 @@ struct BrimAccountsPane: View {
             .font(.system(size: 11)).foregroundStyle(theme.text2).lineLimit(1).fixedSize()
             .help([panelRow.refreshReading.map { String(format: L("Could not refresh · %@ data"), $0) }, panelRow.refreshProblem]
                 .compactMap { $0 }.joined(separator: "\n\n"))
+        } else if row.login == .signedIn, row.provider == "elevenlabs" {
+            // No resets to count: what is left is the whole story.
+            if let credit = panelRow?.credit {
+                Text(credit.tableText(used: false, format: BrimPanelModel.Format(locale: Locale(identifier: AppLocale.identifier)), localize: L))
+                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(theme.text).lineLimit(1).fixedSize()
+            }
         } else if row.login == .signedIn {
             resets(panelRow, theme)
         } else if row.login != .notMonitored {
@@ -286,6 +302,7 @@ enum BrimProviderName {
         switch id {
         case "claude": "Claude"
         case "codex": "Codex"
+        case "elevenlabs": "ElevenLabs"
         default: id.capitalized
         }
     }

@@ -29,6 +29,26 @@ enum ProbeCadence {
     /// the Desktop app, another computer. A manual refresh always reads every account.
     static let idleInterval: TimeInterval = 15 * 60
 
+    /// Providers read less often than every round, with the least time between two automatic reads.
+    /// Gemini: every `agy usage` first starts all of the user's MCP servers and has no switch that
+    /// skips them, 4.3 CPU seconds a read; once a minute that was nine tenths of what UsageBar's
+    /// child processes cost (2026-12-25). ElevenLabs: one request, for a balance that moves slowly.
+    /// A little under five minutes, so the fifth one-minute round is the one that reads.
+    static let paced: [String: TimeInterval] = ["gemini": 5 * 60 - 15, "elevenlabs": 5 * 60 - 15]
+
+    private static let unpacedUntil = OSAllocatedUnfairLock<[String: Date]>(initialState: [:])
+
+    /// Reads a paced provider every round for the next minutes: a sign-in was just started, and the
+    /// row on the card may be the account being left.
+    static func liftPace(_ providerID: String, now: Date = Date()) {
+        unpacedUntil.withLock { $0[providerID] = now.addingTimeInterval(6 * 60) }
+    }
+
+    static func pace(_ providerID: String, now: Date) -> TimeInterval? {
+        if let until = unpacedUntil.withLock({ $0[providerID] }), now < until { return nil }
+        return paced[providerID]
+    }
+
     /// Whether this round probes one account.
     static func isDue(userInitiated: Bool, previous: AccountUsage?, now: Date,
                       idleInterval: TimeInterval = idleInterval) -> Bool {
@@ -64,16 +84,22 @@ enum ProbeCadence {
 
     /// One provider's accounts for this round. `serial` (Claude) probes one account at a time (a
     /// second beside a slow one, see `lanes`), live accounts first and only the ones due; an account skipped here keeps last round's row
-    /// through the store's carry (AccountRowCarry.swift). Other providers fetch every account at once.
+    /// through the store's carry (AccountRowCarry.swift). Other providers fetch every account at once,
+    /// except the ones `paced` holds to their own interval.
     static func fetchRound(_ provider: any UsageProvider, active: [ProviderAccount],
                            previous: [AccountUsage], serial: Bool, userInitiated: Bool,
                            live: Set<String>? = nil, facts: [String: LiveRateFact]? = nil,
                            hold: UsageReadHold = .shared,
                            now: Date = Date(), slowAfter: TimeInterval = slowProbeAfter,
                            onResult: (@Sendable (AccountUsage) async -> Void)? = nil) async -> [AccountUsage] {
+        let previous = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         guard serial else {
+            let due = active.filter { account in
+                guard let interval = pace(provider.id, now: now) else { return true }
+                return isDue(userInitiated: userInitiated, previous: previous[account.id], now: now, idleInterval: interval)
+            }
             return await withTaskGroup(of: AccountUsage.self) { group in
-                for account in active {
+                for account in due {
                     group.addTask { await timedFetch(provider, account, userInitiated: userInitiated) }
                 }
                 var results: [AccountUsage] = []
@@ -88,7 +114,6 @@ enum ProbeCadence {
         let facts = facts ?? Dictionary(uniqueKeysWithValues: active.compactMap { account in
             readLiveRateFact(accountID: account.id).map { (account.id, $0) }
         })
-        let previous = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let due = ordered(active, live: live).filter {
             // Just out of a 429 window: idle pace, whatever the sessions on it are doing.
             let cooling = hold.cooling($0.id, now: now)

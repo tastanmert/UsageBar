@@ -11,14 +11,16 @@ import WebKit
 /// lands on the Console proper, and after a popup closes, a probe asks `/api/organizations`; a
 /// list means signed in, so the window marks the connection, closes and the credits refresh.
 /// Navigations stay in the window: nothing is handed to the system browser, because Google's
-/// consent step fails outside the web view that holds the opener. Cookies are never read here: the web view only uses the store, and ConsoleCreditsFetch is the
-/// one place that reads them.
+/// consent step fails outside the web view that holds the opener. No cookie value is read here: the
+/// web view only uses the store, and the fetchers (ConsoleCreditsFetch, FlowCreditsFetch) read them.
 @MainActor
 final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     static let shared = ConsoleSignInWindowController(target: .console)
     /// The same window for claude.ai: the session that reads the plan's renewal date
     /// (SubscriptionFetch). Its own per-account store, never the Console's.
     static let claudeWeb = ConsoleSignInWindowController(target: .claudeWeb)
+    /// The same window for Google Flow: the session that reads the Flow balance (FlowCreditsFetch).
+    static let flow = ConsoleSignInWindowController(target: .flow)
 
     /// What one kind of sign-in opens, where its session lives, and how it knows it worked.
     struct Target {
@@ -28,6 +30,12 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
         var dataStore: @MainActor (String) -> WKWebsiteDataStore
         var isSignedIn: @Sendable (String) async -> Bool
         var defaultConnected: @MainActor (String) -> Void
+        /// The window closed before a working session was seen.
+        var abandoned: @MainActor () -> Void = {}
+        /// Whether the sign-in itself is through although the window is not on the site yet. With
+        /// `home`: a page in between that does not move on is left for `home`, once.
+        var isThrough: (@MainActor () async -> Bool)? = nil
+        var home: URL? = nil
 
         static var console: Target {
             Target(title: "Connect to Console", loginURL: ConsoleCreditsFetch.loginURL, host: ConsoleCreditsFetch.host,
@@ -41,6 +49,16 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
                    dataStore: { SubscriptionFetch.claudeDataStore(forAccount: $0) },
                    isSignedIn: { await SubscriptionFetch.claudeOrganizations(store: SubscriptionFetch.claudeStoreID(for: $0)) != nil },
                    defaultConnected: { _ in })
+        }
+
+        static var flow: Target {
+            Target(title: "Connect to Google Flow", loginURL: FlowCreditsFetch.loginURL, host: FlowCreditsFetch.host,
+                   dataStore: { _ in FlowCreditsFetch.dataStore },
+                   isSignedIn: { _ in await FlowCreditsFetch.isSignedIn(jar: FlowCreditsFetch.jar) },
+                   defaultConnected: { _ in Task { await FlowCreditsStore.shared.didConnect() } },
+                   abandoned: { Task { await FlowCreditsStore.shared.signInAbandoned() } },
+                   isThrough: { FlowCreditsFetch.carriesGoogleSession(await FlowCreditsFetch.dataStore.httpCookieStore.allCookies()) },
+                   home: FlowCreditsFetch.origin)
         }
     }
 
@@ -74,6 +92,10 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = target.dataStore(accountID)
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        // The user leaves for the phone or a mail app mid-way; the page goes on waiting for them.
+        configuration.preferences.inactiveSchedulingPolicy = .none
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Self.withoutPasskeys, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 520, height: 720), configuration: configuration)
         prepare(webView)
         webView.allowsBackForwardNavigationGestures = true
@@ -91,6 +113,46 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
         webView.load(URLRequest(url: target.loginURL))
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        leaveStuckPage(in: webView)
+    }
+
+    /// WebKit tells pages here that passkeys work, and then refuses every request for one: only an
+    /// app with Apple's browser entitlement may ask. Google offered a step that could not end.
+    /// Without the interface a page asks for the password or the phone instead.
+    static let withoutPasskeys = "delete window.PublicKeyCredential;"
+
+    /// Google puts pages between the sign-in and the site ("this may take a while", offers). Once
+    /// the session exists, one that has stood still for two looks is left for the site, once. Never a
+    /// page with something to type into. A session that was there before this window opened says less
+    /// (Google may be asking for the phone again), so then the page gets half a minute.
+    private func leaveStuckPage(in webView: WKWebView) {
+        guard let isThrough = target.isThrough, let home = target.home else { return }
+        Task { [weak self, weak webView] in
+            let patience = await isThrough() ? 8 : 2
+            var seen: URL?, looks = 0
+            while true {
+                try? await Task.sleep(for: .seconds(4))
+                guard let self, let webView, self.webView === webView, !self.finished else { return }
+                guard webView.url?.host != self.target.host, !webView.isLoading, await isThrough(),
+                      await !Self.asksForText(webView) else { (seen, looks) = (nil, 0); continue }
+                guard self.webView === webView, !self.finished else { return }
+                looks = webView.url == seen ? looks + 1 : 1
+                seen = webView.url
+                guard looks >= patience else { continue }
+                Self.log.info("signed in, leaving the page in between")
+                webView.load(URLRequest(url: home))
+                return
+            }
+        }
+    }
+
+    private static func asksForText(_ webView: WKWebView) async -> Bool {
+        let script = """
+        return [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio])")]
+            .some(field => field.getClientRects().length > 0)
+        """
+        let answer = try? await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        return answer as? Bool ?? false
     }
 
     private var onConnected: @MainActor () -> Void = {}
@@ -121,12 +183,14 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
 
     /// Asks the Console whether the session works; on success closes the window and reports.
     private func probe() {
-        guard !finished, !probing else { return }
+        guard !finished, !probing, let accountID, let asked = window else { return }
         probing = true
         Task { [weak self] in
-            guard let self, let accountID = self.accountID else { return }
+            guard let self else { return }
             let signedIn = await self.target.isSignedIn(accountID)
             self.probing = false
+            // The answer is about the window that asked, never about one opened since.
+            if let window = self.window, window !== asked { return self.probeIfOnConsole() }
             guard signedIn, !self.finished else { return }
             self.finished = true
             self.window?.close()
@@ -217,5 +281,6 @@ final class ConsoleSignInWindowController: NSObject, WKNavigationDelegate, WKUID
         webView = nil
         window = nil
         accountID = nil
+        if !finished { target.abandoned() }
     }
 }

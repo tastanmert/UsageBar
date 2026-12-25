@@ -162,6 +162,9 @@ enum CaptureLaunch {
                                // so the copy and relaunch run unattended.
                                "UsageBarMoveToApplicationsDest", "UsageBarMoveToApplicationsFail",
                                "UsageBarMoveToApplicationsAutoMove",
+                               // Points the ElevenLabs read at a stand-in on this Mac (Debug). Shows
+                               // nothing by itself.
+                               "UsageBarElevenLabsBase",
                                // Qualifies the welcome window (Dev build or demo data): opens it on a
                                // Mac that has already seen it, with real detection, no fixtures.
                                welcomeForce]

@@ -83,6 +83,8 @@ final class RenewLoginStore {
         guard let agy = await Task.detached(priority: .userInitiated, operation: {
             CLIRunner.resolve(GeminiProvider.cliName)
         }).value else { return }
+        // Another account may be signed in shortly: its limits show up at the next round.
+        ProbeCadence.liftPace(GeminiProvider.providerID)
         let command = antigravityCommand(agy: RenewLoginCommand.shellQuoted(agy), switching: switching,
                                          version: GeminiProvider.lastKnownVersion)
         let result = await CLIRunner.run("/usr/bin/osascript",

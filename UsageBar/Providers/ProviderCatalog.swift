@@ -7,11 +7,12 @@ enum ProviderCatalog {
         ClaudeProvider(),
         CodexProvider(),
         GeminiProvider(),
+        ElevenLabsProvider(),
     ]
 
     /// Providers a user switches on by adding them (Settings, Add account) rather than ones that are
-    /// on from the first launch. Gemini is one: most machines never asked for it.
-    static let optIn: Set<String> = [GeminiProvider.providerID]
+    /// on from the first launch. Most machines never asked for these.
+    static let optIn: Set<String> = [GeminiProvider.providerID, ElevenLabsProvider.providerID]
 
     /// What `SettingsStore.enabledProviders` holds before the user ever changed it.
     static var defaultEnabled: Set<String> { Set(descriptors.map(\.id)).subtracting(optIn) }
@@ -31,6 +32,7 @@ enum ProviderCatalog {
         case "claude": return "sparkle"
         case "codex": return "chevron.left.forwardslash.chevron.right"
         case "gemini": return "circle.hexagongrid"
+        case "elevenlabs": return "pause"
         default: return "circle.grid.2x2"
         }
     }

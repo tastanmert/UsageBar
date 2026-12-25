@@ -27,7 +27,7 @@ struct BrimPanelHost: View {
                           },
                           incidents: ServiceStatusStore.shared.incidents(now: context.date),
                           gauge: BrimLook.shared.gauge,
-                          inOrder: !SettingsStore.shared.accountOrder.isEmpty,
+                          columns: SettingsStore.shared.panelColumns,
                           customize: Self.customize(whole))
         }
     }
@@ -50,16 +50,16 @@ struct BrimPanelHost: View {
                              set: { BrimSettingsPrefs.shared.menuBarText = $0 }),
             hidden: rows.filter { !shown.contains($0.id) }.map { ($0.id, $0.name) },
             canHide: shown.count > 1,
-            canMoveUp: { whole.movingUp($0, hidden: hiddenIDs) != nil },
-            moveUp: { id in
-                guard let order = whole.movingUp(id, hidden: hiddenIDs) else { return }
-                // Back in the order the accounts come in: nothing to keep, and the panel arranges
-                // the cards itself again.
-                let natural = (UsageStore.shared.publishedSnapshot?.accounts ?? []).map(\.id)
-                let untouched = whole.groups.flatMap { group in
-                    natural.filter { id in group.rows.contains { $0.id == id } }
+            arrange: { columns in
+                settings.panelColumns = columns
+                // The menu bar, the widget and the account pickers list the accounts as the panel
+                // reads: down the columns, a provider at a time.
+                let read = columns.flatMap { $0 }
+                let order = whole.groups.flatMap { group in
+                    let ids = group.rows.map(\.id)
+                    return read.filter(ids.contains) + ids.filter { !read.contains($0) }
                 }
-                settings.accountOrder = order == untouched ? [] : order
+                settings.accountOrder = columns.isEmpty ? [] : order
                 UsageStore.shared.republishSnapshot()
             },
             hide: { id in

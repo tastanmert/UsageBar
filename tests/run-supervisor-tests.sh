@@ -223,7 +223,7 @@ swiftc UsageBar/Core/BrandPaths.swift UsageBarCLI/BrimCLIGate.swift -o "$out" te
   UsageBar/Stores/OrphanReclaimStoreEntries.swift \
   UsageBar/Core/ProcessTreeReaders.swift UsageBar/Core/FootprintAlerts.swift \
   UsageBar/Core/FootprintTrend.swift \
-  UsageBar/Core/DemoSessions.swift UsageBar/Core/DemoUsage.swift UsageBar/Providers/Gemini/GeminiUsage.swift UsageBar/Core/DemoManyAccounts.swift \
+  UsageBar/Core/DemoSessions.swift UsageBar/Core/DemoUsage.swift UsageBar/Providers/Gemini/GeminiUsage.swift UsageBar/Providers/ElevenLabs/ElevenLabsUsage.swift UsageBar/Core/DemoManyAccounts.swift \
   UsageBar/Providers/ProviderModels.swift UsageBar/Core/FleetForecast.swift \
   UsageBar/Core/UsageHistory.swift UsageBar/Core/TokenStats/TokenTotals.swift \
   UsageBar/Core/AppLocale.swift

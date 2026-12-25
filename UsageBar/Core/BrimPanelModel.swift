@@ -14,11 +14,36 @@ struct BrimPanelModel: Equatable {
     enum Window: Equatable {
         case fiveHour, weekly
         case model(String)
+        /// An allowance of credits that lasts this many days (ElevenLabs).
+        case credits(days: Int)
+
+        /// A limit's cadence as the snapshot spells it (`UsageSnapshot.GroupWindow`).
+        init?(cadence: String) {
+            switch cadence {
+            case "5h": self = .fiveHour
+            case "weekly": self = .weekly
+            default:
+                guard cadence.hasPrefix("credits-"), let days = Int(cadence.dropFirst(8)), days > 0 else { return nil }
+                self = .credits(days: days)
+            }
+        }
 
         /// How long the window runs, for the notch on its line.
-        var length: TimeInterval { self == .fiveHour ? BrimGauge.fiveHours : BrimGauge.week }
-        /// The pieces its line is cut into: hours, or days.
-        var parts: Int { self == .fiveHour ? 5 : 7 }
+        var length: TimeInterval {
+            switch self {
+            case .fiveHour: BrimGauge.fiveHours
+            case .weekly, .model: BrimGauge.week
+            case .credits(let days): TimeInterval(days) * 24 * 3600
+            }
+        }
+        /// The pieces its line is cut into: hours, days, and the weeks or months of an allowance.
+        var parts: Int {
+            switch self {
+            case .fiveHour: 5
+            case .weekly, .model: 7
+            case .credits(let days): days <= 31 ? 4 : days / 30
+            }
+        }
     }
 
     struct Cell: Equatable {
@@ -291,6 +316,9 @@ struct BrimPanelModel: Equatable {
         var credit: Credit? = nil
         var creditHeldOver = false
         var colabUnits: Double? = nil
+        var creditPeriod: CreditPeriod? = nil
+        /// It has credits and no 5-hour or weekly limit, so nothing of it fits the menu bar.
+        var creditsOnly: Bool { provider == "elevenlabs" }
         /// Every limit as the provider groups them (Gemini: per model family), drawn in place of
         /// the 5h / weekly / model rows when present. Empty for every other provider.
         var groups: [WindowGroup] = []
@@ -390,7 +418,7 @@ struct BrimPanelModel: Equatable {
         max(staleAfter, TimeInterval(refreshMinutes * 2 + 1) * 60)
     }
 
-    static let providerOrder = ["claude", "codex", "gemini"]
+    static let providerOrder = ["claude", "codex", "gemini", "elevenlabs"]
 
     static func level(_ remaining: Double) -> Level {
         if remaining <= 0 { return .limit }
@@ -554,8 +582,8 @@ struct BrimPanelModel: Equatable {
         if account.provider == "claude", credits == nil, let claudeResets {
             (credits, resetUnknown) = claudeCredits(claudeResets, id: account.id, now: now, format: format)
         }
-        if account.provider == "gemini", credits == nil {
-            // Antigravity's windows refill on their own.
+        if ["gemini", "elevenlabs"].contains(account.provider), credits == nil {
+            // Their limits refill on their own.
             credits = ResetCredit(id: account.id, count: 0, expires: nil, expiryUnknown: false)
         }
         let fiveHourReset = reset(account.sessionResetsAt)
@@ -565,7 +593,7 @@ struct BrimPanelModel: Equatable {
         let credit: Credit?
         if account.provider == "claude" {
             credit = claudeResets?.credit
-        } else if account.provider == "gemini" {
+        } else if ["gemini", "elevenlabs"].contains(account.provider) {
             credit = account.codexCredit.map { Credit(usedCents: 0, enabled: true, spendLimitReached: false, codex: $0) }
         } else if account.provider != "codex" {
             credit = nil
@@ -595,16 +623,24 @@ struct BrimPanelModel: Equatable {
                    credit: credit, creditHeldOver: claudeResets?.problem != nil,
                    colabUnits: account.provider == "gemini" ? account.colabComputeUnits : nil)
         built.groups = (account.windowGroups ?? []).compactMap { group in
-            let lines = group.windows.compactMap { window -> GroupLine? in
-                switch window.cadence {
-                case "5h": GroupLine(window: .fiveHour, cell: cell(window.remaining, format: format),
-                                     reset: reset(window.resetsAt))
-                case "weekly": GroupLine(window: .weekly, cell: cell(window.remaining, format: format),
-                                         reset: reset(window.resetsAt))
-                default: nil
+            let lines = group.windows.compactMap { limit -> GroupLine? in
+                guard let window = Window(cadence: limit.cadence) else { return nil }
+                var resets = reset(limit.resetsAt)
+                if case .credits = window, let date = limit.resetsAt {
+                    // Weeks away: whole days, and the date in place of a weekday.
+                    resets?.relative = format.span(until: date, now: now)
+                    resets?.clock = format.day(date)
                 }
+                return GroupLine(window: window, cell: cell(limit.remaining, format: format), reset: resets)
             }
             return lines.isEmpty ? nil : WindowGroup(name: group.name, lines: lines)
+        }
+        if account.provider == "elevenlabs" {
+            built.creditPeriod = account.creditPeriod
+            // Nothing read yet: its own line, empty, and not a weekly limit it does not have.
+            if built.groups.isEmpty {
+                built.groups = [WindowGroup(name: name, lines: [GroupLine(window: .credits(days: 30), cell: cell(nil), reset: nil)])]
+            }
         }
         return built
     }
@@ -703,19 +739,7 @@ struct BrimPanelModel: Equatable {
         return Glyph(kind: kind, fill: value / 100, dashed: dashed, text: format.percent(value))
     }
 
-    // MARK: - Hidden and moved accounts
-
-    /// Every account's id in panel order with `id` one place up among the shown accounts of its
-    /// provider; nil when it already leads them. Providers keep their own order.
-    func movingUp(_ id: String, hidden: Set<String> = []) -> [String]? {
-        guard let peers = groups.first(where: { $0.rows.contains { $0.id == id } })?.rows.map(\.id)
-            .filter({ !hidden.contains($0) || $0 == id }),
-              let place = peers.firstIndex(of: id), place > 0 else { return nil }
-        var all = groups.flatMap(\.rows).map(\.id).filter { $0 != id }
-        guard let target = all.firstIndex(of: peers[place - 1]) else { return nil }
-        all.insert(id, at: target)
-        return all
-    }
+    // MARK: - Hidden accounts
 
     /// The panel without the accounts hidden from it (Customize). Hiding every account hides none:
     /// an empty panel would leave no way to tell why.
@@ -938,6 +962,7 @@ struct BrimPanelText {
         case .fiveHour: L("5 hours")
         case .weekly: L("Weekly")
         case .model(let name): name == "Model" ? L("Model") : name
+        case .credits: L("Credit")
         }
     }
 

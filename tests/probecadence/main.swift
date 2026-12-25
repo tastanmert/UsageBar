@@ -453,6 +453,39 @@ _ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe), active: roundA
                                   live: ["b", "c"], hold: cool, now: windowEnd)
 let coolIDs = await coolProbe.ids
 check("H14 a cooling live account keeps the idle pace while another live one is read", coolIDs == ["c"])
+// MARK: - Providers on their own interval (Gemini, ElevenLabs)
+
+struct PacedProvider: UsageProvider {
+    let id: String
+    let probe: Probe
+    var displayName: String { id }
+    func discoverAccounts() -> [ProviderAccount] { [] }
+    func fetchUsage(for account: ProviderAccount, userInitiated: Bool) async -> AccountUsage {
+        await FakeProvider(probe: probe).fetchUsage(for: account, userInitiated: userInitiated)
+    }
+}
+/// The accounts one round reads: "a" last read `readAgo` seconds back, "b" never.
+func pacedReads(_ provider: String, readAgo: TimeInterval, manual: Bool = false, failed: Bool = false) async -> [String] {
+    let probe = Probe()
+    var previous = row("a", readAgo: readAgo)
+    previous.lastRefreshFailed = failed
+    _ = await ProbeCadence.fetchRound(PacedProvider(id: provider, probe: probe), active: ["a", "b"].map(account),
+                                      previous: [previous], serial: false, userInitiated: manual, live: [], now: now)
+    return await probe.ids.sorted()
+}
+let minuteOld = await pacedReads("gemini", readAgo: 60), fifthRound = await pacedReads("gemini", readAgo: 286)
+check("P1 Gemini is read on the fifth one-minute round, not on each", minuteOld == ["b"] && fifthRound == ["a", "b"])
+let clicked = await pacedReads("gemini", readAgo: 60, manual: true), retried = await pacedReads("gemini", readAgo: 60, failed: true)
+check("P2 a click reads it at once, and a read that failed is tried again", clicked == ["a", "b"] && retried == ["a", "b"])
+let eleven = await pacedReads("elevenlabs", readAgo: 60), codex = await pacedReads("codex", readAgo: 60)
+check("P3 ElevenLabs keeps the same pace and Codex is still read every round", eleven == ["b"] && codex == ["a", "b"])
+ProbeCadence.liftPace("gemini", now: now)
+let switching = await pacedReads("gemini", readAgo: 60), unswitched = await pacedReads("elevenlabs", readAgo: 60)
+ProbeCadence.liftPace("gemini", now: now.addingTimeInterval(-7 * 60))
+let settled = await pacedReads("gemini", readAgo: 60)
+check("P4 after a sign-in was started Gemini is read every round for a few minutes",
+      switching == ["a", "b"] && unswitched == ["b"] && settled == ["b"])
+
 UserDefaults.standard.removePersistentDomain(forName: suite)
 check("C1 the first click forces a full read", ProbeCadence.clickForcesRead(lastForced: nil, now: now))
 check("C2 a click within a minute of a forced one runs an ordinary round",

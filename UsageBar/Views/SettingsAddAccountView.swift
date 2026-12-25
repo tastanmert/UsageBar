@@ -24,7 +24,11 @@ struct SettingsAddAccountView: View {
             Text(L("Add an account")).font(.headline)
             switch flow.phase {
             case .idle, .failed:
-                if flow.providerID == GeminiProvider.providerID { geminiSetup } else { setup }
+                switch flow.providerID {
+                case GeminiProvider.providerID: geminiSetup
+                case ElevenLabsProvider.providerID: elevenLabsSetup
+                default: setup
+                }
             case .preparing, .signingIn:
                 running
             case .added(let prepared):
@@ -126,6 +130,12 @@ struct SettingsAddAccountView: View {
             }
         }
         .onAppear { probeGeminiCLI() }
+    }
+
+    /// ElevenLabs has no CLI and no folder: an API key the user makes there is the whole setup.
+    @ViewBuilder private var elevenLabsSetup: some View {
+        providerPicker
+        ElevenLabsKeyView(replacing: SettingsStore.shared.isEnabled(ElevenLabsProvider.providerID), dismiss: dismiss)
     }
 
     private var geminiAdded: Bool { SettingsStore.shared.isEnabled(GeminiProvider.providerID) }

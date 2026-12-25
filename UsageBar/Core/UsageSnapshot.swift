@@ -74,6 +74,8 @@ struct UsageSnapshot: Codable {
         /// account id, never the login's identity. Absent on every other row and from older apps.
         var codexCredit: CodexCredit? = nil
         var colabComputeUnits: Double? = nil
+        /// The allowance `codexCredit` is what is left of, below zero past it (ElevenLabs).
+        var creditPeriod: CreditPeriod? = nil
         var sameAccountAs: String?
         /// Every limit the provider reports, grouped the way the provider groups them, for a provider
         /// whose limits do not fit the 5h / weekly / model trio above (Gemini: one 5-hour and one
@@ -89,7 +91,7 @@ struct UsageSnapshot: Codable {
     }
 
     struct GroupWindow: Codable, Equatable {
-        /// "5h" or "weekly".
+        /// "5h", "weekly", or "credits-<days>" for an allowance that lasts that long.
         var cadence: String
         /// nil when the provider did not state it: drawn as "—", never as spent or full.
         var remaining: Double?
@@ -222,6 +224,7 @@ struct UsageSnapshot: Codable {
                         ? nil : usage.resetCreditsExpiryUnknown,
                     resetState: resetStates[usage.id],
                     codexCredit: usage.codexCredit, colabComputeUnits: usage.colabComputeUnits,
+                    creditPeriod: usage.creditPeriod,
                     sameAccountAs: usage.sameAccountAs,
                     windowGroups: windowGroups(usage.metrics)
                 )

@@ -253,24 +253,64 @@ func ends(_ p: BrimCardPacking, _ c: [BrimCardPacking.Card]) -> [CGFloat] {
 }
 let mine = cards([("claude", 126), ("codex", 84), ("codex", 106), ("codex", 84), ("gemini", 228)])
 let packed = BrimCardPacking.best(mine, screenWidth: 1800, room: 900)
-check(packed.columns == [[0, 1, 2], [3, 4]],
-      "one Claude, three Codex, one Gemini: two columns, in the accounts' own order (\(packed.columns))")
+check(packed.columns == [[0, 4], [1, 2, 3]],
+      "one Claude, three Codex, one Gemini: two columns, the three Codex one under another (\(packed.columns))")
 check(packed.panelWidth <= 644 && packed.height <= 430 && packed.stretch < 25, "and it is short and even (\(packed.height), stretch \(packed.stretch))")
-let kept = BrimCardPacking.best(mine, screenWidth: 1800, room: 900, inOrder: true)
-check(kept.columns == [[0, 1, 2], [3, 4]], "an order the user set reads down the columns (\(kept.columns))")
 let uneven = cards([("claude", 126), ("codex", 165), ("codex", 124), ("codex", 105), ("gemini", 228)])
-check(BrimCardPacking.best(uneven).columns == [[0, 2, 3], [1, 4]]
-          && BrimCardPacking.best(uneven, inOrder: true).columns == [[0, 1, 2], [3, 4]],
-      "left alone the cards stand where the panel is shortest; once moved, in the user's order")
-for count in 1...30 {
-    let list = cards((0..<count).map { ("codex", CGFloat([84, 105, 124, 228][$0 % 4])) })
-    for columns in 1...4 {
-        let p = BrimCardPacking.pack(list, columns: columns, inOrder: true)
-        check(p.columns.count == min(columns, count) && p.columns.allSatisfy { !$0.isEmpty }
-                  && p.columns.flatMap { $0 } == Array(0..<count) && p.height == ends(p, list).max(),
-              "\(count) cards kept in order in \(columns) columns")
-    }
+check(BrimCardPacking.best(uneven).columns == [[0, 4], [1, 2, 3]], "also where another split is a card shorter")
+let six = cards([("claude", 146), ("codex", 84), ("codex", 104), ("codex", 84), ("gemini", 247), ("elevenlabs", 104)])
+let sixPacked = BrimCardPacking.best(six, screenWidth: 1512, room: 850)
+check(sixPacked.columns == [[0, 4], [1, 2, 3, 5]], "with ElevenLabs: Codex keep their column (\(sixPacked.columns))")
+let lopsided = cards([("claude", 148)] + Array(repeating: ("codex", 148), count: 8))
+check(BrimCardPacking.best(lopsided, screenWidth: 1512, room: 850).height <= 760, "eight of one provider do not make one long column")
+for claudes in [4, 5] {
+    let many = cards((0..<11).map { ($0 < claudes ? "claude" : $0 < 8 ? "codex" : "gemini", 120) })
+    let p = BrimCardPacking.pack(many, columns: 3)
+    let seats = p.columns.map { Set($0.map { many[$0].provider }).count }
+    check(seats == [1, 1, 1], "past nine cards the providers still stand together (\(p.columns))")
 }
+
+print("the user's own arrangement")
+let ids = ["a", "b", "c", "d", "e"]
+func placed(_ saved: [[String]], ids: [String] = ids, width: CGFloat? = 1512, keepsEmpty: Bool = false) -> [[Int]] {
+    BrimCardPacking.placed(Array(mine.prefix(ids.count)), ids: ids, in: saved, screenWidth: width, keepsEmpty: keepsEmpty).columns
+}
+check(placed([["e", "a"], ["d", "b", "c"]]) == [[4, 0], [3, 1, 2]], "the cards stand where they were put, also out of order")
+check(placed([["a"], ["b"], ["c", "d", "e"]]) == [[0], [1], [2, 3, 4]], "in as many columns as the user chose")
+check(placed([["gone"], ["e", "a", "x"], ["d", "b", "c"]]) == [[4, 0], [3, 1, 2]], "an account that is gone leaves no hole and no column")
+check(placed([["a", "e"], ["b", "c"]]) == [[0, 4], [1, 2, 3]], "a new account stands under the last of its provider")
+check(placed([["a"], ["b", "c", "d"]]) == [[0, 4], [1, 2, 3]], "the first of a provider goes to the shortest column")
+check(placed([["a", "a"], ["b", "a", "c", "d", "e"]]) == [[0], [1, 2, 3, 4]], "a card named twice is there once")
+check(placed([["a"], ["b"], ["c"], ["d", "e"]], width: 700) == [[0], [1, 2, 3, 4]], "a narrow screen folds the columns that do not fit")
+check(placed([["x"], []]) == BrimCardPacking.best(mine, screenWidth: 1512).columns, "nothing known in it: the panel arranges the cards")
+check(placed([[], ["a", "b", "c", "d", "e"]], keepsEmpty: true) == [[], [0, 1, 2, 3, 4]], "the column a dragged card left stays open")
+let own = BrimCardPacking.placed(mine, ids: ids, in: [["a"], ["b", "c", "d", "e"]], screenWidth: 1512)
+check(own.growth(30) == 30 && own.growth(200) == 0, "a card is not blown up to fill a column the user left short")
+let auto = BrimCardPacking.best(mine, screenWidth: 1512)
+check(auto.growth(auto.stretch) == auto.stretch && auto.growth(-1) == 0, "the panel's own arrangement still ends on one line")
+check(BrimCardPacking.mostColumns(6, screenWidth: 1512) == 4 && BrimCardPacking.mostColumns(3) == 3
+          && BrimCardPacking.mostColumns(6, screenWidth: 700) == 2 && BrimCardPacking.mostColumns(1, screenWidth: 200) == 1,
+      "as many columns to choose as there are cards and room for")
+
+let board = [["a", "b"], ["c", "d", "e"]]
+let middles: [String: CGFloat] = ["a": 50, "b": 150, "c": 40, "d": 120, "e": 200]
+func drop(_ id: String, _ x: CGFloat, _ y: CGFloat) -> [[String]] {
+    BrimCardPacking.dropping(id, at: CGPoint(x: x, y: y), in: board, middles: middles)
+}
+check(drop("a", 400, 100) == [["b"], ["c", "a", "d", "e"]], "dropped between two cards of the other column")
+check(drop("a", 400, 5) == [["b"], ["a", "c", "d", "e"]] && drop("a", 400, 900) == [["b"], ["c", "d", "e", "a"]], "above the first, below the last")
+check(drop("e", 100, 100) == [["a", "e", "b"], ["c", "d"]], "and back to the left")
+check(drop("a", 100, 40) == board && drop("a", 100, 160) == [["b", "a"], ["c", "d", "e"]], "in its own column: past the middle of the next card")
+check(drop("a", -80, 10) == board && drop("a", 5000, 10) == [["b"], ["a", "c", "d", "e"]], "outside the panel: the nearest column")
+check(drop("zz", 10, 10) == board, "an unknown card changes nothing")
+check(BrimCardPacking.dropping("a", at: CGPoint(x: 10, y: 10), in: [["a"], ["b"]], middles: [:]) == [["a"], ["b"]]
+          && BrimCardPacking.dropping("a", at: CGPoint(x: 400, y: 10), in: [["a"], ["b"]], middles: ["b": 50]) == [[], ["a", "b"]],
+      "the last card of a column leaves it empty until it is let go")
+func step(_ id: String, _ way: BrimCardPacking.Step) -> [[String]]? { BrimCardPacking.stepping(id, way, in: board) }
+check(step("b", .up) == [["b", "a"], ["c", "d", "e"]] && step("a", .up) == nil && step("e", .down) == nil && step("a", .left) == nil
+          && step("b", .right) == [["a"], ["c", "b", "d", "e"]] && step("e", .left) == [["a", "b", "e"], ["c", "d"]] && step("zz", .up) == nil,
+      "one step at a time, for the keyboard and VoiceOver")
+check(BrimCardPacking.stepping("a", .right, in: [["a"], ["b"]]) == [["a", "b"]], "a column left empty goes")
 for count in 1...14 {
     let list = cards((0..<count).map { ($0 < count / 3 ? "claude" : "codex", CGFloat([148, 168, 188, 266][$0 % 4])) })
     for columns in 1...4 {
@@ -355,17 +395,6 @@ check(normal.hiding([]) == normal && normal.hiding(Set(everyone)) == normal, "hi
 let withoutFirst = normal.hiding([everyone[0], "claude:gone"])
 check(withoutFirst.groups.flatMap(\.rows).map(\.id) == Array(everyone.dropFirst()) && withoutFirst.glyph == normal.glyph,
       "a hidden account leaves the panel, not the menu bar")
-check(normal.movingUp(everyone[0]) == nil && normal.movingUp("claude:gone") == nil, "the first card and an unknown one do not move")
-if let group = normal.groups.first(where: { $0.rows.count > 2 }) {
-    let ids = group.rows.map(\.id)
-    let order = normal.movingUp(ids[2])!
-    check(order.sorted() == everyone.sorted() && order.filter(ids.contains) == [ids[0], ids[2], ids[1]] + ids.dropFirst(3),
-          "a card goes one place up among its provider's")
-    check(normal.movingUp(ids[2], hidden: [ids[1]])!.filter(ids.contains) == [ids[2], ids[0], ids[1]] + ids.dropFirst(3),
-          "and past a hidden one, which the user cannot see")
-    check(normal.movingUp(ids[1], hidden: [ids[0]]) == nil, "the first card on screen is the first")
-} else { check(false, "the fixtures have a provider with three accounts") }
-check(normal.groups.dropFirst().allSatisfy { normal.movingUp($0.rows[0].id) == nil }, "a card does not leave its provider")
 let marks = BrimMenuBarText.accountMarks(normal)
 check(marks.count == everyone.count && marks[0].fiveHourFill == normal.groups[0].rows[0].fiveHour.remaining.map { $0 / 100 },
       "Accounts in the menu bar: a mark for each, in panel order")
@@ -596,6 +625,45 @@ check(unknownRow.groups.first?.lines.map(\.cell.percentText) == ["%50", "—"] |
 check(unknownRow.groups.first?.lines.last?.cell.remaining == nil, "and carries no reading")
 check(model(BrimFixtures.normal()).groups.flatMap(\.rows).allSatisfy { $0.groups.isEmpty },
       "Claude and Codex cards keep their own rows")
+
+print("elevenlabs")
+// One allowance of credits, from the API's answer through the published snapshot to the card. It has
+// no 5-hour and no weekly limit, so nothing that ranks accounts or draws the menu bar may see it.
+func elevenLabs(_ json: String, error: String? = nil) -> AccountUsage {
+    let reading = ElevenLabsUsage.parse(Data(json.utf8))
+    return AccountUsage(id: "elevenlabs:key", providerID: "elevenlabs", accountLabel: "ElevenLabs", planName: reading?.plan,
+                        metrics: reading.map { [ElevenLabsUsage.metric($0)] } ?? [], refreshedAt: BrimFixtures.now, error: error,
+                        codexCredit: reading?.left.map { CodexCredit(balance: $0) }, creditPeriod: reading?.period)
+}
+let elevenReset = Int(BrimFixtures.now.timeIntervalSince1970) + 12 * 86_400 + 9_000
+let elevenUsage = elevenLabs(#"{"tier": "creator", "character_count": 97000, "character_limit": 100000, "character_refresh_period": "monthly_period", "voice_slots_used": 3, "voice_limit": 30, "next_character_count_reset_unix": \#(elevenReset)}"#)
+let elevenSnapshot = try! JSONDecoder().decode(UsageSnapshot.self, from: try! JSONEncoder().encode(
+    UsageSnapshot.make(accounts: [elevenUsage], launchHomes: [:], now: BrimFixtures.now)))
+let elevenRow = model(elevenSnapshot).groups.flatMap(\.rows)[0]
+check(elevenRow.groups.count == 1 && elevenRow.groups[0].lines.map(\.window) == [.credits(days: 30)], "one line, the credits")
+let elevenLine = elevenRow.groups[0].lines[0]
+check(elevenLine.cell.remaining == 3 && elevenLine.cell.level == .critical, "3% left reads like any other window")
+check(elevenLine.reset?.relative == "12d" && elevenLine.reset?.withinDay == false && elevenLine.reset?.minutes == 12 * 1440 + 150,
+      "weeks away: whole days (\(elevenLine.reset?.relative ?? "nil"))")
+check(elevenLine.reset?.clock.contains(":") == false, "and a date in place of a weekday (\(elevenLine.reset?.clock ?? "nil"))")
+check(elevenRow.credit?.codex?.balance == 3000 && elevenRow.creditPeriod == CreditPeriod(allowance: 100000, voices: 3, voiceLimit: 30, overage: nil, currency: nil) && elevenRow.hasNoResetCredits, "3,000 of 100,000, no resets")
+check(elevenRow.headroom == nil && elevenRow.fiveHour.remaining == nil && elevenRow.weekly.remaining == nil, "nothing to rank it by")
+check(turkishText.window(.credits(days: 30)) == (turkishWords["Credit"] ?? "Credit"), "labelled Credit")
+var withEleven = BrimFixtures.normal()
+withEleven.accounts += elevenSnapshot.accounts
+let elevenFleet = model(withEleven), plain = model(BrimFixtures.normal())
+check(elevenFleet.groups.last?.id == "elevenlabs", "after the others")
+check(elevenFleet.glyph == plain.glyph && elevenFleet.tightest == plain.tightest, "an almost empty ElevenLabs leaves the menu bar as it was")
+check(elevenFleet.groups.dropLast().flatMap(\.rows).filter(\.isBest).map(\.id) == plain.groups.flatMap(\.rows).filter(\.isBest).map(\.id)
+          && elevenFleet.groups.last?.rows.contains(where: \.isBest) == false, "and the best picks too")
+let elevenFailed = model(UsageSnapshot.make(accounts: [elevenLabs("", error: "ElevenLabs refused the API key")], launchHomes: [:], now: BrimFixtures.now))
+    .groups.flatMap(\.rows)[0]
+check(elevenFailed.groups.first?.lines.map(\.window) == [.credits(days: 30)] && elevenFailed.groups.first?.lines.first?.cell.remaining == nil,
+      "never read: its own line, empty, and no weekly limit it does not have")
+check(elevenFailed.credit == nil && elevenFailed.refreshFailed, "without a made-up balance")
+check(["5h", "weekly", "credits-365"].map { BrimPanelModel.Window(cadence: $0) } == [.fiveHour, .weekly, .credits(days: 365)]
+          && ["credits-", "credits-0", "credits--3", "monthly", ""].allSatisfy { BrimPanelModel.Window(cadence: $0) == nil }, "cadences")
+check(BrimPanelModel.Window.credits(days: 30).parts == 4 && BrimPanelModel.Window.credits(days: 365).parts == 12, "weeks of a month, months of a year")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("ALL PASS")

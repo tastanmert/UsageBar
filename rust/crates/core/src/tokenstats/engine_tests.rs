@@ -82,6 +82,80 @@ fn rescans_only_what_changed() {
     drop(home);
 }
 
+/// A transcript past `REMEMBER_FROM` is read on from where the last scan stopped; what it counts
+/// has to be what an engine that reads it whole counts, also after it was cut and in another zone.
+#[test]
+fn a_large_file_that_grows_counts_like_a_whole_read() {
+    use std::io::Write;
+    let root = std::env::temp_dir().join(format!("usagebar-engine-large-{}", std::process::id())).to_string_lossy().into_owned();
+    let home = Home { root: root.clone() };
+    std::fs::create_dir_all(format!("{root}/.claude/projects/-p")).unwrap();
+    let path = format!("{root}/.claude/projects/-p/a.jsonl");
+    let input = |zone: &str, cache: &str| ScanInput {
+        home: root.clone(),
+        claude_homes: vec![format!("{root}/.claude")],
+        codex_homes: vec![],
+        zone: zone.into(),
+        cache_path: format!("{root}/.usagebar/{cache}.json"),
+    };
+    let host = TestHost::at(0);
+    let engine = Engine::default();
+    let total = |zone: &str, step: &str| {
+        let grown = engine.scan(&input(zone, "kept"), &host).samples;
+        let whole = Engine::default().scan(&input(zone, step), &host).samples;
+        let cells = |s: &[crate::tokenstats::Sample]| s.iter().map(|s| (s.day, s.totals.output)).collect::<Vec<_>>();
+        assert_eq!(cells(&grown), cells(&whole), "{step}");
+        grown.iter().map(|s| s.totals.output).sum::<i64>()
+    };
+    let filler = format!("{{\"text\":\"{}\"}}\n", "x".repeat(REMEMBER_FROM as usize + 100));
+    std::fs::write(&path, format!("{}{filler}", usage("2026-01-01T00:00:00Z", 5))).unwrap();
+    assert_eq!(total("UTC", "first"), 5);
+    assert_eq!(engine.state.lock().unwrap().readings.len(), 1);
+    let append = |s: &str| std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(s.as_bytes()).unwrap();
+    append(&usage("2026-01-02T00:00:00Z", 7));
+    assert_eq!(total("UTC", "grown"), 12);
+    append(&usage("2026-01-02T23:30:00Z", 11));
+    assert_eq!(total("Asia/Taipei", "zone"), 23);
+    std::fs::write(&path, usage("2026-01-03T00:00:00Z", 2)).unwrap();
+    assert_eq!(total("Asia/Taipei", "cut"), 2);
+    assert!(engine.state.lock().unwrap().readings.is_empty());
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(total("Asia/Taipei", "gone"), 0);
+    drop(home);
+}
+
+#[test]
+fn a_new_project_counts_a_large_file_again() {
+    use std::io::Write;
+    let root = std::env::temp_dir().join(format!("usagebar-engine-project-{}", std::process::id())).to_string_lossy().into_owned();
+    let home = Home { root: root.clone() };
+    std::fs::create_dir_all(format!("{root}/.claude/projects/-p")).unwrap();
+    std::fs::create_dir_all(format!("{root}/workspace/client/site")).unwrap();
+    let path = format!("{root}/.claude/projects/-p/a.jsonl");
+    let input = ScanInput {
+        home: root.clone(),
+        claude_homes: vec![format!("{root}/.claude")],
+        codex_homes: vec![],
+        zone: "UTC".into(),
+        cache_path: format!("{root}/.usagebar/kept.json"),
+    };
+    let host = TestHost::at(0);
+    let engine = Engine::default();
+    let projects = || {
+        let mut names: Vec<_> = engine.scan(&input, &host).samples.into_iter().map(|s| (s.project.replace(&format!("{root}/workspace/"), ""), s.totals.output)).collect();
+        names.sort();
+        names
+    };
+    let line = |ts: &str, out: i64| usage(ts, out).replace("/p", &format!("{root}/workspace/client/site"));
+    let filler = format!("{{\"text\":\"{}\"}}\n", "x".repeat(REMEMBER_FROM as usize + 100));
+    std::fs::write(&path, format!("{}{filler}", line("2026-01-01T00:00:00Z", 5))).unwrap();
+    assert_eq!(projects(), [("client".to_string(), 5)]);
+    std::fs::create_dir_all(format!("{root}/workspace/client/site/.git")).unwrap();
+    std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(line("2026-01-01T01:00:00Z", 7).as_bytes()).unwrap();
+    assert_eq!(projects(), [("client/site".to_string(), 12)]);
+    drop(home);
+}
+
 #[test]
 fn an_old_version_is_discarded() {
     let mut cache: Cache = serde_json::from_str(SWIFT_CACHE).unwrap();

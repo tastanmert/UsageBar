@@ -47,18 +47,23 @@ struct BrimPanelView: View {
     var snapshotMode = false
     /// How limits are drawn.
     var gauge: BrimGaugeStyle = .notch
-    /// The user set the order of the accounts: the cards stand in it (`BrimCardPacking.best`).
-    var inOrder = false
+    /// Where the user put the cards: account ids, column by column. Empty: the panel arranges them.
+    var columns: [[String]] = []
     /// What Customize changes. nil: no such button.
     var customize: BrimPanelCustomize? = nil
 
     enum Tab: String { case accounts, usage }
     @AppStorage("brimPanelTab") private var tabRaw = Tab.accounts.rawValue
-    /// Customize is open: the choices under the header, and move and hide buttons on the cards.
+    /// Customize is open: the choices under the header, and the cards can be dragged and hidden.
     @State private var editing = false
+    @State private var drag: CardDrag?
+    /// Ends with the drag however it ends; a drag the system cancels calls no `onEnded`.
+    @GestureState private var dragging = false
+    @State private var frames = CardFrames()
     private var tab: Tab { usageContent == nil ? .accounts : Tab(rawValue: tabRaw) ?? .accounts }
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Clicked and the round has not started yet: the button answers at once, not when the
     /// store's Task gets to run.
     @State private var refreshRequested = false
@@ -77,7 +82,14 @@ struct BrimPanelView: View {
     /// The height the accounts may take before they scroll.
     private var room: CGFloat { max(160, maxHeight - chromeTop) }
     private var packing: BrimCardPacking {
-        .best(rows.map(BrimCardPacking.Card.init), screenWidth: screenWidth, room: room, inOrder: inOrder)
+        let cards = rows.map(BrimCardPacking.Card.init)
+        let placed = drag?.columns ?? columns
+        guard !placed.isEmpty else { return .best(cards, screenWidth: screenWidth, room: room) }
+        return .placed(cards, ids: rows.map(\.id), in: placed, screenWidth: screenWidth, keepsEmpty: drag != nil)
+    }
+    /// The cards on screen, column by column.
+    private func ids(_ packing: BrimCardPacking) -> [[String]] {
+        packing.columns.map { $0.map { rows[$0].id } }
     }
     private func width(_ packing: BrimCardPacking) -> CGFloat {
         let accounts = model.body == .accounts ? packing.panelWidth : BrimCardPacking.singleColumnWidth
@@ -92,7 +104,8 @@ struct BrimPanelView: View {
             VStack(spacing: 0) {
                 header
                 if editing, tab == .accounts, let customize {
-                    BrimCustomizeBar(customize: customize, theme: theme)
+                    BrimCustomizeBar(customize: customize, theme: theme, columns: columnChoice(packing),
+                                     mostColumns: BrimCardPacking.mostColumns(rows.count, screenWidth: screenWidth))
                         .padding(EdgeInsets(top: 1, leading: 16, bottom: 10, trailing: 12))
                 }
                 banner
@@ -111,7 +124,10 @@ struct BrimPanelView: View {
         .font(.system(size: 13))
         .monospacedDigit()
         // The popover keeps this view between openings; it opens on the numbers, not mid-edit.
-        .onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in editing = false }
+        .onReceive(NotificationCenter.default.publisher(for: NSPopover.didCloseNotification)) { _ in
+            editing = false
+            drag = nil
+        }
         .background(GeometryReader { proxy in
             Color.clear
                 .onAppear { onContentSize?(proxy.size) }
@@ -306,8 +322,10 @@ struct BrimPanelView: View {
         case .accounts:
             let cardWidth = BrimCardPacking.cardWidth(columns: packing.columns.count)
             let content = BrimCardColumns(packing: packing, cardWidth: cardWidth) {
-                ForEach(rows) { row in card(row) }
+                ForEach(rows) { row in seat(row, packing) }
             }
+            .coordinateSpace(.named(CardFrames.space))
+            .overlay(alignment: .topLeading) { floatingCard }
             .padding(EdgeInsets(top: 0, leading: BrimCardPacking.edge, bottom: BrimCardPacking.edge,
                                 trailing: BrimCardPacking.edge))
             BrimRoomCap(room: room) {
@@ -428,6 +446,12 @@ struct BrimPanelView: View {
                 .font(.system(size: 11)).foregroundStyle(theme.warn)
                 .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
+        if row.provider == "gemini", FlowCreditsStore.shared.isDifferentAccount {
+            Spacer(minLength: 5)
+            Text(L("Different Google account in Flow"))
+                .font(.system(size: 11)).foregroundStyle(theme.warn)
+                .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+        }
         if row.needsSignIn || row.refreshFailed {
             Spacer(minLength: 8)
             refreshFailure(row)
@@ -453,12 +477,116 @@ struct BrimPanelView: View {
         return name + Text(verbatim: "  " + facts).font(.system(size: 11)).foregroundColor(theme.text2)
     }
 
-    /// The account's name; while Customize is open, with the buttons that move and hide the card.
+    // MARK: Placing the cards
+
+    /// A card on its way to another place: what the panel looks like if it is let go now, and the
+    /// copy under the pointer.
+    private struct CardDrag {
+        var id: String
+        /// The columns when the card was picked up. The panel itself shows `columns` during the drag.
+        let start: [[String]]
+        var columns: [[String]]
+        var pointer: CGPoint
+        /// From the card's corner to where it was grabbed.
+        var grip: CGSize
+        var size: CGSize
+    }
+
+    /// Where the cards stand, as the last layout had them. A plain object: writing to it while the
+    /// cards move must not draw the panel again.
+    private final class CardFrames {
+        static let space = "cards"
+        var of: [String: CGRect] = [:]
+    }
+
+    @ViewBuilder private func seat(_ row: BrimPanelModel.Row, _ packing: BrimCardPacking) -> some View {
+        if editing, let customize {
+            card(row)
+                .opacity(drag?.id == row.id ? 0.3 : 1)
+                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CardFrames.space)) } action: { frames.of[row.id] = $0 }
+                .gesture(moving(row.id, ids(packing), customize), including: rows.count > 1 ? .all : .subviews)
+                .onChange(of: dragging) { _, now in
+                    guard !now else { return }
+                    // After `onEnded`, which comes in the same turn when there is one.
+                    Task { @MainActor in if !dragging { drag = nil } }
+                }
+                .accessibilityActions {
+                    ForEach(steps(row.id, ids(packing)), id: \.name) { step in
+                        Button(step.name) { customize.arrange(step.columns) }
+                    }
+                }
+        } else {
+            card(row)
+        }
+    }
+
+    private func steps(_ id: String, _ columns: [[String]]) -> [(name: String, columns: [[String]])] {
+        [(BrimCardPacking.Step.up, L("Move up")), (.down, L("Move down")), (.left, L("Move left")), (.right, L("Move right"))]
+            .compactMap { step, name in BrimCardPacking.stepping(id, step, in: columns).map { (name, $0) } }
+    }
+
+    private func moving(_ id: String, _ shown: [[String]], _ customize: BrimPanelCustomize) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(CardFrames.space))
+            .updating($dragging) { _, state, _ in state = true }
+            .onChanged { value in
+                var next = drag
+                if next?.id != id {
+                    guard let frame = frames.of[id] else { return }
+                    next = CardDrag(id: id, start: shown, columns: shown, pointer: value.location,
+                                    grip: CGSize(width: value.startLocation.x - frame.minX, height: value.startLocation.y - frame.minY),
+                                    size: frame.size)
+                }
+                guard var next else { return }
+                next.pointer = value.location
+                let columns = BrimCardPacking.dropping(id, at: value.location, in: next.columns, middles: frames.of.mapValues(\.midY))
+                if columns == next.columns {
+                    drag = next
+                } else {
+                    next.columns = columns
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { drag = next }
+                }
+            }
+            .onEnded { _ in
+                guard let drag, drag.id == id else { return }
+                // Let go where it was: the panel goes on arranging the cards itself.
+                if drag.columns != drag.start { customize.arrange(drag.columns.filter { !$0.isEmpty }) }
+                self.drag = nil
+            }
+    }
+
+    @ViewBuilder private var floatingCard: some View {
+        if let drag, let row = rows.first(where: { $0.id == drag.id }) {
+            card(row)
+                .frame(width: drag.size.width, height: drag.size.height)
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+                .offset(x: drag.pointer.x - drag.grip.width, y: drag.pointer.y - drag.grip.height)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// 0: the panel arranges the cards. A number arranges them in that many columns to start from.
+    private func columnChoice(_ packing: BrimCardPacking) -> Binding<Int> {
+        Binding(get: { columns.isEmpty ? 0 : packing.columns.count }, set: { count in
+            guard count > 0 else { customize?.arrange([]); return }
+            customize?.arrange(ids(.pack(rows.map(BrimCardPacking.Card.init), columns: count)))
+        })
+    }
+
+    /// The account's name; while Customize is open, with a handle and the button that hides the card.
     @ViewBuilder private func cardHead(_ row: BrimPanelModel.Row) -> some View {
         if editing, let customize {
             HStack(spacing: 4) {
                 headLine(row)
-                cardButton("chevron.up", label: L("Move up"), enabled: customize.canMoveUp(row.id)) { customize.moveUp(row.id) }
+                if rows.count > 1 {
+                    Image(systemName: "line.3.horizontal").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(theme.text2)
+                        .frame(width: 20, height: 20)
+                        .help(L("Drag to move"))
+                        .accessibilityHidden(true)
+                }
                 cardButton("minus", label: L("Hide from the panel"), enabled: customize.canHide) { customize.hide(row.id) }
             }
             // The buttons stand taller than the name; the card keeps its height while editing.
@@ -516,6 +644,7 @@ struct BrimPanelView: View {
         case .fiveHour: key = "five_hour"
         case .weekly: key = "seven_day"
         case .model: key = "seven_day_fable"
+        case .credits: return nil
         }
         return row.windowSpend[key]
     }
@@ -578,6 +707,7 @@ struct BrimPanelView: View {
         var faded = false
         var help = ""
         var action: (title: String, run: () -> Void)? = nil
+        var disconnect: (() -> Void)? = nil
     }
 
     private func console(_ row: BrimPanelModel.Row) -> ConsoleAccounts.Display {
@@ -607,16 +737,22 @@ struct BrimPanelView: View {
             }
             if display.balance != nil || item.action != nil { items.append(item) }
         }
-        if row.provider != "gemini" || row.credit != nil {
+        if row.creditsOnly {
+            items += allowance(row)
+        } else if row.provider != "gemini" || row.credit != nil {
             let label = row.provider == "gemini" ? L("AI credits") : row.provider == "claude" ? L("Extra usage") : L("Credit")
             // The label names the unit, so a credit balance is its number alone, like the Colab units.
             let balance = row.credit?.codex.flatMap { $0.unlimited ? nil : $0.balance }.map(creditFormat.number)
             var item = Self.split(label: label, value: balance
                 ?? row.credit?.tableText(used: used, format: creditFormat, localize: L) ?? "–")
             item.warning = row.credit?.spendLimitReached == true
+            if row.provider == "gemini" {
+                item.help = L("Google AI credits: pay for more Gemini, Flow and Antigravity use after your plan’s limit. They are not API credits.")
+            }
             item.faded = row.creditHeldOver && !row.heldOver && item.amount != "–"
             items.append(item)
         }
+        if row.provider == "gemini" { items.append(flow(row)) }
         for promo in row.promotions {
             var item = Money(label: L("Promotion"), amount: promo.text(format: creditFormat, localize: L))
             item.detail = promo.expiresIn ?? ""
@@ -624,9 +760,50 @@ struct BrimPanelView: View {
             items.append(item)
         }
         if let units = row.colabUnits {
-            items.append(Money(label: L("Colab units"), amount: creditFormat.number(units)))
+            items.append(Money(label: "Colab", amount: creditFormat.number(units), help: L("Colab compute units")))
         }
         return items
+    }
+
+    /// ElevenLabs: how many credits are left (or used, as the percentages are shown) of the period's.
+    /// Beside it the voices kept, and what going past the allowance has cost, once it has.
+    private func allowance(_ row: BrimPanelModel.Row) -> [Money] {
+        var item = Money(label: used ? L("Used") : L("Remaining"), amount: "–")
+        if let left = row.credit?.codex?.balance, let total = row.creditPeriod?.allowance {
+            item.amount = creditFormat.number(used ? total - left : max(0, left))
+            item.detail = "/ " + creditFormat.number(total)
+        }
+        var items = [item]
+        if let voices = row.creditPeriod?.voices, let limit = row.creditPeriod?.voiceLimit {
+            items.append(Money(label: L("Voices"), amount: creditFormat.number(Double(voices)),
+                               detail: "/ " + creditFormat.number(Double(limit)), help: L("Custom voice slots in use")))
+        }
+        if let overage = row.creditPeriod?.overage, let currency = row.creditPeriod?.currency {
+            items.append(Money(label: L("Extra usage"), amount: creditFormat.money(overage, currency: currency)))
+        }
+        return items
+    }
+
+    /// Google Flow's credits, or the link that opens its sign-in.
+    private func flow(_ row: BrimPanelModel.Row) -> Money {
+        let store = FlowCreditsStore.shared
+        // The product's bare name, so all three Google balances stay on one line of the card.
+        var item = Money(label: "Flow", amount: "", help: L("Flow credits"))
+        let connect = { _ = Task { await store.signIn { ConsoleSignInWindowController.flow.show(accountID: row.id) } } }
+        switch store.shownState {
+        case .notConnected: item.action = (L("Connect"), connect)
+        case .needsReconnect: item.action = (L("Reconnect"), connect)
+        case .unavailable: item.amount = "–"
+        case .ready(let reading, _, let stale):
+            item.amount = creditFormat.number(Double(reading.credits))
+            item.faded = stale
+            if let renewsAt = reading.renewsAt, let left = creditFormat.span(until: renewsAt, now: .now) {
+                item.detail = left
+                item.help += "\n" + String(format: L("Renews on %@"), creditFormat.reading(renewsAt, now: .now))
+            }
+        }
+        if store.state != .notConnected, !DemoUsage.isActive { item.disconnect = { Task { await store.disconnect() } } }
+        return item
     }
 
     /// Every credit text joins its amount to the rest with its first " · ".
@@ -655,6 +832,9 @@ struct BrimPanelView: View {
         .opacity(item.faded ? 0.48 : 1)
         .help(item.help)
         .accessibilityElement(children: item.action == nil ? .combine : .contain)
+        .contextMenu {
+            if let disconnect = item.disconnect { Button(L("Disconnect"), action: disconnect) }
+        }
     }
 
     @ViewBuilder private func refreshFailure(_ row: BrimPanelModel.Row) -> some View {

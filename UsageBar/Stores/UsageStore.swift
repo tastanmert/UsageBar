@@ -499,6 +499,13 @@ final class UsageStore {
         let claudeIDs = known.filter { $0.providerID == ClaudeAccounts.providerID }.map(\.id)
         Task { await ConsoleCreditsStore.shared.refresh(accountIDs: claudeIDs,
                                                         force: userInitiated && scope.accounts == nil) }
+        // Google Flow's balance, only once the user connected it and while Gemini is read
+        // (FlowCreditsStore throttles itself to a read every half hour). The store itself is made
+        // either way: at launch it deletes a session an interrupted sign-in left behind.
+        let flow = FlowCreditsStore.shared
+        if polled.contains(where: { $0.providerID == GeminiProvider.providerID }) {
+            Task { await flow.refresh(userInitiated: userInitiated && scope.accounts == nil) }
+        }
         // Plan renewals ride it too, throttled to a few reads a day per account (SubscriptionStore).
         let subscribed = known.filter { SettingsStore.shared.isAccountEnabled($0.id) }
         Task { await SubscriptionStore.shared.refresh(accounts: subscribed) }
@@ -558,7 +565,8 @@ final class UsageStore {
     /// folding one again would count a single failure twice.
     private var landedRows: [String: AccountUsage] = [:]
 
-    /// The balances of `landBalances`, on the row, its last good reading and the next published one.
+    /// The balances of `landBalances`, on the row, its last good reading, the next published one and
+    /// the row this round's commit reuses.
     func updateBalances(accountID: String, credit: CodexCredit?, colabUnits: Double?) {
         func update(_ usage: inout AccountUsage) {
             usage.codexCredit = credit ?? usage.codexCredit
@@ -566,6 +574,7 @@ final class UsageStore {
         }
         for index in accounts.indices where accounts[index].id == accountID { update(&accounts[index]) }
         if var good = lastGood[accountID] { update(&good); lastGood[accountID] = good }
+        if var landed = landedRows[accountID] { update(&landed); landedRows[accountID] = landed }
         for index in lastPublishedAccounts.indices where lastPublishedAccounts[index].id == accountID {
             update(&lastPublishedAccounts[index])
         }

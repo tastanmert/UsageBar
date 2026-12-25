@@ -48,8 +48,8 @@ struct UsageMetric: Identifiable, Hashable, Sendable, Codable {
 
     var remainingPercent: Double { max(0, 100 - usedPercent) }
 
-    /// The id of one limit of a provider-named group, `group:<order>:<cadence>` ("5h" or "weekly"),
-    /// carried as a `.other` metric whose `modelName` is the group's name (UsageSnapshot.windowGroups).
+    /// The id of one limit of a provider-named group, `group:<order>:<cadence>` ("5h", "weekly"
+    /// or "credits-<days>"), carried as a `.other` metric whose `modelName` is the group's name (UsageSnapshot.windowGroups).
     /// Severity `.unknown` on such a metric means the provider did not state the remainder.
     static func groupID(group: Int, cadence: String) -> String { "group:\(group):\(cadence)" }
     var isModelScoped: Bool { kind == .weeklyModel }
@@ -157,6 +157,7 @@ struct AccountUsage: Identifiable, Hashable, Sendable {
     var codexCredit: CodexCredit? = nil
     /// Google Colab compute units left (Gemini row only; `colab usage`). nil = not read.
     var colabComputeUnits: Double? = nil
+    var creditPeriod: CreditPeriod? = nil
 
     /// The credits that can still be spent. A credit with no status counts, since the count beside
     /// the list already says it is banked.
@@ -239,4 +240,16 @@ struct CodexCredit: Codable, Hashable, Sendable {
         return .init(balance: balance, unlimited: (credits["unlimited"] as? Bool) == true,
                      spendControlReached: (limits["spendControlReached"] as? Bool) == true)
     }
+}
+
+/// What stands beside `codexCredit` where a plan is an allowance of credits (ElevenLabs).
+struct CreditPeriod: Codable, Hashable, Sendable {
+    /// What the balance started the period at.
+    var allowance: Double?
+    /// Custom voices kept, of how many the plan has room for: both or neither.
+    var voices: Int?
+    var voiceLimit: Int?
+    /// What usage past the allowance has cost this period, above zero, in `currency`.
+    var overage: Double?
+    var currency: String?
 }

@@ -88,3 +88,93 @@ fn codex_cells_carry_the_turn_context_model() {
     let got = buckets_of(text.as_bytes(), CODEX, &map, &host);
     assert_eq!((got.len(), got[0].model.as_str(), got[0].project.as_str()), (1, "gpt-6-astra", "/q"));
 }
+
+/// A file on disk that is removed when the test ends.
+struct Transcript(String);
+
+impl Transcript {
+    fn new(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("usagebar-reading-{name}-{}.jsonl", std::process::id()));
+        Transcript(path.to_string_lossy().into_owned())
+    }
+
+    fn append(&self, text: &str) {
+        use std::io::Write;
+        std::fs::OpenOptions::new().create(true).append(true).open(&self.0).unwrap().write_all(text.as_bytes()).unwrap();
+    }
+}
+
+impl Drop for Transcript {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn claude_turn(id: &str, second: i64, out: i64, padding: usize) -> String {
+    format!("{{\"cwd\":\"/p\",\"timestamp\":\"2026-01-01T15:00:{second:02}Z\",\"pad\":\"{}\",\"message\":{{\"id\":\"{id}\",\"usage\":{{\"output_tokens\":{out}}}}}}}\n",
+            "x".repeat(padding))
+}
+
+/// Every step's answer must be the one a fresh read of the whole file gives.
+fn carries_on(name: &str, provider: &str, steps: &[String]) {
+    let host = TestHost::at(8 * 3600);
+    let map = ProjectMap::build("/nonexistent-usagebar-home", &host);
+    let file = Transcript::new(name);
+    let mut known = None;
+    for (i, step) in steps.iter().enumerate() {
+        file.append(step);
+        let from = known.as_ref().map_or(0, Reading::offset);
+        let (got, reading) = Reading::advance(known, &file.0, provider, &map, &host).unwrap();
+        assert_eq!(got, buckets(&file.0, provider, &map, &host), "step {i}");
+        assert_eq!(got, buckets_of(&std::fs::read(&file.0).unwrap(), provider, &map, &host), "step {i}, whole");
+        assert!(reading.offset() >= from, "step {i} went back");
+        known = Some(reading);
+    }
+}
+
+#[test]
+fn a_grown_file_reads_like_a_whole_one() {
+    let half = claude_turn("m3", 4, 9, 0);
+    let (first, second) = half.split_at(half.len() / 2);
+    carries_on("claude", CLAUDE, &[
+        claude_turn("m1", 0, 5, 0),
+        // The same turn restated after the first reading stopped: raised, not counted twice.
+        claude_turn("m1", 1, 8, 0) + &claude_turn("m2", 2, 3, 0),
+        // Cut in the middle of a line, then finished; then a whole last line with no newline yet.
+        first.to_string(),
+        second.to_string() + claude_turn("m4", 5, 7, 0).trim_end(),
+        "\n".into(),
+        // Longer than a block, so the line spans several reads.
+        claude_turn("m5", 6, 11, BLOCK * 2 + 17) + &claude_turn("m5", 7, 12, 0),
+        String::new(),
+    ]);
+}
+
+#[test]
+fn a_grown_codex_file_keeps_its_counter_project_and_model() {
+    let count = |s: i64, input: i64, out: i64| format!("{{\"timestamp\":\"2026-01-01T15:00:{s:02}Z\",\"type\":\"event_msg\",\"payload\":{{\"type\":\"token_count\",\"info\":{{\"total_token_usage\":{{\"input_tokens\":{input},\"output_tokens\":{out}}}}}}}}}\n");
+    carries_on("codex", CODEX, &[
+        "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/p\"}}\n{\"type\":\"turn_context\",\"payload\":{\"cwd\":\"/p\",\"model\":\"m\"}}\n".into(),
+        count(1, 10, 2),
+        count(2, 30, 5) + &count(3, 31, 9),
+        count(4, 4, 1),
+    ]);
+}
+
+#[test]
+fn a_rewritten_file_is_read_from_the_start() {
+    let host = TestHost::at(0);
+    let map = ProjectMap::build("/nonexistent-usagebar-home", &host);
+    let file = Transcript::new("rewritten");
+    file.append(&(claude_turn("m1", 0, 5, 0) + &claude_turn("m2", 1, 6, 0)));
+    let (_, known) = Reading::advance(None, &file.0, CLAUDE, &map, &host).unwrap();
+    // Cut back to its first turn, then grown past where the reading stopped.
+    std::fs::write(&file.0, claude_turn("m1", 0, 5, 0) + &claude_turn("m9", 2, 100, 300)).unwrap();
+    let (got, again) = Reading::advance(Some(known.clone()), &file.0, CLAUDE, &map, &host).unwrap();
+    assert_eq!(got[0].totals.output, 105);
+    // Shorter than the reading, and gone.
+    std::fs::write(&file.0, claude_turn("m1", 0, 5, 0)).unwrap();
+    assert_eq!(Reading::advance(Some(again.clone()), &file.0, CLAUDE, &map, &host).unwrap().0[0].totals.output, 5);
+    std::fs::remove_file(&file.0).unwrap();
+    assert!(Reading::advance(Some(again), &file.0, CLAUDE, &map, &host).is_none());
+}

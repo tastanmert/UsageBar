@@ -93,13 +93,15 @@ struct AccountSettingsTraces: Equatable {
     var menuBarHidden: Set<String>
     var disabled: Set<String>
     var panelHidden: Set<String> = []
+    var panelColumns: [[String]] = []
 
     func forgetting(_ accountID: String) -> AccountSettingsTraces {
         AccountSettingsTraces(labels: labels.filter { $0.key != accountID },
                               order: order.filter { $0 != accountID },
                               menuBarHidden: menuBarHidden.subtracting([accountID]),
                               disabled: disabled.subtracting([accountID]),
-                              panelHidden: panelHidden.subtracting([accountID]))
+                              panelHidden: panelHidden.subtracting([accountID]),
+                              panelColumns: panelColumns.map { $0.filter { $0 != accountID } }.filter { !$0.isEmpty })
     }
 }
 

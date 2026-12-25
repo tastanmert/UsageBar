@@ -505,8 +505,8 @@ func runLaunchAtLoginChecks() {
           scanned.subtracting(CaptureLaunch.allFlagKeys).isEmpty)
     check("and every flag classified is spelled in the source",
           Set(CaptureLaunch.allFlagKeys).subtracting(scanned).isEmpty)
-    check("which comes to 64, in three buckets",
-          CaptureLaunch.allFlagKeys.count == 64 && scanned.count == 64)
+    check("which comes to 65, in three buckets",
+          CaptureLaunch.allFlagKeys.count == 65 && scanned.count == 65)
     check("with nothing counted twice",
           Set(CaptureLaunch.allFlagKeys).count == CaptureLaunch.allFlagKeys.count)
     check("a launch carrying none of them does",

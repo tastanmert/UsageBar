@@ -11,17 +11,22 @@ struct BrimPanelCustomize {
     var hidden: [(id: String, name: String)] = []
     /// False when one card is left.
     var canHide = true
-    var canMoveUp: (String) -> Bool = { _ in false }
-    var moveUp: (String) -> Void = { _ in }
+    /// Keep the cards where the user put them: account ids, column by column. Empty: the panel
+    /// arranges them itself again.
+    var arrange: ([[String]]) -> Void = { _ in }
     var hide: (String) -> Void = { _ in }
     var show: (String) -> Void = { _ in }
 }
 
 /// The choices under the header while Customize is open, on one line where the panel is wide
-/// enough: colour, how limits are drawn, what the menu bar shows, and the hidden accounts.
+/// enough: colour, how limits are drawn, what the menu bar shows, the card columns, and the hidden
+/// accounts.
 struct BrimCustomizeBar: View {
     let customize: BrimPanelCustomize
     let theme: BrimTheme
+    /// 0: as the panel arranges them.
+    let columns: Binding<Int>
+    let mostColumns: Int
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -35,6 +40,9 @@ struct BrimCustomizeBar: View {
                    [(.notch, L("Notch")), (.segments, L("Segments")), (.numbers, L("Numbers"))])
             choice(L("Menu bar"), customize.menuBar,
                    [(.glyph, L("Icon")), (.percent, L("Icon + %")), (.selected, L("Accounts"))])
+            if mostColumns > 1 {
+                choice(L("Columns"), columns, [(0, L("Auto"))] + (1...mostColumns).map { ($0, "\($0)") })
+            }
             ForEach(customize.hidden, id: \.id) { account in
                 Button { customize.show(account.id) } label: {
                     HStack(spacing: 4) {

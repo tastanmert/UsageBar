@@ -15,6 +15,7 @@ struct BrimSettingsView: View {
     @State private var integrations: BrimIntegrationsReport?
     /// Settings > Accounts' "Add account…" sheet .
     @State private var addingAccount = false
+    @State private var changingKey = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -63,6 +64,7 @@ struct BrimSettingsView: View {
                     Task { await rescan() }
                 })
         }
+        .sheet(isPresented: $changingKey) { ElevenLabsChangeKeyView { changingKey = false } }
     }
 
     private var bindings: BrimSettingsBindings {
@@ -97,6 +99,7 @@ struct BrimSettingsView: View {
                 }
             },
             switchAccount: { _ in RenewLoginStore.shared.switchAntigravityAccount() },
+            changeKey: { changingKey = true },
             setMode: { provider, mode in setMode(provider, mode) },
             pin: { provider, id in pin(provider, id) })
     }
@@ -183,6 +186,23 @@ struct BrimSettingsView: View {
                 confirmTitle: L("Remove")) else { return }
             SettingsStore.shared.setEnabled(GeminiProvider.providerID, false)
             store.withdraw(id)
+            Task { await FlowCreditsStore.shared.disconnect() }
+            Task { await store.refresh(userInitiated: true, scope: RefreshScope(accounts: [id])) }
+            return
+        }
+        if account.providerID == ElevenLabsProvider.providerID {
+            guard !DemoUsage.isActive else { return }
+            guard CentredAlert.confirmWithCancelDefault(
+                title: "\(label) · \(L("Remove account"))",
+                body: L("UsageBar deletes the API key from your keychain and stops reading ElevenLabs. The key itself stays valid until you delete it at ElevenLabs."),
+                confirmTitle: L("Remove")) else { return }
+            guard ElevenLabsKeychain().delete() else {
+                CentredAlert.notice(title: "\(label) · \(L("Remove account"))",
+                                    body: L("The key could not be deleted from Keychain. Unlock your login keychain and try again."))
+                return
+            }
+            SettingsStore.shared.setEnabled(ElevenLabsProvider.providerID, false)
+            store.forgetAccount(id)
             Task { await store.refresh(userInitiated: true, scope: RefreshScope(accounts: [id])) }
             return
         }

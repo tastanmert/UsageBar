@@ -42,6 +42,8 @@ struct BrimSettingsActions {
     var connectClaudeWeb: ((String) -> Void)?
     /// Gemini: sign out of `agy` and back in with another Google account, in Terminal.
     var switchAccount: ((String) -> Void)?
+    /// ElevenLabs: enter another API key.
+    var changeKey: (() -> Void)?
     /// Where new sessions of a provider start: its mode, and with Manual the account.
     var setMode: (_ provider: String, LaunchPolicyStore.Mode) -> Void = { _, _ in }
     var pin: (_ provider: String, _ account: String) -> Void = { _, _ in }
@@ -158,7 +160,7 @@ struct BrimGeneralPane: View {
                         Text(windowTitle(window)).frame(width: 54)
                     }
                 }.font(.system(size: 11)).foregroundStyle(theme.text2)
-                ForEach(data.panel.groups.flatMap(\.rows)) { row in
+                ForEach(data.panel.groups.flatMap(\.rows).filter { !$0.creditsOnly }) { row in
                     GridRow {
                         HStack(spacing: 5) {
                             BrimProviderMark(provider: row.provider, ink: theme.text)
