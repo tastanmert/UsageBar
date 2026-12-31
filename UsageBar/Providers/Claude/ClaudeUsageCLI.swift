@@ -465,12 +465,19 @@ enum ClaudeUsageTextMapper {
     /// as the occurrence CLOSEST to now, past allowed: a stamp read minutes after its reset
     /// passed must stay "just passed" (stale data, harmless), not jump a year ahead - that jump
     /// made the smart pick score a fresh session as needing to last 8760h (2026-07-19).
+    /// A reset in another calendar year spells its year out - "Jan 1, 2027 at 12:30am" (live
+    /// output, 2026-12-31) - and that year is taken as written.
     static func parseReset(_ string: String, now: Date = Date()) -> Date? {
         guard let stampRange = string.range(
-            of: #"^[A-Z][a-z]{2} \d{1,2} at \d{1,2}(:\d{2})?(am|pm)"#, options: .regularExpression)
+            of: #"^[A-Z][a-z]{2} \d{1,2}(, \d{4})? at \d{1,2}(:\d{2})?(am|pm)"#, options: .regularExpression)
         else { return nil }
-        // Normalize "4am" → "4:00am" so a single format string parses both variants.
         var stamp = String(string[stampRange])
+        var statedYear: Int?
+        if let yearRange = stamp.range(of: #", \d{4}"#, options: .regularExpression) {
+            statedYear = Int(stamp[yearRange].dropFirst(2))
+            stamp.removeSubrange(yearRange)
+        }
+        // Normalize "4am" → "4:00am" so a single format string parses both variants.
         if !stamp.contains(":"),
            let meridiem = stamp.range(of: #"(am|pm)$"#, options: .regularExpression) {
             stamp.insert(contentsOf: ":00", at: meridiem.lowerBound)
@@ -484,6 +491,7 @@ enum ClaudeUsageTextMapper {
         formatter.timeZone = zone
         formatter.dateFormat = "MMM d 'at' h:mma yyyy"
 
+        if let statedYear { return formatter.date(from: "\(stamp) \(statedYear)") }
         let year = Calendar.current.component(.year, from: now)
         return (year - 1 ... year + 1)
             .compactMap { formatter.date(from: "\(stamp) \($0)") }

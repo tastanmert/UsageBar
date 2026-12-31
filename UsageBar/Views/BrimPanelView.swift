@@ -797,7 +797,7 @@ struct BrimPanelView: View {
         case .ready(let reading, _, let stale):
             item.amount = creditFormat.number(Double(reading.credits))
             item.faded = stale
-            if let renewsAt = reading.renewsAt, let left = creditFormat.span(until: renewsAt, now: .now) {
+            if let renewsAt = reading.renewsAt, let left = creditFormat.duration(until: renewsAt, now: .now) {
                 item.detail = left
                 item.help += "\n" + String(format: L("Renews on %@"), creditFormat.reading(renewsAt, now: .now))
             }

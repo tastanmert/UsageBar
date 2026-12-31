@@ -643,8 +643,8 @@ let elevenRow = model(elevenSnapshot).groups.flatMap(\.rows)[0]
 check(elevenRow.groups.count == 1 && elevenRow.groups[0].lines.map(\.window) == [.credits(days: 30)], "one line, the credits")
 let elevenLine = elevenRow.groups[0].lines[0]
 check(elevenLine.cell.remaining == 3 && elevenLine.cell.level == .critical, "3% left reads like any other window")
-check(elevenLine.reset?.relative == "12d" && elevenLine.reset?.withinDay == false && elevenLine.reset?.minutes == 12 * 1440 + 150,
-      "weeks away: whole days (\(elevenLine.reset?.relative ?? "nil"))")
+check(elevenLine.reset?.relative == "12d 2h" && elevenLine.reset?.withinDay == false && elevenLine.reset?.minutes == 12 * 1440 + 150,
+      "weeks away: days and hours (\(elevenLine.reset?.relative ?? "nil"))")
 check(elevenLine.reset?.clock.contains(":") == false, "and a date in place of a weekday (\(elevenLine.reset?.clock ?? "nil"))")
 check(elevenRow.credit?.codex?.balance == 3000 && elevenRow.creditPeriod == CreditPeriod(allowance: 100000, voices: 3, voiceLimit: 30, overage: nil, currency: nil) && elevenRow.hasNoResetCredits, "3,000 of 100,000, no resets")
 check(elevenRow.headroom == nil && elevenRow.fiveHour.remaining == nil && elevenRow.weekly.remaining == nil, "nothing to rank it by")

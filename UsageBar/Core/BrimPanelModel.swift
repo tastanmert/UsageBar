@@ -627,8 +627,7 @@ struct BrimPanelModel: Equatable {
                 guard let window = Window(cadence: limit.cadence) else { return nil }
                 var resets = reset(limit.resetsAt)
                 if case .credits = window, let date = limit.resetsAt {
-                    // Weeks away: whole days, and the date in place of a weekday.
-                    resets?.relative = format.span(until: date, now: now)
+                    // Weeks away: the date in place of a weekday.
                     resets?.clock = format.day(date)
                 }
                 return GroupLine(window: window, cell: cell(limit.remaining, format: format), reset: resets)

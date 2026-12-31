@@ -40,6 +40,22 @@ let nextYear = ClaudeUsageTextMapper.parseReset(
 check("late-December read of a Jan 2 reset lands in the new year",
       nextYear == date(2027, 1, 2, 4, 0))
 
+// A reset in another year is printed with that year (live output, 2026-12-31). Dropping it left
+// every Claude row without a countdown while the percentages kept updating.
+let turnOfYear = ClaudeUsageTextMapper.map(
+    text: """
+    Current session: 12% used · 1h 8m of 5h · resets Jan 1, 2027 at 12:30am (Asia/Taipei)
+    Current week (all models): 17% used · day 1 of 7 · resets Jan 6, 2027 at 11pm (Asia/Taipei)
+    Current week (Fable): 7% used · resets Jan 6, 2027 at 11pm (Asia/Taipei)
+    """,
+    now: date(2026, 12, 31, 20, 38))
+check("resets that spell out next year are read on all three rows",
+      turnOfYear.map(\.resetsAt) == [date(2027, 1, 1, 0, 30), date(2027, 1, 6, 23, 0), date(2027, 1, 6, 23, 0)])
+
+let statedPast = ClaudeUsageTextMapper.parseReset(
+    "Dec 31, 2026 at 11pm (Asia/Taipei)", now: date(2027, 1, 1, 0, 30))
+check("a stated past year stays in the past", statedPast == date(2026, 12, 31, 23, 0))
+
 // End to end through the mapper: the metric carries the parsed reset.
 let metrics = ClaudeUsageTextMapper.map(
     text: "Current session: 5% used · resets Jul 19 at 3am (Asia/Taipei)",
