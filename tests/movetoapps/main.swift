@@ -75,7 +75,7 @@ for (i, (s, expected)) in tableB.enumerated() {
 // MARK: - C: launch flags
 
 func launch(devOrDemo: Bool, _ values: [String: String]) -> MoveToApplicationsLaunch {
-    let name = "movetoapps.\(UUID().uuidString)"
+    let name = scratchSuite("movetoapps")
     let defaults = UserDefaults(suiteName: name)!
     defer { defaults.removePersistentDomain(forName: name) }
     for (k, v) in values { defaults.set(v, forKey: k) }

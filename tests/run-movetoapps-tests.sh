@@ -5,6 +5,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)/run
-swiftc -target "$(uname -m)-apple-macos14.0" -o "$out" tests/movetoapps/main.swift \
+swiftc -target "$(uname -m)-apple-macos14.0" -o "$out" tests/movetoapps/main.swift tests/shared/scratchsuite.swift \
   UsageBar/Core/InstallLocation.swift UsageBar/Core/AppMover.swift UsageBar/Core/CaptureLaunch.swift
 "$out"

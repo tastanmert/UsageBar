@@ -885,36 +885,36 @@
         }
       }
     },
-    "1 min": {
+    "30 min": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 分鐘"
+            "value": "30 分鐘"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 分钟"
+            "value": "30 分钟"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 分"
+            "value": "30 分"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "1분"
+            "value": "30분"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 dk"
+            "value": "30 dk"
           }
         }
       }
@@ -23001,74 +23001,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yapay zeka kredisi"
-          }
-        }
-      }
-    },
-    "Voices": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "語音"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语音"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ボイス"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "음성"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ses"
-          }
-        }
-      }
-    },
-    "Custom voice slots in use": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已使用的自訂語音欄位"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已使用的自定义语音位"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用中のカスタムボイス枠"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "사용 중인 사용자 지정 음성 슬롯"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kullanılan özel ses yuvası"
           }
         }
       }

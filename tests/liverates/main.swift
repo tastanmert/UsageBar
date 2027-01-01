@@ -123,48 +123,18 @@ neverLoaded.refreshedAt = probed.refreshedAt  // older than the fact: only the m
 check("B9f an account that never loaded has no numbers to lay over and stays as it was",
       ProbeCadence.overlay(neverLoaded, fact: fresh, now: now) == neverLoaded)
 
-// MARK: - Cadence with the status-line channel
-
-func previousRow(readAgo: TimeInterval) -> AccountUsage {
-    var row = probed; row.refreshedAt = now.addingTimeInterval(-readAgo); return row
-}
-func due(live: Bool = false, _ fact: LiveRateFact?, readAgo: TimeInterval) -> Bool {
-    ProbeCadence.isDue(userInitiated: false, live: live, fact: fact, previous: previousRow(readAgo: readAgo),
-                       now: now)
-}
-let calm = LiveRateFact(accountID: id, observedAt: now.addingTimeInterval(-5), changedAt: now,
-                        fiveHour: window(40, 3600), sevenDay: window(50, 86400), flagshipAt: nil)
-check("B10 a rendering account off the flagship and clear of the wall waits 5 minutes",
-      !due(live: true, calm, readAgo: 2 * 60) && due(live: true, calm, readAgo: 5 * 60))
-var nearWall = calm; nearWall.fiveHour = window(92, 3600)
-check("B11 a window at 90% or more reads every 2 minutes, not every tick",
-      due(nearWall, readAgo: 2 * 60) && !due(nearWall, readAgo: 60))
-var onFlagship = calm; onFlagship.flagshipAt = now.addingTimeInterval(-60)
-var probedHigh = previousRow(readAgo: 2 * 60); probedHigh.metrics[0].usedPercent = 99
-check("B11b the last probe at 90% or more reads every 2 minutes though the fact repeats a lower header",
-      ProbeCadence.isDue(userInitiated: false, live: true, fact: calm, previous: probedHigh, now: now))
-check("B12 a session on the flagship model in the last 3 minutes reads every 2 minutes",
-      due(onFlagship, readAgo: 2 * 60) && !due(onFlagship, readAgo: 60))
-var quiet = calm; quiet.observedAt = now.addingTimeInterval(-10 * 60)
-check("B13 a fact nobody has rendered for 10 minutes falls back: idle waits, live reads",
-      !due(quiet, readAgo: 5 * 60) && due(live: true, quiet, readAgo: 5 * 60))
-check("B13b a manual refresh reads a calm rendering account",
-      ProbeCadence.isDue(userInitiated: true, live: true, fact: calm, previous: previousRow(readAgo: 1), now: now))
-
 // MARK: - Wiring (read as text)
 
 func source(_ path: String) -> String { (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
 let statusline = source("UsageBarCLI/Statusline.swift")
 let project = source("project.yml")
 let store = source("UsageBar/Stores/UsageStore.swift")
-let cadence = source("UsageBar/Core/ProbeCadence.swift")
 check("B14 the status line records the fact and the app target compiles LiveRates.swift",
       statusline.contains("recordLiveRateFact(mergeLiveRateFact(")
           && statusline.contains("parseLiveRateWindows(sessionJSON)")
           && project.contains("      - path: UsageBarCLI/LiveRates.swift"))
-check("B14b the store lays facts over Claude rows and the round passes them to isDue",
-      store.contains("ProbeCadence.overlay($0, fact: readLiveRateFact(accountID: $0.id)")
-          && cadence.contains("fact: cooling ? nil : facts[$0.id]"))
+check("B14b the store lays facts over Claude rows",
+      store.contains("ProbeCadence.overlay($0, fact: readLiveRateFact(accountID: $0.id)"))
 
 print(failed == 0 ? "ALL \(passed) PASS" : "\(failed) FAILED")
 exit(failed == 0 ? 0 : 1)

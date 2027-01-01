@@ -246,9 +246,6 @@ struct CodexCredit: Codable, Hashable, Sendable {
 struct CreditPeriod: Codable, Hashable, Sendable {
     /// What the balance started the period at.
     var allowance: Double?
-    /// Custom voices kept, of how many the plan has room for: both or neither.
-    var voices: Int?
-    var voiceLimit: Int?
     /// What usage past the allowance has cost this period, above zero, in `currency`.
     var overage: Double?
     var currency: String?

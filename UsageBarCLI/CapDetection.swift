@@ -105,10 +105,9 @@ let capStayEvidenceNote = "waiting for a fresh reading before deciding whether t
 /// How long a cap on a hand-pinned session waits for a reading taken after it, before giving up on
 /// staying and handing the session on.
 ///
-/// Two of the app's default refresh cycles (`refreshIntervalMinutes`, one minute). One is not
-/// enough: a refresh landing moments BEFORE the cap consumes the cycle the cap falls in, so the
-/// first reading that can answer is the one after that. Beyond two, the wait stops being a bonus
-/// and starts being the capped session sitting still while a sibling has room.
+/// One cycle of the app's shortest and default refresh interval (`refreshIntervalMinutes`, two
+/// minutes). Beyond two minutes, the wait stops being a bonus and starts being the capped session
+/// sitting still while a sibling has room.
 ///
 /// The wait can only ever be a bonus, which is what makes a fixed number safe on a fleet whose
 /// refresh interval the user can raise: when it expires, this does exactly what the code did before

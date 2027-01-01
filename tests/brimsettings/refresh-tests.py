@@ -21,7 +21,7 @@ def block(source, marker):
 settings = Path('UsageBar/Stores/SettingsStore.swift').read_text()
 usage = Path('UsageBar/Stores/UsageStore.swift').read_text()
 load = next(line.strip() for line in settings.splitlines()
-            if 'refreshIntervalMinutes = [1, 2, 5, 15]' in line)
+            if 'refreshIntervalMinutes = [2, 5, 15, 30]' in line)
 source = '''import Foundation
 final class UserDefaults {
     static let standard = UserDefaults()
@@ -46,7 +46,7 @@ enum DispatchSource {
     static func makeTimerSource(queue: Queue) -> FakeTimer { FakeTimer() }
 }
 final class SettingsStore {
-    static let shared = SettingsStore(1)
+    static let shared = SettingsStore(2)
 ''' + block(settings, 'var refreshIntervalMinutes: Int {') + '''
     init(_ interval: Int) { ''' + load + ''' }
 }
@@ -54,21 +54,25 @@ final class UsageStore {
     static let shared = UsageStore()
     var timer: FakeTimer?
     var mainTimerNextFire: Date?
+    var republished = 0
+    func republishSnapshot() { republished += 1 }
     func refresh(userInitiated: Bool, trigger: Trigger) async { fatalError("unexpected transport") }
     enum Trigger { case timer }
-''' + block(usage, 'func rescheduleRefresh() {') + '\n' + block(usage, 'private func scheduleTimer() {') + '''
+''' + block(usage, 'var refreshInterval: TimeInterval {') + '\n' + block(usage, 'func rescheduleRefresh() {') + '\n' + block(usage, 'private func scheduleTimer() {') + '''
 }
 func expect(_ value: Bool, _ message: String) {
     guard value else { fatalError(message) }
 }
-for invalid in [-1, 0, 3, 30, 60] {
-    expect(SettingsStore(invalid).refreshIntervalMinutes == 1, "invalid interval fallback")
+for invalid in [-1, 0, 1, 3, 60] {
+    expect(SettingsStore(invalid).refreshIntervalMinutes == 2, "invalid interval fallback")
 }
-for minutes in [1, 2, 5, 15] {
+for minutes in [2, 5, 15, 30] {
     expect(SettingsStore(minutes).refreshIntervalMinutes == minutes, "valid saved selection")
     let old = UsageStore.shared.timer
+    let beforeRepublish = UsageStore.shared.republished
     SettingsStore.shared.refreshIntervalMinutes = minutes
     expect(UserDefaults.standard.values["refreshIntervalMinutes"] == minutes, "selection persisted")
+    expect(UsageStore.shared.republished == beforeRepublish + 1, "snapshot republished on interval change")
     let timer = UsageStore.shared.timer!
     expect(timer.interval == Double(minutes * 60), "real minutes, no hidden multiplier")
     expect(timer.deadline == 1000 + Double(minutes * 60), "new deadline on fake clock")

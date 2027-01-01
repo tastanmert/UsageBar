@@ -50,7 +50,7 @@ func L(_ value: String) -> String { value }
         guard FileManager.default.homeDirectoryForCurrentUser.path == ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] else {
             fatalError("test home is not isolated")
         }
-        let suiteName = "host-health-alert-tests-" + UUID().uuidString
+        let suiteName = scratchSuite("host-health-alert")
         let isolated = UserDefaults(suiteName: suiteName)!
         defer { isolated.removePersistentDomain(forName: suiteName) }
         precondition(HostHealthLogic.alertsEnabled(isolated), "fresh installs keep existing alerts")

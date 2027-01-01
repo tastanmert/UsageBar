@@ -397,7 +397,7 @@ func statusReport(_ snapshot: Snapshot, policies: [String: LaunchPolicy],
     }
     return StatusReport(
         generatedAt: snapshot.generatedAt,
-        stale: now.timeIntervalSince(snapshot.generatedAt) > snapshotMaxAge,
+        stale: now.timeIntervalSince(snapshot.generatedAt) > snapshot.maxAge,
         accounts: accounts,
         fleet: snapshot.fleet,
         fleetPools: snapshot.fleetPools,

@@ -30,7 +30,7 @@ private func feed(_ tracker: HostHealthTracker, _ readings: [HostHealthReading],
 func runCPUChecks() {
     // MARK: - One sample (#1 to #13)
 
-    let suite = "cpuchecks-\(UUID().uuidString)"
+    let suite = scratchSuite("cpuchecks")
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
     func over(_ r: HostHealthReading, _ limits: HostHealthLimits = .standard) -> Bool {

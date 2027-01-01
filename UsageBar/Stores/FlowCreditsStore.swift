@@ -2,17 +2,17 @@ import Foundation
 import Observation
 
 /// The Flow balance on the Gemini card. One, because there is one Gemini account per machine
-/// (GeminiProvider). Read rarely: Flow's balance moves only when the user makes something there.
+/// (GeminiProvider). Read automatically at the user's chosen refresh interval.
 @MainActor @Observable
 final class FlowCreditsStore {
     private(set) var state: FlowCredits.State = .notConnected {
         didSet { if state != oldValue { save() } }
     }
 
-    /// Between two automatic reads, and the floor for one the user asked for. A little under half
-    /// an hour, so the round that falls on it reads instead of the one after.
-    static let interval: TimeInterval = 30 * 60 - 15
+    /// Floor between two manual refreshes.
     static let userInterval: TimeInterval = 60
+    /// Minimum pause after Google asks to throttle, even when Retry-After is shorter.
+    static let minimumThrottleHold: TimeInterval = 30 * 60
     /// How long Google is left alone after asking for a pause without naming a time.
     static let throttleHold: TimeInterval = 60 * 60
     /// A saved balance older than this is not shown at launch.
@@ -74,18 +74,24 @@ final class FlowCreditsStore {
         }
     }
 
-    func refresh(userInitiated: Bool = false) async {
+    func refresh(userInitiated: Bool = false, interval: TimeInterval) async {
         guard FlowCreditsFetch.isConnected(defaults), reading == nil else { return }
         let now = clock()
         if let heldUntil, now < heldUntil { return }
-        if let lastAttempt, now.timeIntervalSince(lastAttempt) < (userInitiated ? Self.userInterval : Self.interval) { return }
+        // Three quarters: rounds end at uneven times after their tick, and a failed provider's retry
+        // round (60 seconds later) must not read Flow as well.
+        let minAge = userInitiated ? Self.userInterval : interval * 3 / 4
+        if let lastAttempt {
+            let age = now.timeIntervalSince(lastAttempt)
+            if age >= 0, age < minAge { return }
+        }
         await read(now: now)
     }
 
     private func read(now: Date) async {
         lastAttempt = now
         let started = generation
-        // A session already known to be over is not worth a page load every half hour.
+        // A session already known to be over is not worth a page load on every round.
         let mayRenew = state != .needsReconnect
         let task = Task { [fetch] in await fetch(mayRenew) }
         reading = task
@@ -93,7 +99,7 @@ final class FlowCreditsStore {
         if reading == task { reading = nil }
         guard started == generation else { return }
         if case .throttled(let seconds) = outcome {
-            heldUntil = clock().addingTimeInterval(max(seconds ?? Self.throttleHold, Self.interval))
+            heldUntil = clock().addingTimeInterval(max(seconds ?? Self.throttleHold, Self.minimumThrottleHold))
         }
         state = FlowCredits.next(state, outcome, now: clock())
     }

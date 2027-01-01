@@ -154,7 +154,7 @@ expect(await FlowCreditsFetch.isSignedIn(jar: Jar(), transport: Wire([signedOutP
 // MARK: store
 @MainActor final class World {
     let defaults: UserDefaults
-    let name = "flowcredits-tests-\(UUID().uuidString)"
+    let name = scratchSuite("flowcredits")
     var now = Date(timeIntervalSince1970: 1_766_700_000)
     var cleared = 0
     var clears = true
@@ -186,42 +186,55 @@ expect(await FlowCreditsFetch.isSignedIn(jar: Jar(), transport: Wire([signedOutP
 
 let world = World()
 let store = world.store()
-await store.refresh(userInitiated: true)
+await store.refresh(userInitiated: true, interval: 2 * 60)
 expect(world.calls.value == 0 && store.state == .notConnected, "off until connected")
 await world.connect(store)
 expect(shown(store) == 900 && world.calls.value == 1, "connecting reads at once")
+world.now += 65
+await store.refresh(interval: 2 * 60)
+expect(world.calls.value == 1, "a retry round a minute later does not read it")
+world.now += 45
+await store.refresh(interval: 2 * 60)
+expect(world.calls.value == 2, "the next two-minute round does, even ten seconds early")
+world.now += 20 * 60
+await store.refresh(interval: 30 * 60)
+expect(world.calls.value == 2, "not again inside the 30-minute interval")
+await store.refresh(userInitiated: true, interval: 30 * 60)
+expect(world.calls.value == 3, "unless asked")
+await store.refresh(userInitiated: true, interval: 30 * 60)
+expect(world.calls.value == 3, "and not twice in a minute")
 world.now += 29 * 60
-await store.refresh()
-expect(world.calls.value == 1, "not again inside half an hour")
-await store.refresh(userInitiated: true)
-expect(world.calls.value == 2, "unless asked")
-await store.refresh(userInitiated: true)
-expect(world.calls.value == 2, "and not twice in a minute")
-world.now += 31 * 60
 world.outcome = .failed
-await store.refresh()
+await store.refresh(interval: 30 * 60)
 if case .ready(let reading, _, let stale) = store.state { expect(reading.credits == 900 && stale, "a failure keeps the balance, stale") }
 else { expect(false, "a failure keeps the balance, stale") }
 expect(shown(world.store()) == 900, "the balance survives a relaunch")
+world.outcome = .throttled(seconds: 60)
+world.now += 29 * 60
+await store.refresh(interval: 2 * 60)
+let shortHeld = world.calls.value
+world.now += 29 * 60
+await store.refresh(userInitiated: true, interval: 2 * 60)
+expect(world.calls.value == shortHeld, "short throttle still holds for at least 30 minutes")
+world.now += 2 * 60
 world.outcome = .throttled(seconds: nil)
-world.now += 31 * 60
-await store.refresh()
+await store.refresh(interval: 2 * 60)
 let held = world.calls.value
 world.now += 59 * 60
-await store.refresh(userInitiated: true)
+await store.refresh(userInitiated: true, interval: 2 * 60)
 expect(world.calls.value == held, "Google's pause holds a manual refresh too")
 world.now += 2 * 60
 world.outcome = .needsReconnect
-await store.refresh()
+await store.refresh(interval: 30 * 60)
 expect(store.state == .needsReconnect && world.lastMayRenew.value == 1, "an expired session asks for a sign-in")
-world.now += 31 * 60
-await store.refresh()
+world.now += 29 * 60
+await store.refresh(interval: 30 * 60)
 expect(world.lastMayRenew.value == 0, "and is not renewed over and over")
 expect(world.store().state == .unavailable, "an expired session leaves no old balance behind")
 
 world.outcome = .read(.init(credits: 5, email: nil))
 await world.connect(store)
-world.now += 31 * 60
+world.now += 29 * 60
 world.events = []
 world.during = { @MainActor in
     // Disconnect, then Connect at once, while the read is still out.
@@ -230,15 +243,15 @@ world.during = { @MainActor in
     try? await Task.sleep(for: .milliseconds(80))
     world.events.append(Task.isCancelled ? "read cancelled" : "read ended")
 }
-await store.refresh()
+await store.refresh(interval: 30 * 60)
 try? await Task.sleep(for: .milliseconds(80))
 expect(store.state == .notConnected, "a read that ends after a disconnect does not bring the balance back")
 expect(world.events == ["read cancelled", "clear", "open"], "read ends, session deleted once, then the new sign-in: \(world.events)")
 expect(world.closed == 1, "a disconnect closes the sign-in window")
 world.during = nil
-world.now += 31 * 60
+world.now += 29 * 60
 let after = world.calls.value
-await store.refresh(userInitiated: true)
+await store.refresh(userInitiated: true, interval: 30 * 60)
 expect(world.calls.value == after, "nothing is sent after a disconnect")
 
 // A sign-in that never finished.

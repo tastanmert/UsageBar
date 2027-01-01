@@ -22,7 +22,7 @@ struct BrimSettingsBindings {
     var language: Binding<String>
     var displayMode: Binding<DisplayMode> = .constant(.remaining)
     var menuSelection: Binding<BrimMenuSelection> = .constant(.init())
-    var refreshIntervalMinutes: Binding<Int> = .constant(1)
+    var refreshIntervalMinutes: Binding<Int> = .constant(2)
 }
 
 struct BrimSettingsActions {
@@ -144,7 +144,7 @@ struct BrimGeneralPane: View {
             BrimHotKeyRow()
             BrimSettingsDivider()
             BrimSettingsRow(title: L("Refresh frequency")) {
-                BrimSegmented(options: [(1, L("1 min")), (2, L("2 min")), (5, L("5 min")), (15, L("15 min"))],
+                BrimSegmented(options: [(2, L("2 min")), (5, L("5 min")), (15, L("15 min")), (30, L("30 min"))],
                               selection: bindings.refreshIntervalMinutes)
             }
         }

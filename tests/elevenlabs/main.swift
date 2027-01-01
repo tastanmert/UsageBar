@@ -23,9 +23,9 @@ expect(abs(metric.remainingPercent - 82.769) < 0.001 && metric.severity == .norm
 let over = parsed(#"{"tier":"pro","character_count":120000,"character_limit":100000}"#)!
 expect(over.left == -20000 && ElevenLabsUsage.metric(over).remainingPercent == 0, "past the allowance the line is empty and the balance keeps how far")
 let extras = parsed(#"{"character_count":5,"character_limit":10,"voice_slots_used":3,"voice_limit":30,"current_overage":{"amount":"4.50","currency":"usd"}}"#)!
-expect(extras.period == CreditPeriod(allowance: 10, voices: 3, voiceLimit: 30, overage: 4.5, currency: "USD"), "voices and what extra usage cost")
-expect(parsed(#"{"character_count":5,"voice_slots_used":0,"voice_limit":3,"current_overage":{"amount":"0","currency":"usd"}}"#)?.period == CreditPeriod(voices: 0, voiceLimit: 3), "no extra usage is no line")
-for odd in [#""voice_slots_used":3"#, #""voice_limit":30"#, #""voice_slots_used":-1,"voice_limit":3"#, #""voice_slots_used":1e300,"voice_limit":3"#, #""voice_slots_used":0,"voice_limit":0"#, #""current_overage":{"amount":"nan","currency":"usd"}"#, #""current_overage":{"amount":"5","currency":"<b>"}"#, #""current_overage":{"amount":5}"#, #""current_overage":null,"voice_limit":null"#] {
+expect(extras.period == CreditPeriod(allowance: 10, overage: 4.5, currency: "USD"), "what extra usage cost, and no voice slots")
+expect(parsed(#"{"character_count":5,"current_overage":{"amount":"0","currency":"usd"}}"#)?.period == CreditPeriod(), "no extra usage is no line")
+for odd in [#""current_overage":{"amount":"nan","currency":"usd"}"#, #""current_overage":{"amount":"5","currency":"<b>"}"#, #""current_overage":{"amount":5}"#, #""current_overage":null"#] {
     expect(parsed(#"{"character_count":5,\#(odd)}"#)?.period == CreditPeriod(), "nothing made up: \(odd)")
 }
 expect(ElevenLabsUsage.metric(over).severity == .critical, "and it is spent")

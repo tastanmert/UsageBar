@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 swiftc UsageBar/Core/BrandPaths.swift -parse-as-library -o "$work/run" \
-  tests/hosthealthnotifications/main.swift UsageBar/Core/HostHealthMonitor.swift \
+  tests/hosthealthnotifications/main.swift tests/shared/scratchsuite.swift UsageBar/Core/HostHealthMonitor.swift \
   UsageBar/Core/HostHealthLogic.swift UsageBar/Core/HostHealthCPU.swift UsageBar/Core/HostHealthNaming.swift \
   UsageBar/Core/HostHealthSessions.swift UsageBar/Core/KeystrokeText.swift \
   UsageBar/Core/HostLoadHistory.swift UsageBar/Core/HostLoadHistoryWriter.swift UsageBar/Core/BuildVariant.swift

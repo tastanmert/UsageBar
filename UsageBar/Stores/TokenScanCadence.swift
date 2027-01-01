@@ -7,9 +7,9 @@ import Foundation
 /// morning schedule and the limit-reset records do: as often as that poll, and never more often
 /// than `maxAge`.
 ///
-/// A minute under the slowest poll Settings offers (15 minutes). Due at exactly 15 minutes, a
-/// 15-minute poll would find the last scan 14m59s old on every other tick to timer jitter, and the
-/// file would go 30 minutes between updates.
+/// A minute under the 15-minute poll option, so a 15-minute poll does not find the last scan
+/// 14m59s old on every other tick to timer jitter. On the slowest poll Settings offers (30
+/// minutes), the scan then runs on each such poll.
 enum TokenScanCadence {
     static let maxAge: TimeInterval = 14 * 60
 

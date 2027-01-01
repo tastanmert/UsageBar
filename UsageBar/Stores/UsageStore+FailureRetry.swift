@@ -16,7 +16,7 @@ extension UsageStore {
             retryDelay = 60   // healthy again - reset the ladder
             return
         }
-        let interval = TimeInterval(max(1, SettingsStore.shared.refreshIntervalMinutes) * 60)
+        let interval = refreshInterval
         let delay = soon ? FailureRetry.newAccountDelay : min(retryDelay, interval)
         if !soon { retryDelay = min(retryDelay * 2, interval) }  // one quick look, ladder unmoved
         let timer = DispatchSource.makeTimerSource(queue: .main)

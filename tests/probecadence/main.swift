@@ -16,72 +16,32 @@ func row(_ id: String = "claude:.claude3", readAgo: TimeInterval, resetsAt: Date
                         planName: nil, accountEmail: nil, metrics: [metric],
                         refreshedAt: now.addingTimeInterval(-readAgo))
 }
-func due(userInitiated: Bool = false, _ previous: AccountUsage?) -> Bool {
-    ProbeCadence.isDue(userInitiated: userInitiated, previous: previous, now: now)
-}
-/// The round's rule: a live supervisor, with or without a status-line fact.
-func dueLive(userInitiated: Bool = false, live: Bool = true, _ fact: LiveRateFact?,
-             _ previous: AccountUsage?) -> Bool {
-    ProbeCadence.isDue(userInitiated: userInitiated, live: live, fact: fact, previous: previous, now: now)
-}
-func fact(observedAgo: TimeInterval, fiveHour: Double = 40) -> LiveRateFact {
-    let at = now.addingTimeInterval(-observedAgo)
-    return LiveRateFact(accountID: "claude:.claude3", observedAt: at, changedAt: at,
-                        fiveHour: LiveRateWindow(usedPercent: fiveHour, resetsAt: now.addingTimeInterval(3600)),
-                        sevenDay: nil, flagshipAt: nil)
+func due(userInitiated: Bool = false, _ previous: AccountUsage?,
+         interval: TimeInterval = 15 * 60, tick: Bool = false) -> Bool {
+    ProbeCadence.isDue(userInitiated: userInitiated, previous: previous, now: now,
+                       minimumAge: ProbeCadence.minimumAge(interval: interval, tick: tick))
 }
 
 // MARK: - Cadence
 
-// A live account follows the 5-minute live cadence even with no status-line fact (B rows below).
-check("A1 a live account with no fact read 10 seconds ago is skipped, 5 minutes ago is read",
-      !dueLive(nil, row(readAgo: 10)) && dueLive(nil, row(readAgo: 5 * 60)))
-check("A2 an idle account read 5 minutes ago is skipped", !due(row(readAgo: 5 * 60)))
-check("A3 an idle account read 15 minutes ago is read", due(row(readAgo: 15 * 60)))
+check("A1 between ticks an account waits out the whole interval",
+      !due(row(readAgo: 14 * 60)) && due(row(readAgo: 15 * 60)))
+check("A2 the timer's round reads it whatever the interval, unless it was read moments ago",
+      due(row(readAgo: 30), interval: 30 * 60, tick: true) && !due(row(readAgo: 10), interval: 2 * 60, tick: true))
+check("A3b a refreshedAt in the future (clock set back) is due", due(row(readAgo: -60), interval: 30 * 60))
 check("A4 a window that reset since the last read brings the read forward",
-      due(row(readAgo: 5 * 60, resetsAt: now.addingTimeInterval(-60))))
+      due(row(readAgo: 5 * 60, resetsAt: now.addingTimeInterval(-60)), interval: 15 * 60))
 check("A5 a reset that had already passed at the last read does not",
-      !due(row(readAgo: 5 * 60, resetsAt: now.addingTimeInterval(-10 * 60))))
+      !due(row(readAgo: 5 * 60, resetsAt: now.addingTimeInterval(-10 * 60)), interval: 15 * 60))
 var failedRound = row(readAgo: 60); failedRound.lastRefreshFailed = true
 var staleRow = row(readAgo: 60); staleRow.isStale = true
 var errorRow = row(readAgo: 60); errorRow.error = "network down"
 var emptyRow = row(readAgo: 60); emptyRow.metrics = []
-check("A6 a failed, stale or errored last read is retried",
-      due(failedRound) && due(staleRow) && due(errorRow))
+check("A6 a failed, stale, errored or empty last read is retried",
+      due(failedRound) && due(staleRow) && due(errorRow) && due(emptyRow))
 check("A7 an account never read is read", due(nil))
-check("A8 a manual refresh reads an idle account read just now",
+check("A8 a manual refresh reads an account read just now",
       due(userInitiated: true, row(readAgo: 1)))
-
-// MARK: - Live accounts whose status line went quiet (fact older than 3 minutes, or none)
-
-let quiet = fact(observedAgo: 32 * 60)
-check("B1 a live account with a stale fact read 1 minute ago is skipped", !dueLive(quiet, row(readAgo: 60)))
-check("B2 a live account with a stale fact read 5 minutes ago is read", dueLive(quiet, row(readAgo: 5 * 60)))
-var highProbe = row(readAgo: 60); highProbe.metrics[0].usedPercent = 92
-var highProbe2 = row(readAgo: 2 * 60); highProbe2.metrics[0].usedPercent = 92
-check("B3 near a wall, by the last probe or by the stale fact, a live account reads every 2 minutes",
-      dueLive(quiet, highProbe2) && dueLive(fact(observedAgo: 32 * 60, fiveHour: 95), row(readAgo: 2 * 60))
-          && !dueLive(quiet, highProbe) && !dueLive(fact(observedAgo: 32 * 60, fiveHour: 95), row(readAgo: 60)))
-check("B3b a probe at 90% whose window has since reset is not a wall", {
-    var p = row(readAgo: 60, resetsAt: now.addingTimeInterval(-3600)); p.metrics[0].usedPercent = 92
-    return !dueLive(quiet, p)
-}())
-check("B4 a window that reset since the last read brings a live account's read forward",
-      dueLive(quiet, row(readAgo: 60, resetsAt: now.addingTimeInterval(-10))))
-check("B5 a live account with no fact read 1 minute ago is skipped", !dueLive(nil, row(readAgo: 60)))
-check("B6 a live account whose last read did not land is retried",
-      dueLive(quiet, nil) && dueLive(quiet, failedRound) && dueLive(quiet, staleRow)
-          && dueLive(quiet, errorRow) && dueLive(nil, emptyRow))
-check("B7 a manual refresh reads a live account with a stale fact read just now",
-      dueLive(userInitiated: true, quiet, row(readAgo: 1)) && dueLive(userInitiated: true, live: false, nil, row(readAgo: 1)))
-check("B8 an account with no live supervisor and a stale or no fact keeps the 15-minute idle cadence",
-      !dueLive(live: false, quiet, row(readAgo: 60)) && !dueLive(live: false, nil, row(readAgo: 60))
-          && dueLive(live: false, quiet, row(readAgo: 15 * 60)))
-let fresh = fact(observedAgo: 30)
-check("B9 a fresh fact keeps its own path: 5 minutes, sooner near a wall",
-      !dueLive(fresh, row(readAgo: 60)) && dueLive(fresh, row(readAgo: 5 * 60))
-          && dueLive(fact(observedAgo: 30, fiveHour: 95), row(readAgo: 2 * 60))
-          && !dueLive(live: false, fresh, row(readAgo: 60)))
 
 // MARK: - Live accounts
 
@@ -197,14 +157,14 @@ struct FakeProvider: UsageProvider {
         return row(account.id, readAgo: 0)
     }
 }
-// a: idle, read 5 minutes ago (not due). b: live, read 5 minutes ago (due). c: never read.
+// a: read 10 seconds ago (not due). b: live, read 2 minutes ago (due). c: never read.
 let roundAccounts = [account("a"), account("b"), account("c")]
-let roundPrevious = [row("a", readAgo: 5 * 60), row("b", readAgo: 5 * 60)]
+let roundPrevious = [row("a", readAgo: 10), row("b", readAgo: 2 * 60)]
 
 let serialProbe = Probe()
 let serialRows = await ProbeCadence.fetchRound(FakeProvider(probe: serialProbe), active: roundAccounts,
                                                previous: roundPrevious, serial: true,
-                                               userInitiated: false, live: ["b"], now: now)
+                                               userInitiated: false, interval: 2 * 60, tick: true, live: ["b"], now: now)
 let serialIDs = await serialProbe.ids, serialPeak = await serialProbe.peak
 check("A11 a Claude round reads only the due accounts, live first", serialIDs == ["b", "c"]
           && serialRows.map(\.id) == ["b", "c"])
@@ -213,16 +173,24 @@ check("A12 a Claude round runs one probe at a time", serialPeak == 1)
 let manualProbe = Probe()
 _ = await ProbeCadence.fetchRound(FakeProvider(probe: manualProbe), active: roundAccounts,
                                   previous: roundPrevious, serial: true,
-                                  userInitiated: true, live: ["b"], now: now)
+                                  userInitiated: true, interval: 2 * 60, tick: true, live: ["b"], now: now)
 let manualIDs = await manualProbe.ids
 check("A12b a manual Claude round reads every account", manualIDs.sorted() == ["a", "b", "c"])
 
+struct CodexProvider: UsageProvider {
+    let id = "codex", displayName = "Codex"
+    let probe: Probe
+    func discoverAccounts() -> [ProviderAccount] { [] }
+    func fetchUsage(for account: ProviderAccount, userInitiated: Bool) async -> AccountUsage {
+        await FakeProvider(probe: probe).fetchUsage(for: account, userInitiated: userInitiated)
+    }
+}
 let groupProbe = Probe()
-let groupRows = await ProbeCadence.fetchRound(FakeProvider(probe: groupProbe), active: roundAccounts,
+let groupRows = await ProbeCadence.fetchRound(CodexProvider(probe: groupProbe), active: roundAccounts,
                                               previous: roundPrevious, serial: false,
-                                              userInitiated: false, live: [], now: now)
+                                              userInitiated: false, interval: 30 * 60, tick: true, live: [], now: now)
 let groupPeak = await groupProbe.peak
-check("A12c other providers still fetch every account at once",
+check("A12c Codex still fetches every account at once in every round",
       groupRows.map(\.id).sorted() == ["a", "b", "c"] && groupPeak == 3)
 
 // MARK: - A slow account does not hold the ones behind it (B-1745)
@@ -249,7 +217,7 @@ func laneRound(_ delays: [String: Double], slowAfter: TimeInterval = 0.15) async
     let log = LaneLog(), start = Date()
     let rows = await ProbeCadence.fetchRound(LaneProvider(delays: delays, log: log),
                                              active: ["a", "b", "c", "d"].map(account), previous: [],
-                                             serial: true, userInitiated: true, live: [], now: now,
+                                             serial: true, userInitiated: true, interval: 2 * 60, tick: true, live: [], now: now,
                                              slowAfter: slowAfter)
     return (log, rows, start)
 }
@@ -261,7 +229,7 @@ check("L1 with no slow account one probe runs at a time, in order",
           && calmEvents == ["start a", "end a", "start b", "end b", "start c", "end c", "start d", "end d"])
 let defaultStart = Date()
 _ = await ProbeCadence.fetchRound(LaneProvider(delays: [:], log: LaneLog()), active: ["a", "b"].map(account),
-                                  previous: [], serial: true, userInitiated: true, live: [], now: now)
+                                  previous: [], serial: true, userInitiated: true, interval: 2 * 60, tick: true, live: [], now: now)
 check("L1 the slow timers of probes that came back in time do not hold the round open",
       Date().timeIntervalSince(defaultStart) < 2 && Date().timeIntervalSince(calmStart) < 3)
 
@@ -341,7 +309,7 @@ let fast = TimedProvider(id: "codex", delay: 50_000_000, timeline: timeline)
 let both = await ProbeCadence.fetchRounds(
     [.init(provider: slow, active: [account("s1"), account("s2")], serial: true),
      .init(provider: fast, active: [account("f1"), account("f2")], serial: false)],
-    previous: [], userInitiated: true, live: [], now: now,
+    previous: [], userInitiated: true, interval: 2 * 60, tick: true, live: [], now: now,
     onResult: { await timeline.landed($0.id) })
 let events = await timeline.events, peaks = await timeline.peak
 let firstFastLand = events.firstIndex { $0 == "land f1" || $0 == "land f2" } ?? .max
@@ -405,13 +373,13 @@ check("H4 a hold on one account leaves the others alone", !hold.holds("c", now: 
 let heldProbe = Probe()
 _ = await ProbeCadence.fetchRound(FakeProvider(probe: heldProbe), active: roundAccounts,
                                   previous: roundPrevious, serial: true, userInitiated: false,
-                                  live: ["b"], hold: hold, now: now)
+                                  interval: 2 * 60, tick: true, live: ["b"], hold: hold, now: now)
 let heldIDs = await heldProbe.ids
 check("H5 a background round skips a held account, even a live one", heldIDs == ["c"])
 let heldManualProbe = Probe()
 _ = await ProbeCadence.fetchRound(FakeProvider(probe: heldManualProbe), active: roundAccounts,
                                   previous: roundPrevious, serial: true, userInitiated: true,
-                                  live: ["b"], hold: hold, now: now)
+                                  interval: 2 * 60, tick: true, live: ["b"], hold: hold, now: now)
 let heldManualIDs = await heldManualProbe.ids
 check("H6 a manual refresh still reads an account held without a server wait", heldManualIDs.sorted() == ["a", "b", "c"])
 
@@ -423,13 +391,13 @@ check("H8 a server-stated 429 wait holds for that wait plus the margin",
 let firmManualProbe = Probe()
 _ = await ProbeCadence.fetchRound(FakeProvider(probe: firmManualProbe), active: roundAccounts,
                                   previous: roundPrevious, serial: true, userInitiated: true,
-                                  live: ["b"], hold: firm, now: now)
+                                  interval: 2 * 60, tick: true, live: ["b"], hold: firm, now: now)
 let firmManualIDs = await firmManualProbe.ids
 check("H9 a manual refresh leaves an account inside a server-stated wait alone", firmManualIDs.sorted() == ["a", "c"])
 check("H10 the card learns when the server-stated wait ends",
       firm.firmUntil("b", now: now) == now.addingTimeInterval(1184 + ProbeCadence.UsageReadHold.margin)
           && hold.firmUntil("b", now: now) == nil)
-let suite = "probecadence-holds-\(UUID().uuidString)"
+let suite = scratchSuite("probecadence-holds")
 let holdStore = UserDefaults(suiteName: suite)!
 ProbeCadence.UsageReadHold(defaults: holdStore).refused("b", now: Date(), serverWait: 600)
 check("H11 a server-stated wait survives an app restart",
@@ -445,17 +413,36 @@ check("H13 after the window the account cools down for an hour, then is free",
       !cool.cooling("b", now: now) && cool.cooling("b", now: windowEnd)
           && cool.cooling("b", now: windowEnd.addingTimeInterval(59 * 60))
           && !cool.cooling("b", now: windowEnd.addingTimeInterval(60 * 60)))
-let coolProbe = Probe()
-var coolPrevious = roundPrevious
-for i in coolPrevious.indices { coolPrevious[i].refreshedAt = windowEnd.addingTimeInterval(-6 * 60) }
-_ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe), active: roundAccounts,
-                                  previous: coolPrevious, serial: true, userInitiated: false,
-                                  live: ["b", "c"], hold: cool, now: windowEnd)
-let coolIDs = await coolProbe.ids
-check("H14 a cooling live account keeps the idle pace while another live one is read", coolIDs == ["c"])
-// MARK: - Providers on their own interval (Gemini, ElevenLabs)
+let coolProbe2 = Probe()
+var coolPrev13 = [row("b", readAgo: 0)]
+coolPrev13[0].refreshedAt = windowEnd.addingTimeInterval(-13 * 60)
+_ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe2), active: [account("b"), account("c")],
+                                  previous: coolPrev13, serial: true, userInitiated: false,
+                                  interval: 2 * 60, tick: true, live: ["b", "c"], hold: cool, now: windowEnd)
+let coolAt13 = await coolProbe2.ids
+let coolProbe15 = Probe()
+var coolPrev15 = [row("b", readAgo: 0)]
+coolPrev15[0].refreshedAt = windowEnd.addingTimeInterval(-15 * 60)
+_ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe15), active: [account("b")],
+                                  previous: coolPrev15, serial: true, userInitiated: false,
+                                  interval: 2 * 60, tick: true, live: ["b"], hold: cool, now: windowEnd)
+let coolAt15 = await coolProbe15.ids
+let coolProbe30Skip = Probe()
+_ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe30Skip), active: [account("b")],
+                                  previous: coolPrev13, serial: true, userInitiated: false,
+                                  interval: 30 * 60, tick: true, live: ["b"], hold: cool, now: windowEnd)
+let coolAt30Skip = await coolProbe30Skip.ids
+let coolProbe30Read = Probe()
+_ = await ProbeCadence.fetchRound(FakeProvider(probe: coolProbe30Read), active: [account("b")],
+                                  previous: coolPrev15, serial: true, userInitiated: false,
+                                  interval: 30 * 60, tick: true, live: ["b"], hold: cool, now: windowEnd)
+let coolAt30Read = await coolProbe30Read.ids
+check("H14 a cooling account is read about every 15 min at most, whatever the interval",
+      coolAt13 == ["c"] && coolAt15 == ["b"] && coolAt30Skip.isEmpty && coolAt30Read == ["b"])
 
-struct PacedProvider: UsageProvider {
+// MARK: - Single cadence across all intervals and providers
+
+struct NamedProvider: UsageProvider {
     let id: String
     let probe: Probe
     var displayName: String { id }
@@ -464,27 +451,42 @@ struct PacedProvider: UsageProvider {
         await FakeProvider(probe: probe).fetchUsage(for: account, userInitiated: userInitiated)
     }
 }
-/// The accounts one round reads: "a" last read `readAgo` seconds back, "b" never.
-func pacedReads(_ provider: String, readAgo: TimeInterval, manual: Bool = false, failed: Bool = false) async -> [String] {
+func providerReads(_ provider: String, readAgo: TimeInterval, interval: TimeInterval,
+                   tick: Bool = false, manual: Bool = false, failed: Bool = false) async -> [String] {
     let probe = Probe()
     var previous = row("a", readAgo: readAgo)
+    previous.providerID = provider
     previous.lastRefreshFailed = failed
-    _ = await ProbeCadence.fetchRound(PacedProvider(id: provider, probe: probe), active: ["a", "b"].map(account),
-                                      previous: [previous], serial: false, userInitiated: manual, live: [], now: now)
+    let active = [ProviderAccount(id: "a", providerID: provider, label: "a", locator: [:]),
+                  ProviderAccount(id: "b", providerID: provider, label: "b", locator: [:])]
+    _ = await ProbeCadence.fetchRound(NamedProvider(id: provider, probe: probe), active: active,
+                                      previous: [previous], serial: provider == "claude",
+                                      userInitiated: manual, interval: interval, tick: tick, live: [], now: now)
     return await probe.ids.sorted()
 }
-let minuteOld = await pacedReads("gemini", readAgo: 60), fifthRound = await pacedReads("gemini", readAgo: 286)
-check("P1 Gemini is read on the fifth one-minute round, not on each", minuteOld == ["b"] && fifthRound == ["a", "b"])
-let clicked = await pacedReads("gemini", readAgo: 60, manual: true), retried = await pacedReads("gemini", readAgo: 60, failed: true)
-check("P2 a click reads it at once, and a read that failed is tried again", clicked == ["a", "b"] && retried == ["a", "b"])
-let eleven = await pacedReads("elevenlabs", readAgo: 60), codex = await pacedReads("codex", readAgo: 60)
-check("P3 ElevenLabs keeps the same pace and Codex is still read every round", eleven == ["b"] && codex == ["a", "b"])
-ProbeCadence.liftPace("gemini", now: now)
-let switching = await pacedReads("gemini", readAgo: 60), unswitched = await pacedReads("elevenlabs", readAgo: 60)
-ProbeCadence.liftPace("gemini", now: now.addingTimeInterval(-7 * 60))
-let settled = await pacedReads("gemini", readAgo: 60)
-check("P4 after a sign-in was started Gemini is read every round for a few minutes",
-      switching == ["a", "b"] && unswitched == ["b"] && settled == ["b"])
+// Every provider reads on the next tick, even when the last read took 90 seconds to finish.
+var allIntervalsRead = true
+for minutes in [2, 5, 15, 30] {
+    let interval = TimeInterval(minutes * 60)
+    let readAgo = interval - 90
+    for provider in ["claude", "codex", "gemini", "elevenlabs"] {
+        let ids = await providerReads(provider, readAgo: readAgo, interval: interval, tick: true)
+        if ids != ["a", "b"] { allIntervalsRead = false }
+    }
+}
+check("P1 every provider reads on the next tick across 2, 5, 15 and 30 min intervals", allIntervalsRead)
+
+// Retry round 62 s after a read: skips Claude/Gemini/ElevenLabs, reads Codex and any failed one.
+var retrySkips = true
+for provider in ["claude", "gemini", "elevenlabs"] {
+    let ok = await providerReads(provider, readAgo: 62, interval: 2 * 60)
+    let retried = await providerReads(provider, readAgo: 62, interval: 2 * 60, failed: true)
+    let clicked = await providerReads(provider, readAgo: 62, interval: 2 * 60, manual: true)
+    if ok != ["b"] || retried != ["a", "b"] || clicked != ["a", "b"] { retrySkips = false }
+}
+let codexAt30s = await providerReads("codex", readAgo: 30, interval: 30 * 60)
+check("P2 a retry round a minute after a read skips Claude/Gemini/ElevenLabs but reads failed, manual and Codex",
+      retrySkips && codexAt30s == ["a", "b"])
 
 UserDefaults.standard.removePersistentDomain(forName: suite)
 check("C1 the first click forces a full read", ProbeCadence.clickForcesRead(lastForced: nil, now: now))

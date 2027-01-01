@@ -495,7 +495,7 @@ enum DemoUsage {
     /// An ElevenLabs account read through ElevenLabsUsage itself, from a documented answer.
     static func elevenLabs(now: Date) -> AccountUsage {
         let report = """
-        {"tier": "creator", "character_count": 41250, "character_limit": 121000, "status": "active", "voice_slots_used": 6, "voice_limit": 30,
+        {"tier": "creator", "character_count": 41250, "character_limit": 121000, "status": "active",
          "character_refresh_period": "monthly_period", "next_character_count_reset_unix": \(Int(now.timeIntervalSince1970) + 12 * 86_400 + 9_000)}
         """
         let reading = ElevenLabsUsage.parse(Data(report.utf8))

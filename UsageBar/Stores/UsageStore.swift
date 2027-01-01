@@ -3,11 +3,10 @@ import Observation
 
 /// Owns the live usage snapshots and the periodic refresh loop. Shared singleton.
 ///
-/// Refresh model: Claude accounts are probed one at a time on a per-account cadence
-/// (ProbeCadence.swift), other providers concurrently, on a user-configurable interval. `onChange`
-/// lets the AppKit status item update its title without SwiftUI observation. Claude's usage
-/// endpoint rate-limits aggressively, so the default interval is conservative and manual refresh
-/// is available on demand.
+/// Refresh model: Claude accounts are probed serially (two lanes beside a slow one), other
+/// providers concurrently, all gated by the user's chosen refresh interval (ProbeCadence.swift;
+/// Codex runs every round). `onChange` lets the AppKit status item update its title without
+/// SwiftUI observation.
 @MainActor
 @Observable
 final class UsageStore {
@@ -184,6 +183,12 @@ final class UsageStore {
         adoptDiscovered(discoveredAccountsNow())
     }
 
+    /// The chosen refresh interval in seconds, shared by the timer, probe cadence, Flow balance
+    /// and failure retry ladder.
+    var refreshInterval: TimeInterval {
+        TimeInterval(max(1, SettingsStore.shared.refreshIntervalMinutes) * 60)
+    }
+
     /// Rebuild the background timer from the current interval setting.
     func rescheduleRefresh() {
         scheduleTimer()
@@ -191,7 +196,7 @@ final class UsageStore {
 
     private func scheduleTimer() {
         timer?.cancel()
-        let interval = TimeInterval(max(1, SettingsStore.shared.refreshIntervalMinutes) * 60)
+        let interval = refreshInterval
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now() + interval, repeating: interval)
         timer.setEventHandler { [weak self] in
@@ -377,6 +382,7 @@ final class UsageStore {
         // longer waits out the Claude accounts, and a slow Claude account holds only its own row:
         // the next one starts beside it once it is slow (`ProbeCadence.lanes`).
         results = await ProbeCadence.fetchRounds(rounds, previous: accounts, userInitiated: userInitiated,
+                                                 interval: refreshInterval, tick: trigger == .timer,
                                                  onResult: { [weak self] in await self?.landRow($0, round: round) })
         for (provider, rows) in Dictionary(grouping: results, by: \.providerID) {
             outage.note(provider, read: rows.count, failed: rows.filter { $0.error != nil }.count, now: Date())
@@ -500,11 +506,13 @@ final class UsageStore {
         Task { await ConsoleCreditsStore.shared.refresh(accountIDs: claudeIDs,
                                                         force: userInitiated && scope.accounts == nil) }
         // Google Flow's balance, only once the user connected it and while Gemini is read
-        // (FlowCreditsStore throttles itself to a read every half hour). The store itself is made
-        // either way: at launch it deletes a session an interrupted sign-in left behind.
+        // (FlowCreditsStore follows the chosen refresh interval). The store itself is made either
+        // way: at launch it deletes a session an interrupted sign-in left behind.
         let flow = FlowCreditsStore.shared
+        let flowInterval = refreshInterval
         if polled.contains(where: { $0.providerID == GeminiProvider.providerID }) {
-            Task { await flow.refresh(userInitiated: userInitiated && scope.accounts == nil) }
+            Task { await flow.refresh(userInitiated: userInitiated && scope.accounts == nil,
+                                      interval: flowInterval) }
         }
         // Plan renewals ride it too, throttled to a few reads a day per account (SubscriptionStore).
         let subscribed = known.filter { SettingsStore.shared.isAccountEnabled($0.id) }

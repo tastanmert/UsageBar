@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)/run
-swiftc UsageBar/Core/RefreshFailureLog.swift UsageBar/Core/BrandPaths.swift -o "$out" tests/probecadence/main.swift \
+swiftc UsageBar/Core/RefreshFailureLog.swift UsageBar/Core/BrandPaths.swift -o "$out" tests/probecadence/main.swift tests/shared/scratchsuite.swift \
   UsageBar/Core/ProbeCadence.swift UsageBar/Core/RefreshScope.swift UsageBar/Providers/ProviderModels.swift \
   UsageBarCLI/ReloadRequest.swift UsageBarCLI/LiveRates.swift UsageBar/Core/SessionMonitoring.swift
 "$out"

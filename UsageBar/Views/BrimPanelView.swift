@@ -766,7 +766,7 @@ struct BrimPanelView: View {
     }
 
     /// ElevenLabs: how many credits are left (or used, as the percentages are shown) of the period's.
-    /// Beside it the voices kept, and what going past the allowance has cost, once it has.
+    /// Beside it what going past the allowance has cost, once it has.
     private func allowance(_ row: BrimPanelModel.Row) -> [Money] {
         var item = Money(label: used ? L("Used") : L("Remaining"), amount: "–")
         if let left = row.credit?.codex?.balance, let total = row.creditPeriod?.allowance {
@@ -774,10 +774,6 @@ struct BrimPanelView: View {
             item.detail = "/ " + creditFormat.number(total)
         }
         var items = [item]
-        if let voices = row.creditPeriod?.voices, let limit = row.creditPeriod?.voiceLimit {
-            items.append(Money(label: L("Voices"), amount: creditFormat.number(Double(voices)),
-                               detail: "/ " + creditFormat.number(Double(limit)), help: L("Custom voice slots in use")))
-        }
         if let overage = row.creditPeriod?.overage, let currency = row.creditPeriod?.currency {
             items.append(Money(label: L("Extra usage"), amount: creditFormat.money(overage, currency: currency)))
         }

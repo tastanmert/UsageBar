@@ -120,7 +120,21 @@ final class SettingsStore {
         didSet {
             UserDefaults.standard.set(refreshIntervalMinutes, forKey: "refreshIntervalMinutes")
             UsageStore.shared.rescheduleRefresh()
+            UsageStore.shared.republishSnapshot()
         }
+    }
+
+    /// Valid options for `refreshIntervalMinutes` and the shared nonisolated clamp for off-main
+    /// readers (such as `GeminiProvider.fetchUsage`) that read directly from `UserDefaults`.
+    nonisolated static let refreshIntervalOptions = [2, 5, 15, 30]
+    nonisolated static let defaultRefreshIntervalMinutes = 2
+
+    nonisolated static func clampedRefreshIntervalMinutes(_ raw: Int) -> Int {
+        refreshIntervalOptions.contains(raw) ? raw : defaultRefreshIntervalMinutes
+    }
+
+    nonisolated static func storedRefreshIntervalMinutes(_ defaults: UserDefaults = .standard) -> Int {
+        clampedRefreshIntervalMinutes(defaults.integer(forKey: "refreshIntervalMinutes"))
     }
 
     /// UI language override; nil follows the system locale.
@@ -211,17 +225,11 @@ final class SettingsStore {
         // fallback moves everyone who never expressed a preference and nobody who did.
         menuBarLayout = MenuBarLayout(rawValue: defaults.string(forKey: "menuBarLayout") ?? "")
             ?? .pooled
-        // `bool(forKey:)` reads an unset key as false and also parses a `-menuBarShowSession YES` launch argument.
-        // Default 5 minutes: a public-friendly default - each poll spawns the provider CLIs, so
-        // faster ticks trade background CPU for freshness. Users can go down to 1 min (reads run
-        // under the CLIs' own first-party identity, which gets the generous rate-limit bucket).
+        // Clamp to the picker's options (2, 5, 15, 30 min) so an unset key or a legacy 1/60 value
+        // lands on the 2-minute default rather than leaving the picker blank. Overlap is guarded
+        // by isRefreshing.
         let interval = defaults.integer(forKey: "refreshIntervalMinutes")
-        // Clamp to the picker's options so a legacy 30/60 value can't leave the picker blank.
-        // Default to the fastest poll: the target user runs several paid accounts hard, where a
-        // 5-hour window moves percentage points per minute and stale numbers mislead smart pick
-        // (Albert's call, 2026-07-20). Overlap is guarded by isRefreshing, and users can still
-        // slow it down to 2/5/15.
-        refreshIntervalMinutes = [1, 2, 5, 15].contains(interval) ? interval : 1
+        refreshIntervalMinutes = [2, 5, 15, 30].contains(interval) ? interval : 2
         languageOverride = AppLocale.override
         isUsagePanelPinned = defaults.bool(forKey: "isUsagePanelPinned")
         showFleetGauge = defaults.object(forKey: "showFleetGauge") as? Bool ?? true

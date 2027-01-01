@@ -16,9 +16,6 @@ enum ElevenLabsUsage {
         var resetsAt: Date?
         /// How long the allowance lasts, for the notch on its line.
         var periodDays = 30
-        /// Custom voices kept, of how many the plan has room for.
-        var voices: Int?
-        var voiceLimit: Int?
         /// What usage past the allowance has cost so far this period.
         var overage: Double?
         var currency: String?
@@ -26,7 +23,7 @@ enum ElevenLabsUsage {
         /// Below zero when usage-based billing let the account go past its allowance.
         var left: Double? { allowance.map { $0 - used } }
         var period: CreditPeriod {
-            CreditPeriod(allowance: allowance, voices: voices, voiceLimit: voiceLimit, overage: overage, currency: currency)
+            CreditPeriod(allowance: allowance, overage: overage, currency: currency)
         }
     }
 
@@ -60,20 +57,12 @@ enum ElevenLabsUsage {
         let resets = number(root["next_character_count_reset_unix"]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
         var reading = Reading(used: used, allowance: allowance, plan: plan(root["tier"] as? String), resetsAt: resets,
                               periodDays: days(root["character_refresh_period"] as? String))
-        // Two numbers or none: "3" alone says nothing.
-        if let voices = count(root["voice_slots_used"]), let limit = count(root["voice_limit"]), limit > 0 {
-            (reading.voices, reading.voiceLimit) = (voices, limit)
-        }
         if let overage = root["current_overage"] as? [String: Any], let currency = currency(overage["currency"]),
            let amount = (overage["amount"] as? String).flatMap(Double.init) ?? number(overage["amount"]),
            amount.isFinite, amount > 0 {
             (reading.overage, reading.currency) = (amount, currency)
         }
         return reading
-    }
-
-    private static func count(_ value: Any?) -> Int? {
-        number(value).flatMap { (0...1_000_000).contains($0) ? Int($0) : nil }
     }
 
     /// "usd" → "USD"; anything but a currency's three letters is not one.

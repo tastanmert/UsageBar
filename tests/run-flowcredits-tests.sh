@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 build_dir=$(mktemp -d)
 trap 'rm -rf "$build_dir"' EXIT
 swiftc -o "$build_dir/run" \
-    tests/flowcredits/main.swift \
+    tests/flowcredits/main.swift tests/shared/scratchsuite.swift \
     UsageBar/Core/FlowCredits.swift UsageBar/Core/FlowCreditsFetch.swift UsageBar/Stores/FlowCreditsStore.swift \
     UsageBar/Core/ConsoleCredits.swift UsageBar/Core/ConsoleCreditsFetch.swift UsageBar/Core/BrandPaths.swift
 "$build_dir/run"

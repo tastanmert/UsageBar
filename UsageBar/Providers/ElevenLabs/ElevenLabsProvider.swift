@@ -17,8 +17,9 @@ struct ElevenLabsProvider: UsageProvider {
         UserDefaults.standard.stringArray(forKey: "enabledProviders")?.contains(Self.providerID) == true ? [Self.account] : []
     }
 
-    /// ProbeCadence.paced says how often. A read that is out while the key changes or goes is dropped
-    /// by the store (UsageStore.forgetAccount), so the card never shows the key before it.
+    /// ProbeCadence gates automatic reads to the user's chosen refresh interval. A read that is out
+    /// while the key changes or goes is dropped by the store (UsageStore.forgetAccount), so the card
+    /// never shows the key before it.
     func fetchUsage(for account: ProviderAccount, userInitiated: Bool) async -> AccountUsage {
         func failed(_ problem: (title: String, detail: String?)) -> AccountUsage {
             .failure(account: account, providerID: id, message: problem.title, errorDetail: problem.detail)

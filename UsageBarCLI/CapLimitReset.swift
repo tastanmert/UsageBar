@@ -165,11 +165,11 @@ func capLimitResetAllowed(scope: CapScope?, enabled: Bool, state: LimitResetStat
 func capLimitResetWeekly(_ loaded: (Snapshot?, String?), accountID: String,
                          now: Date = Date()) -> Double? {
     let (snapshot, problem) = loaded
-    guard problem == nil,
-          let row = snapshot?.accounts.first(where: { $0.id == accountID }),
+    guard problem == nil, let snapshot,
+          let row = snapshot.accounts.first(where: { $0.id == accountID }),
           row.error == nil, !row.isStale, row.lastRefreshFailed == false,
           let fetched = row.refreshedAt,
-          now.timeIntervalSince(fetched) <= snapshotMaxAge else { return nil }
+          now.timeIntervalSince(fetched) <= snapshot.maxAge else { return nil }
     return row.weeklyRemaining
 }
 

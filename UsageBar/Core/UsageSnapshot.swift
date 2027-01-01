@@ -183,6 +183,9 @@ struct UsageSnapshot: Codable {
     /// untouched. Added in 0.38.7 (optional; older CLIs decode fine and keep snapshot order - the
     /// schema only ever gains fields).
     var accountOrder: [String]?
+    /// The app's chosen refresh interval in minutes, so the CLI's staleness threshold scales when
+    /// the user chooses a slower poll (e.g. 30 min). Optional: older snapshots omit it.
+    var refreshMinutes: Int? = nil
 
     static let directory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(BrandPaths.stateDirName, isDirectory: true)
@@ -195,6 +198,7 @@ struct UsageSnapshot: Codable {
                      accent: String? = nil, fleet: [String: Fleet]? = nil, fleetPools: [String: [Fleet]]? = nil,
                      fleetWeighted: [String: Weighted]? = nil,
                      accountOrder: [String]? = nil, resetStates: [String: String] = [:],
+                     refreshMinutes: Int? = nil,
                      now: Date = Date()) -> UsageSnapshot {
         UsageSnapshot(
             generatedAt: now,
@@ -235,7 +239,8 @@ struct UsageSnapshot: Codable {
             fleet: fleet,
             fleetPools: fleetPools,
             fleetWeighted: fleetWeighted,
-            accountOrder: accountOrder
+            accountOrder: accountOrder,
+            refreshMinutes: refreshMinutes
         )
     }
 

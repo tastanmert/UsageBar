@@ -490,6 +490,40 @@ check("status text: not supported prints nothing", suffix["claude:d"] == "")
 check("status text: an old snapshot keeps the banked count",
       snapshot.accounts.first { $0.id == "codex:.codex" }.map { resetStatusSuffix($0) }
           == " · 3 resets banked")
+// MARK: snapshot maxAge scales with refreshMinutes
+func snapWithRefresh(_ minutes: Int?, generatedAt: Date = now) -> Snapshot {
+    let field = minutes.map { ", \"refreshMinutes\": \($0)" } ?? ""
+    let stamp = ISO8601DateFormatter().string(from: generatedAt)
+    return decodeSnapshot("{ \"version\": 2, \"generatedAt\": \"\(stamp)\", \"accounts\": []\(field) }")
+}
+check("snapshot maxAge: no field -> 15 min", snapWithRefresh(nil).maxAge == 15 * 60)
+check("snapshot maxAge: 2 min -> 15 min floor", snapWithRefresh(2).maxAge == 15 * 60)
+check("snapshot maxAge: 15 min -> 20 min", snapWithRefresh(15).maxAge == 20 * 60)
+check("snapshot maxAge: 30 min -> 35 min", snapWithRefresh(30).maxAge == 35 * 60)
+check("snapshot maxAge: absurd values clamp to 0...30",
+      snapWithRefresh(-5).maxAge == 15 * 60 && snapWithRefresh(999).maxAge == 35 * 60)
+let thirtyOneOld = snapWithRefresh(30, generatedAt: now.addingTimeInterval(-31 * 60))
+let thirtySixOld = snapWithRefresh(30, generatedAt: now.addingTimeInterval(-36 * 60))
+check("snapshot staleness: 31 min at refreshMinutes 30 is not stale, 36 min is",
+      !statusReport(thirtyOneOld, policies: [:], now: now).stale
+          && statusReport(thirtySixOld, policies: [:], now: now).stale)
+do {
+    let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("snap-maxage-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: tmpDir) }
+    let iso = ISO8601DateFormatter()
+    let freshFile = tmpDir.appendingPathComponent("fresh.json")
+    try "{ \"version\": 2, \"generatedAt\": \"\(iso.string(from: Date().addingTimeInterval(-31 * 60)))\", \"accounts\": [], \"refreshMinutes\": 30 }"
+        .write(to: freshFile, atomically: true, encoding: .utf8)
+    let staleFile = tmpDir.appendingPathComponent("stale.json")
+    try "{ \"version\": 2, \"generatedAt\": \"\(iso.string(from: Date().addingTimeInterval(-36 * 60)))\", \"accounts\": [], \"refreshMinutes\": 30 }"
+        .write(to: staleFile, atomically: true, encoding: .utf8)
+    var freshOK = false, staleOK = false
+    if case .loaded(_, stale: nil) = readSnapshot(url: freshFile) { freshOK = true }
+    if case .loaded(_, stale: let msg?) = readSnapshot(url: staleFile), !msg.isEmpty { staleOK = true }
+    check("readSnapshot uses snapshot.maxAge (31 min fresh, 36 min stale at 30 min)", freshOK && staleOK)
+}
+
 resetPassedStatusChecks(); capWeightStatusChecks(); machineStatusChecks(); clearanceMarkerChecks(); sharedLoginStatusChecks()
 print(failed == 0 ? "ALL \(passed) PASS" : "\(failed) FAILED")
 exit(failed == 0 ? 0 : 1)

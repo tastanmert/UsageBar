@@ -2,8 +2,8 @@ import Darwin
 import Foundation
 import os
 
-// Which Claude accounts a background refresh round probes, and in what order (2026-09-27, owner
-// report: five `claude -p /usage` running at once, each 23-42% CPU and about 340 MB).
+// Which accounts a background refresh round probes, and in what order (2026-09-27, owner report:
+// five `claude -p /usage` running at once, each 23-42% CPU and about 340 MB).
 //
 // WHY ONE PROBE IS EXPENSIVE: in print mode `/usage` also builds its "What's contributing to your
 // limits usage?" section by scanning every session transcript written in the last 7 days under the
@@ -12,11 +12,20 @@ import os
 // start that signs in and runs no command. No flag keeps the three windows and drops the scan
 // (`--bare` never reads OAuth, `--disable-slash-commands` disables `/usage` itself); what does is an
 // empty config home with the Keychain lookup kept on the account (`ClaudeUsageCLI.probeHomeRoot`,
-// about 0.6 CPU seconds, 2026-09-27). The cadence below still decides how many probes run and how
-// many run at once: five at once cost 56.7 CPU seconds and 1.7 GB
-// together, the same five one after another 40.8 seconds and one process's worth of memory. A
-// live account is read every 5 minutes, not every tick, even after its status line goes quiet (the
-// status line stops redrawing while a session waits on background subagents; see `isDue` below).
+// about 0.6 CPU seconds, 2026-09-27). Five Claude probes at once cost 56.7 CPU seconds and 1.7 GB
+// together, the same five one after another 40.8 seconds and one process's worth of memory, so
+// Claude still runs serially (two lanes beside a slow one, live accounts first).
+//
+// SINGLE CADENCE RULE: every Claude, Gemini and ElevenLabs account is read automatically at the
+// user's chosen refresh interval: the timer's own round reads them all, and a round between two
+// ticks (a retry, a queued one, a repeat click) leaves an account alone until the whole interval has
+// passed (`minimumAge`). Codex keeps being read in every round. Server protection stays on top: a
+// server-stated 429 window holds the account completely, and for an hour after it (`cooling`) the
+// account is read about every 15 minutes at most (`coolingInterval`).
+//
+// WHAT A SHORT INTERVAL COSTS: every `agy usage` first starts all of the user's MCP servers and has no
+// switch that skips them, 4.3 CPU seconds a read; once a minute that was nine tenths of what
+// UsageBar's child processes cost (2026-12-25). The shortest interval offered is two minutes.
 enum ProbeCadence {
     /// The refresh's own channel (B-1745): one line per probe here, one per round in the store.
     /// `log show --predicate 'subsystem == "app.usagebar.UsageBar" AND category == "poll"'` then answers
@@ -24,38 +33,35 @@ enum ProbeCadence {
     /// the config dir's name); never an email or anything from a credential.
     static let log = Logger(subsystem: BrandPaths.appBundleID, category: "poll")
 
-    /// How often an account with no live session is read. Its numbers only move when a window
-    /// resets (handled separately below) or when something off this machine spends it: claude.ai,
-    /// the Desktop app, another computer. A manual refresh always reads every account.
-    static let idleInterval: TimeInterval = 15 * 60
+    /// Floor between automatic reads during the hour after a server-stated 429 window (`cooling`).
+    /// A minute under fifteen: `refreshedAt` is stamped when a read ends, so at exactly fifteen the
+    /// tick a quarter of an hour later would find it seconds too young.
+    static let coolingInterval: TimeInterval = 14 * 60
 
-    /// Providers read less often than every round, with the least time between two automatic reads.
-    /// Gemini: every `agy usage` first starts all of the user's MCP servers and has no switch that
-    /// skips them, 4.3 CPU seconds a read; once a minute that was nine tenths of what UsageBar's
-    /// child processes cost (2026-12-25). ElevenLabs: one request, for a balance that moves slowly.
-    /// A little under five minutes, so the fifth one-minute round is the one that reads.
-    static let paced: [String: TimeInterval] = ["gemini": 5 * 60 - 15, "elevenlabs": 5 * 60 - 15]
+    /// Providers gated by `minimumAge(interval:)`. Codex is omitted so it keeps being read in every
+    /// round, as today.
+    static let gatedProviders: Set<String> = ["claude", "gemini", "elevenlabs"]
 
-    private static let unpacedUntil = OSAllocatedUnfairLock<[String: Date]>(initialState: [:])
+    /// The least age at which the timer's round reads an account again. Only for a click or a queued
+    /// round that read it moments before the tick; well under what is left of the shortest interval
+    /// after the slowest read (2 minutes less 90 seconds), so a slow read never skips the next tick.
+    static let tickFloor: TimeInterval = 20
 
-    /// Reads a paced provider every round for the next minutes: a sign-in was just started, and the
-    /// row on the card may be the account being left.
-    static func liftPace(_ providerID: String, now: Date = Date()) {
-        unpacedUntil.withLock { $0[providerID] = now.addingTimeInterval(6 * 60) }
-    }
-
-    static func pace(_ providerID: String, now: Date) -> TimeInterval? {
-        if let until = unpacedUntil.withLock({ $0[providerID] }), now < until { return nil }
-        return paced[providerID]
+    /// Minimum age before an automatic round reads an account again. The timer's round is the chosen
+    /// interval, so it reads everything; any other round must not bring a healthy account forward (a
+    /// failed provider's retry comes after 60 seconds, and would otherwise read Claude with it).
+    static func minimumAge(interval: TimeInterval, tick: Bool) -> TimeInterval {
+        tick ? tickFloor : interval
     }
 
     /// Whether this round probes one account.
     static func isDue(userInitiated: Bool, previous: AccountUsage?, now: Date,
-                      idleInterval: TimeInterval = idleInterval) -> Bool {
+                      minimumAge: TimeInterval) -> Bool {
         if userInitiated { return true }
         // Never read, or the last read did not land: the failure-retry ladder sets the pace then.
         guard let previous, landed(previous) else { return true }
-        if now.timeIntervalSince(previous.refreshedAt) >= idleInterval { return true }
+        let age = now.timeIntervalSince(previous.refreshedAt)
+        if age < 0 || age >= minimumAge { return true }
         return resetPassed(since: previous, now: now)
     }
 
@@ -83,20 +89,24 @@ enum ProbeCadence {
     }
 
     /// One provider's accounts for this round. `serial` (Claude) probes one account at a time (a
-    /// second beside a slow one, see `lanes`), live accounts first and only the ones due; an account skipped here keeps last round's row
-    /// through the store's carry (AccountRowCarry.swift). Other providers fetch every account at once,
-    /// except the ones `paced` holds to their own interval.
+    /// second beside a slow one, see `lanes`), live accounts first and only the ones due; an account
+    /// skipped here keeps last round's row through the store's carry (AccountRowCarry.swift). Other
+    /// providers fetch due accounts concurrently; Codex is not gated and runs every round.
     static func fetchRound(_ provider: any UsageProvider, active: [ProviderAccount],
                            previous: [AccountUsage], serial: Bool, userInitiated: Bool,
-                           live: Set<String>? = nil, facts: [String: LiveRateFact]? = nil,
+                           interval: TimeInterval, tick: Bool,
+                           live: Set<String>? = nil,
                            hold: UsageReadHold = .shared,
                            now: Date = Date(), slowAfter: TimeInterval = slowProbeAfter,
                            onResult: (@Sendable (AccountUsage) async -> Void)? = nil) async -> [AccountUsage] {
         let previous = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let minAge = minimumAge(interval: interval, tick: tick)
+        let gated = gatedProviders.contains(provider.id)
         guard serial else {
             let due = active.filter { account in
-                guard let interval = pace(provider.id, now: now) else { return true }
-                return isDue(userInitiated: userInitiated, previous: previous[account.id], now: now, idleInterval: interval)
+                guard gated else { return true }
+                return isDue(userInitiated: userInitiated, previous: previous[account.id], now: now,
+                             minimumAge: minAge)
             }
             return await withTaskGroup(of: AccountUsage.self) { group in
                 for account in due {
@@ -111,15 +121,12 @@ enum ProbeCadence {
             }
         }
         let live = live ?? liveAccountIDs()
-        let facts = facts ?? Dictionary(uniqueKeysWithValues: active.compactMap { account in
-            readLiveRateFact(accountID: account.id).map { (account.id, $0) }
-        })
-        let due = ordered(active, live: live).filter {
-            // Just out of a 429 window: idle pace, whatever the sessions on it are doing.
-            let cooling = hold.cooling($0.id, now: now)
-            return !hold.holds($0.id, now: now, userInitiated: userInitiated)
-                && isDue(userInitiated: userInitiated, live: !cooling && live.contains($0.id),
-                         fact: cooling ? nil : facts[$0.id], previous: previous[$0.id], now: now)
+        let due = ordered(active, live: live).filter { account in
+            guard !hold.holds(account.id, now: now, userInitiated: userInitiated) else { return false }
+            // Just out of a 429 window: at least `coolingInterval`, whatever interval is chosen.
+            let age = hold.cooling(account.id, now: now) ? max(minAge, coolingInterval) : minAge
+            return isDue(userInitiated: userInitiated, previous: previous[account.id], now: now,
+                         minimumAge: age)
         }
         return await lanes(provider, due, userInitiated: userInitiated, slowAfter: slowAfter,
                            onResult: onResult)
@@ -185,6 +192,7 @@ enum ProbeCadence {
     /// about as long as its slowest provider rather than the sum. Rows come back in provider order,
     /// each also handed to `onResult` the moment its probe returns.
     static func fetchRounds(_ rounds: [ProviderRound], previous: [AccountUsage], userInitiated: Bool,
+                            interval: TimeInterval, tick: Bool,
                             live: Set<String>? = nil, now: Date = Date(),
                             onResult: (@Sendable (AccountUsage) async -> Void)? = nil) async -> [AccountUsage] {
         await withTaskGroup(of: (Int, [AccountUsage]).self) { group in
@@ -192,7 +200,7 @@ enum ProbeCadence {
                 group.addTask {
                     (index, await fetchRound(round.provider, active: round.active, previous: previous,
                                              serial: round.serial, userInitiated: userInitiated,
-                                             live: live, now: now, onResult: onResult))
+                                             interval: interval, tick: tick, live: live, now: now, onResult: onResult))
                 }
             }
             var byIndex: [Int: [AccountUsage]] = [:]
@@ -335,48 +343,6 @@ enum ProbeCadence {
     }
 
     // MARK: - The status-line channel (UsageBarCLI/LiveRates.swift)
-
-    /// A live account whose two main windows are arriving from its own status line is still probed
-    /// this often, for the flagship window the status line does not carry.
-    static let liveFlagshipInterval: TimeInterval = 5 * 60
-    /// A status-line fact counts as current while its sessions keep rendering.
-    static let factFreshness: TimeInterval = 3 * 60
-    /// Near a wall every reading matters to the picks and the cap handoff, so the probe runs every tick.
-    static let nearWallPercent: Double = 90
-    /// But never closer together than this for one account: each probe is a `GET /api/oauth/usage`
-    /// on the account's bearer, beside the user's own sessions on it (429, 2026-11-17).
-    static let liveFloor: TimeInterval = 2 * 60
-
-    /// The full rule with the status-line channel. An account with a live supervisor or a fact
-    /// still being rendered is read every 5 minutes, every tick near a wall or on the flagship model;
-    /// any other account falls back to the idle cadence of `isDue` above.
-    ///
-    /// A live account whose fact went stale gets the same 5 minutes rather than every tick: the
-    /// status line stops redrawing while the main session waits on background subagents (the official
-    /// status line docs say it updates only after assistant messages and a few UI events), so a
-    /// stale fact under a live supervisor is the common case, and reading those accounts every tick
-    /// was the app's largest CPU cost (two such accounts, 2.47 probes a minute on 2026-09-27).
-    static func isDue(userInitiated: Bool, live: Bool, fact: LiveRateFact?, previous: AccountUsage?,
-                      now: Date) -> Bool {
-        let rendering = fact.map { now.timeIntervalSince($0.observedAt) < factFreshness } ?? false
-        guard !userInitiated, live || rendering else {
-            return isDue(userInitiated: userInitiated, previous: previous, now: now)
-        }
-        guard let previous, landed(previous) else { return true }
-        if now.timeIntervalSince(previous.refreshedAt) < liveFloor, now >= previous.refreshedAt {
-            return resetPassed(since: previous, now: now)
-        }
-        if let flagshipAt = fact?.flagshipAt, now.timeIntervalSince(flagshipAt) < factFreshness { return true }
-        // The last probe counts too: an idle session keeps re-rendering an older, lower header.
-        let wallFacts = [fact?.fiveHour, fact?.sevenDay].compactMap { $0 }.filter { $0.resetsAt > now }
-            .map(\.usedPercent)
-        let wallProbe = previous.metrics.filter {
-            ($0.kind == .session || $0.kind == .weeklyAll) && ($0.resetsAt.map { $0 > now } ?? true)
-        }.map(\.usedPercent)
-        if (wallFacts + wallProbe).contains(where: { $0 >= nearWallPercent }) { return true }
-        if now.timeIntervalSince(previous.refreshedAt) >= liveFlagshipInterval { return true }
-        return resetPassed(since: previous, now: now)
-    }
 
     /// Lay the status line's numbers over a row's session and weekly windows when they moved after
     /// the row was read. The flagship window and `refreshedAt` are left alone: `refreshedAt` dates

@@ -300,7 +300,7 @@ func run() async {
     expect(ConsoleAccounts.email(from: data("<html>")) == nil, "HTML has no email")
 
     // MARK: store, per account
-    let suite = UserDefaults(suiteName: "consolecredits-tests-\(UUID().uuidString)")!
+    let suite = UserDefaults(suiteName: scratchSuite("consolecredits"))!
     let a = "claude:.claude", b = "claude:.claude2"
     let fetches = Seen()
     let store = await MainActor.run {
@@ -335,7 +335,7 @@ func run() async {
 
     // The 60 s floor is per account.
     let counter = Seen()
-    let countedDefaults = UserDefaults(suiteName: "consolecredits-tests-\(UUID().uuidString)")!
+    let countedDefaults = UserDefaults(suiteName: scratchSuite("consolecredits"))!
     let counted = await MainActor.run {
         ConsoleCreditsStore(fetch: { id in
             await counter.add(URLRequest(url: URL(string: "https://x.example/\(id)")!)); return .read(good) },
@@ -351,7 +351,7 @@ func run() async {
     await expectA(await counter.requests.count == 4, "force ignores the floor for every account")
 
     // MARK: migration from the single store
-    let migrationDefaults = UserDefaults(suiteName: "consolecredits-tests-\(UUID().uuidString)")!
+    let migrationDefaults = UserDefaults(suiteName: scratchSuite("consolecredits"))!
     migrationDefaults.set(true, forKey: ConsoleCreditsFetch.Connection.legacyKey)
     expect(ConsoleCreditsFetch.Connection.legacyPending(migrationDefaults), "old flag is pending")
     let migrating = await MainActor.run {
@@ -368,7 +368,7 @@ func run() async {
     await expectA(await st(migrating, b) == .ready(good, readAt: now, stale: false), "the inherited account reads right away")
 
     // The last good reading survives a relaunch, so the card shows the balance at once.
-    let keptDefaults = UserDefaults(suiteName: "consolecredits-tests-\(UUID().uuidString)")!
+    let keptDefaults = UserDefaults(suiteName: scratchSuite("consolecredits"))!
     ConsoleCreditsFetch.Connection.set(true, account: a, defaults: keptDefaults)
     let first = await MainActor.run {
         ConsoleCreditsStore(fetch: { _ in .read(good) }, identity: { _ in .none }, legacyIdentity: { .none },

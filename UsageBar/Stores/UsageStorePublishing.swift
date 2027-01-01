@@ -39,7 +39,8 @@ extension UsageStore {
                                .orderedAccountIDs(lastPublishedAccounts.map(\.id)),
                            resetStates: Dictionary(lastPublishedAccounts.map {
                                ($0.id, RedeemAction.offer(for: $0).stateName)
-                           }, uniquingKeysWith: { first, _ in first }))
+                           }, uniquingKeysWith: { first, _ in first }),
+                           refreshMinutes: SettingsStore.shared.refreshIntervalMinutes)
         snapshot.write()
         WidgetReload.snapshotWritten()
         adoptPublished(snapshot)

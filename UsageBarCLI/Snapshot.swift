@@ -98,6 +98,17 @@ struct Snapshot: Decodable {
     /// Plan-weighted weekly remaining per provider (app's FleetMath.weighted); absent if older.
     struct Weighted: Codable { var remainingPercent: Double; var weightSource: String }
     var fleetWeighted: [String: Weighted]?
+    /// The app's chosen refresh interval in minutes; absent from older apps.
+    var refreshMinutes: Int? = nil
+
+    /// How old this snapshot (or an account reading inside it) may be before the CLI calls it
+    /// stale. Keeps `snapshotMaxAge` (15 min) as the floor and for snapshots without the field;
+    /// clamps absurd values to 0...30 so a corrupt file cannot disable staleness checks.
+    var maxAge: TimeInterval {
+        guard let refreshMinutes else { return snapshotMaxAge }
+        let clamped = min(max(refreshMinutes, 0), 30)
+        return max(snapshotMaxAge, TimeInterval((clamped + 5) * 60))
+    }
 }
 
 let snapshotURL = BrandPaths.stateDirectory.appendingPathComponent("snapshot.json")
@@ -248,7 +259,7 @@ func readSnapshot(url: URL = snapshotURL, appRunning: () -> Bool = snapshotAppRu
     decoder.dateDecodingStrategy = .iso8601
     guard let snapshot = try? decoder.decode(Snapshot.self, from: data) else { return .unreadable }
     let age = Date().timeIntervalSince(snapshot.generatedAt)
-    if age > snapshotMaxAge {
+    if age > snapshot.maxAge {
         return .loaded(snapshot, stale: "snapshot is \(Int(age / 60))m old - is \(BrandPaths.displayName) running?")
     }
     return .loaded(snapshot, stale: nil)

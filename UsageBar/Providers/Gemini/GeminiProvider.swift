@@ -82,8 +82,14 @@ struct GeminiProvider: UsageProvider {
             await LoginStatusStore.shared.usageAuthentication(account: account, authenticated: true, since: authMark)
             // Who is signed in: the usage report does not say, `agy login --status` does.
             let identity = email ?? signedIn
-            if let known, userInitiated || Date().timeIntervalSince(known.at) >= Self.balancesInterval {
-                Self.refreshBalances(agy, identity: signedIn, accountID: account.id)
+            if let known {
+                // With every automatic read of the limits. Half the interval, because the balances land
+                // up to half a minute after the limits they were read behind.
+                let minAge = TimeInterval(SettingsStore.storedRefreshIntervalMinutes() * 60) / 2
+                let age = Date().timeIntervalSince(known.at)
+                if userInitiated || age < 0 || age >= minAge {
+                    Self.refreshBalances(agy, identity: signedIn, accountID: account.id)
+                }
             }
             // The plan's own name, from the status line the user may have installed, only while
             // it belongs to the account signed in now (AntigravityStatusLine.swift).
@@ -113,10 +119,6 @@ struct GeminiProvider: UsageProvider {
         var colabUnits: Double?
         var at: Date
     }
-    /// Balances move slowly and the read is the heavy one: every `agy -p` starts all of the user's
-    /// MCP servers. A refresh the user asked for reads them regardless. A minute under fifteen, so
-    /// every third automatic read (ProbeCadence.paced) brings them along.
-    private static let balancesInterval: TimeInterval = 14 * 60
     private static let balances = OSAllocatedUnfairLock<Balances?>(initialState: nil)
     private static let readingBalances = OSAllocatedUnfairLock(initialState: false)
 
